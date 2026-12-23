@@ -1,6 +1,6 @@
 # Krzaczek: projekt aplikacji
 
-Status: do zatwierdzenia. Makieta do klikania: `docs/makieta/index.html` (do wyrzucenia, zmyślone osoby, nic nie zapisuje).
+Status: makieta zatwierdzona 23.12.2026. Plan pierwszej wersji: `docs/superpowers/plans/2026-12-23-krzaczek-ogladanie.md`. Makieta do klikania: `docs/makieta/index.html` (do wyrzucenia, zmyślone osoby, nic nie zapisuje).
 
 ## Po co
 
@@ -39,7 +39,7 @@ Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknię
 
 Strona ojca jest niebieska, strona matki różowa, zawsze z podpisem tam, gdzie kolor niesie znaczenie. „Po mieczu” i „po kądzieli” oznaczają tu całą rodzinę ojca i całą rodzinę matki.
 
-W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ dla każdej z 400 osób: karty się nie nakładają. Aplikacja pobiera raz skrócony spis osób (nazwiska, lata, powiązania), a szczegóły i zdjęcia dopiero po otwarciu.
+W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ dla każdej z 400 osób: karty się nie nakładają. Aplikacja pobiera raz dane tekstowe całego drzewa, a zdjęcia dopiero wtedy, gdy mają być widoczne. Na testowym Grampsie pobranie 2157 osób trwa około sekundy.
 
 ### Kilka małżeństw
 
@@ -52,6 +52,7 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ
 ### Pozostałe
 
 - **Wyszukiwarka:** szuka po imieniu, nazwisku, nazwisku z domu i po mężu, dacie i miejscu, bez względu na polskie znaki.
+- **Nazwiska kobiet:** aplikacja pokazuje to, co jest w Grampsie. Jeśli jest tam nazwisko po mężu, stoi na pierwszym miejscu z dopiskiem „z domu”. Jeśli nie, widać panieńskie i „żona: …”. Aplikacja sama niczego nie odmienia.
 - **Karta osoby:** daty, rodzice, małżeństwa i dzieci, rodzeństwo, dokumenty oraz „Dodaj bliskiego”, „Dodaj fakt”, „Dodaj skan”.
 - **Dodaj:** wiele plików naraz, potem opis po jednym. Dotknięcie twarzy podpisuje osobę. „Opiszę później” odkłada skan na listę.
 
@@ -93,7 +94,7 @@ Zgłoszony materiał zostaje widoczny, a zgłoszenie można cofnąć.
 
 ## Warunki techniczne
 
-Sprawdzone w kodzie `gramps-webapi` 3.27.3; do powtórzenia na wersji, która działa na serwerze:
+Sprawdzone w kodzie i na uruchomionym `gramps-webapi` 3.27.3; do powtórzenia na wersji, która działa na serwerze:
 
 - **Contributor** ma `AddObject`, więc wgra plik. Nie ma `EditObject`, a tytuł pliku i przypięcie do osoby to edycja.
 - **Editor** ma `EditObject`, ale również `DeleteObject`. Nie ma roli „edytuje, ale nie usuwa”.
@@ -105,7 +106,8 @@ Wnioski:
 3. Token Grampsa zostaje po stronie serwera. Przeglądarka dostaje tylko ciasteczko sesji (`HttpOnly`, `Secure`, `SameSite`).
 4. Dostęp do samego Grampsa mają tylko administratorzy. Bez tego konto Editor mogłoby usuwać bezpośrednio.
 5. Administratorem w Krzaczku jest rola Owner lub Admin w Grampsie.
-6. Każdy loguje się własnym kontem Grampsa. Aplikacja sprawdza też podpis Cloudflare Access.
+6. Gramps przyjmuje jedno logowanie na sekundę z jednego adresu, więc pośrednik ustawia logowania rodziny w kolejce.
+7. Każdy loguje się własnym kontem Grampsa. Aplikacja sprawdza też podpis Cloudflare Access.
 
 Oryginał pliku zostaje bez zmian; zmniejszana jest tylko kopia do podglądu. HEIC dostaje podgląd. Limit jednego pliku to 100 MB.
 

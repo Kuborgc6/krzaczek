@@ -57,8 +57,9 @@ describe('związki', () => {
     expect(zw('r5')).toMatchObject({ a: 'and', b: 'bar', bezSlubu: false, koniec: 'rozwód w 1990', slub: { data: { r: 1978 } } });
   });
   test('bez ślubu i nieznany rodzic', () => {
-    expect(zw('r9')).toMatchObject({ bezSlubu: true, slub: null });
-    expect(zw('r8')).toMatchObject({ a: null, b: 'ola', bezSlubu: false });
+    expect(zw('r9')).toMatchObject({ bezSlubu: true, malzenstwo: false, slub: null });
+    expect(zw('r8')).toMatchObject({ a: null, b: 'ola', bezSlubu: false, malzenstwo: false });
+    expect(zw('r5').malzenstwo).toBe(true);
   });
   test('Unmarried ze zdarzeniem ślubu to jednak ślub', () => {
     const b = new Budowa();

@@ -28,6 +28,8 @@ export type Zwiazek = {
   a: string | null;
   b: string | null;
   slub: Fakt | null;
+  /** Jest zdarzenie ślubu albo Gramps wprost mówi o małżeństwie. */
+  malzenstwo: boolean;
   bezSlubu: boolean;
   koniec: string;
   dzieci: { id: string; adopcja: boolean }[];

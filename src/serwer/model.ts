@@ -84,6 +84,7 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
     for (const kto of [a, b]) podpisz(kto, [...f.media_list, ...zd.flatMap((z) => z.media_list)]);
     return {
       id: f.handle, a, b, slub,
+      malzenstwo: !!slub || f.type === 'Married',
       bezSlubu: !slub && (f.type === 'Unmarried' || f.type === 'Civil Union'),
       koniec: rozwod ? (rok ? `rozwód ${/^\d/.test(rok) ? 'w ' : ''}${rok}` : 'rozwód') : '',
       dzieci: f.child_ref_list.filter((d) => ludzie.has(d.ref)).map((d) => {

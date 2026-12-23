@@ -16,6 +16,18 @@ test('logowanie ustawia bezpieczne ciasteczko, wylogowanie kończy sesję', asyn
   expect((await p.pytaj('/api/wylogowanie', ciastko, { method: 'POST' })).status).toBe(204);
   expect((await p.pytaj('/api/ja', ciastko)).status).toBe(401);
 });
+test('każde wejście przedłuża ciasteczko', async () => {
+  const c = (await p.zaloguj('tata', 'ogrod-test')).headers.get('set-cookie')!.split(';')[0]!;
+  const nowe = (await p.pytaj('/api/ja', c)).headers.get('set-cookie');
+  expect(nowe).toContain(`${c};`);
+  expect(nowe).toContain('Max-Age=7776000');
+  expect((await p.pytaj('/api/ja')).headers.get('set-cookie')).toBeNull();
+});
+test('strona zawsze sprawdza, czy jest nowsza, a brak pliku programu to 404', async () => {
+  for (const s of ['/', '/index.html', '/cokolwiek']) expect([s, (await p.pytaj(s)).headers.get('cache-control')]).toEqual([s, 'no-cache']);
+  const r = await p.pytaj('/assets/nie-ma.js');
+  expect([r.status, r.headers.get('cache-control')]).toEqual([404, null]);
+});
 test('bez logowania 401', async () => { expect((await p.pytaj('/api/ja')).status).toBe(401); });
 test('złe hasło i wyłączone konto', async () => {
   const r = await p.zaloguj('tata', 'zle');

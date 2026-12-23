@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Drzewo as Dane } from '../wspolne/typy.ts';
-import { BladApi, ja, pobierzDrzewo } from './api.ts';
+import { BladApi, ja, pobierzDrzewo, WEJSCIE_WYGASLO } from './api.ts';
 import { useAdres } from './adres.ts';
 import { Ikona, Komunikat } from './drobne.tsx';
 import { Drzewo, type Typ } from './Drzewo.tsx';
@@ -15,7 +15,7 @@ const pamiec = {
   wez: () => { try { return localStorage.getItem(OSTATNIA); } catch { return null; } },
   daj: (id: string) => { try { localStorage.setItem(OSTATNIA, id); } catch { /* tryb prywatny */ } },
 };
-type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; drzewo: Dane };
+type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; drzewo: Dane };
 
 export function Aplikacja() {
   const [stan, ustaw] = useState<Stan>({ co: 'laduje' });
@@ -36,6 +36,7 @@ export function Aplikacja() {
       ustaw({ co: 'gotowe', login, drzewo: d.drzewo });
     } catch (e) {
       if (e instanceof BladApi && e.kod === 401) return ustaw({ co: 'logowanie' });
+      if (e instanceof BladApi && e.kod === WEJSCIE_WYGASLO) return ustaw({ co: 'wygaslo', tekst: e.message });
       if (wTle) return;
       const tekst = e instanceof BladApi && e.kod !== 503 ? e.message : 'Dane są bezpieczne. Spróbuj za kilka minut.';
       ustaw({ co: 'blad', tekst });
@@ -52,8 +53,12 @@ export function Aplikacja() {
 
   if (stan.co === 'laduje') return <Komunikat tytul="Wczytuję drzewo…" />;
   if (stan.co === 'logowanie') return <Logowanie onWejscie={() => void wczytaj()} />;
+  // Przeładowanie całej strony, bo tylko ono pokaże okno Cloudflare.
+  if (stan.co === 'wygaslo') {
+    return <Komunikat tytul="Trzeba jeszcze raz potwierdzić wejście"><p>{stan.tekst}</p><button class="g" onClick={() => location.reload()}>Wejdź ponownie</button></Komunikat>;
+  }
   if (stan.co === 'blad') {
-    return <Komunikat tytul="Drzewo jest chwilowo niedostępne"><p>{stan.tekst}</p><button class="g" onClick={() => void wczytaj()}>Spróbuj ponownie</button></Komunikat>;
+    return <Komunikat tytul="Drzewo jest chwilowo niedostępne"><p>{stan.tekst}</p><button class="g" onClick={() => location.reload()}>Spróbuj ponownie</button></Komunikat>;
   }
   return <Srodek drzewo={stan.drzewo} login={stan.login} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
 }

@@ -55,5 +55,5 @@ jobs:
       - run: docker build -t krzaczek:proba .
       - name: Obraz startuje i odpowiada
         run: |
-          docker run -d --name k -p 8080:80 -e CF_ACCESS=wylaczone -e SESSION_SECRET="$(openssl rand -hex 32)" krzaczek:proba
+          docker run -d --name krzaczek -p 8080:80 -e CF_ACCESS=wylaczone -e SESSION_SECRET="$(openssl rand -hex 32)" krzaczek:proba
           curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/zdrowie

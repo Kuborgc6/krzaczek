@@ -118,3 +118,37 @@ test('niezalogowany widzi logowanie, nawet gdy najpierw przyjdzie wiadomość o 
   await page.goto('/');
   await expect(page.getByLabel('Login')).toBeVisible();
 });
+test('wygasłe wejście przez Cloudflare: przycisk otwiera stronę od nowa', async ({ page }) => {
+  await wejdz(page);
+  let wygaslo = true;
+  await page.route('**/api/**', (r) => (wygaslo ? r.fulfill({ status: 302, headers: { location: 'https://logowanie.example/' } }) : r.continue()));
+  await page.reload();
+  await expect(page.getByText('Trzeba jeszcze raz potwierdzić wejście')).toBeVisible();
+  let strona = 0;
+  page.on('request', (r) => { if (r.isNavigationRequest()) strona++; });
+  wygaslo = false;
+  await page.getByRole('button', { name: 'Wejdź ponownie' }).click();
+  await expect(mini(page)).toContainText('Andrzej');
+  expect(strona).toBe(1);
+});
+test('telefon bokiem: wybrana osoba widoczna i niczym nie zasłonięta', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await wejdz(page);
+  for (const typ of ['Klepsydra', 'Drzewo']) {
+    await page.getByRole('button', { name: typ, exact: true }).first().click();
+    await page.waitForTimeout(500);
+    const wolna = await osoba(page, 'and').evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.top + 3, r.bottom - 3].every((y) => e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+    });
+    expect(wolna, typ).toBe(true);
+  }
+  await page.screenshot({ path: `.superpowers/bokiem-${test.info().project.name}.png` });
+});
+test('ponowne stuknięcie w menu nie zapycha przycisku wstecz', async ({ page }) => {
+  await wejdz(page);
+  await page.getByRole('button', { name: 'Dokumenty' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('navigation').getByRole('button', { name: 'Dokumenty' }).click();
+  await page.goBack();
+  await expect(mini(page)).toContainText('Andrzej');
+});

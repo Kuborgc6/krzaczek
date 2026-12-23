@@ -72,3 +72,20 @@ test('wylogowanie', async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel('Login')).toBeVisible();
 });
+test('chwilowy błąd to nie „Nie ma pliku”', async ({ page }) => {
+  let awaria = true;
+  await page.route('**/api/plik/**', (r) => (awaria ? r.fulfill({ status: 503, json: { blad: 'x' } }) : r.continue()));
+  await wejdz(page, '/#/dokumenty/l:Śluby');
+  await expect(page.getByText('Nie udało się wczytać').first()).toBeVisible();
+  await expect(page.getByText('Nie ma pliku')).toHaveCount(0);
+  awaria = false;
+  await page.getByTestId('skan').first().click();
+  await expect(page.getByRole('dialog').locator('.photo img')).toBeVisible();
+});
+test('nieudane wylogowanie mówi o tym wprost', async ({ page }) => {
+  await wejdz(page, '/#/dokumenty');
+  await page.route('**/api/wylogowanie', (r) => r.abort());
+  await page.getByRole('button', { name: 'Wyloguj' }).click();
+  await expect(page.getByRole('alert')).toContainText('Nie udało się wylogować');
+  await expect(page.getByRole('heading', { name: 'Dokumenty', level: 1 })).toBeVisible();
+});

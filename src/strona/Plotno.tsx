@@ -12,6 +12,8 @@ type Props = {
   onStos: () => void;
   children: ComponentChildren;
 };
+/** Telefon trzymany bokiem. Ta sama granica jest w styl.css. */
+const niski = () => innerHeight <= 500;
 type Polozenie = { x: number; y: number; k: number };
 
 /** Przesuwanie palcem i myszą, szczypanie, kółko. Stuknięcie rozpoznaje po tym, że palec się nie ruszył. */
@@ -46,7 +48,9 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
   };
   const okno = () => {
     const waski = innerWidth < 861;
-    return { gora: (waski ? 138 : 84) + (teraz.current.tryb === 'klepsydra' ? 52 : 0), dol: innerHeight - (innerWidth > 1199 ? 100 : 196), szer: innerWidth };
+    const strony = teraz.current.tryb === 'klepsydra' ? 52 : 0;
+    if (niski()) return { gora: 74 + strony, dol: innerHeight - 78, szer: innerWidth };
+    return { gora: (waski ? 138 : 84) + strony, dol: innerHeight - (innerWidth > 1199 ? 100 : 196), szer: innerWidth };
   };
   const calosc = () => {
     const o = okno();
@@ -57,6 +61,7 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
   const srodkuj = () => {
     const o = okno();
     const { pudlo: b, tryb: t } = teraz.current;
+    if (niski()) return jedz(innerWidth / 2, t === 'wachlarz' ? o.dol - 60 : (o.gora + o.dol) / 2, t === 'klepsydra' ? 0.62 : 0.74);
     const telefon = innerWidth < 700;
     if (t === 'wachlarz') return telefon ? jedz(innerWidth / 2, o.dol - 90, 0.82) : calosc();
     const miejsce = o.dol - o.gora;

@@ -60,15 +60,16 @@ export class Rodzina {
   dzieci(id: string): string[] {
     return [...new Set(this.partnerzy(id).flatMap((p) => p.zwiazek.dzieci.map((d) => d.id)))];
   }
+  /** Tylko do szukania, więc wystarczy, że Gramps nie zaprzecza małżeństwu. */
   nazwiskaMezow(id: string): string[] {
     if (this.osoba(id).plec !== 'k') return [];
-    return this.partnerzy(id).flatMap((p) => (p.zwiazek.malzenstwo && p.osoba ? this.osoba(p.osoba).nazwisko : []));
+    return this.partnerzy(id).flatMap((p) => (!p.zwiazek.bezSlubu && p.osoba ? this.osoba(p.osoba).nazwisko : []));
   }
   /** „z domu …”, a gdy Gramps nie zna nazwiska po mężu, „żona: …”. */
   dopisek(id: string): string {
     const o = this.osoba(id);
     if (o.panienskie || o.plec !== 'k') return dopisek(o);
-    const maz = this.partnerzy(id).filter((p) => p.zwiazek.malzenstwo && p.osoba).at(-1)?.osoba;
+    const maz = this.partnerzy(id).filter((p) => p.zwiazek.malzenstwo && !p.zwiazek.koniec && p.osoba).at(-1)?.osoba;
     return maz ? `żona: ${nazwa(this.osoba(maz))}` : '';
   }
 

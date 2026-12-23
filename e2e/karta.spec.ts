@@ -20,6 +20,7 @@ test('dwa śluby, rozwód, nic do zmieniania', async ({ page }) => {
   const k = karta(page);
   await expect(k.getByText('1. ślub, 28 grudnia 1978')).toBeVisible();
   await expect(k.getByText('rozwód w 1990')).toBeVisible();
+  await expect(k.getByText(/była żona/)).toHaveCount(1);
   await expect(k.getByText('2. ślub, 5 czerwca 1993')).toBeVisible();
   await expect(k.getByRole('button', { name: /Dodaj|Popraw|Usuń|Zgłoś/ })).toHaveCount(0);
   const t = await k.innerText();

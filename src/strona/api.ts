@@ -1,5 +1,6 @@
 import type { Drzewo } from '../wspolne/typy.ts';
 
+export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
   kod: number;
   constructor(kod: number, tekst: string) {
@@ -11,10 +12,12 @@ export class BladApi extends Error {
 async function zapytaj(sciezka: string, o?: RequestInit): Promise<Response> {
   let r: Response;
   try {
-    r = await fetch(sciezka, o);
+    r = await fetch(sciezka, { ...o, redirect: 'manual' });
   } catch {
     throw new BladApi(0, 'Nie ma połączenia z internetem. Sprawdź je i spróbuj ponownie.');
   }
+  // Nasz serwer nigdy nie przekierowuje, robi to tylko Cloudflare, gdy wejście wygasło.
+  if (r.type === 'opaqueredirect') throw new BladApi(WEJSCIE_WYGASLO, 'Co jakiś czas prosimy o ponowne potwierdzenie maila.');
   if (r.ok) return r;
   const d = (await r.json().catch(() => null)) as { blad?: string } | null;
   throw new BladApi(r.status, d?.blad ?? 'Coś poszło nie tak. Spróbuj jeszcze raz.');
@@ -29,4 +32,10 @@ export async function pobierzDrzewo(): Promise<{ drzewo: Drzewo; znak: string }>
 export const zaloguj = (login: string, haslo: string) =>
   zapytaj('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo }) });
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
+/** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
+export async function powodBraku(adres: string): Promise<string> {
+  const kod = await fetch(adres, { method: 'HEAD', redirect: 'manual' }).then((r) => r.status, () => 0);
+  return kod === 404 ? 'Nie ma pliku' : kod === 415 || kod === 200 ? 'Brak podglądu' : NIE_WCZYTANO;
+}
+export const NIE_WCZYTANO = 'Nie udało się wczytać';
 export const plik = (id: string, rodzaj: 'miniatura' | 'duza' | 'oryginal') => `/api/plik/${id}/${rodzaj}`;

@@ -45,3 +45,18 @@ test('osoba będąca własnym dziadkiem nie zawiesza', () => {
   b.rodz('r2', 'b', null, ['a']);
   expect(new Rodzina(zbudujDrzewo(b.l, 'a')).glebokosc('a')).toBe(5);
 });
+test('nazwisko męża bez wpisanego ślubu: szukanie znajduje, karta nie zgaduje', () => {
+  const l = maliszewscy();
+  const f = l.families.find((x) => x.mother_handle === 'ire')!;
+  Object.assign(f, { type: 'Unknown', event_ref_list: [] });
+  const x = new Rodzina(zbudujDrzewo(l, 'and'));
+  expect(x.szukaj('irena maliszewska').map((o) => o.id)).toEqual(['ire']);
+  expect(x.dopisek('ire')).toBe('');
+});
+test('po rozwodzie nie piszemy „żona”', () => {
+  const b = new Budowa();
+  b.os('a', 'Jan', 'X', 'm');
+  b.os('b', 'Ewa', 'Y', 'k');
+  b.rodz('r', 'a', 'b', [], { slub: 1980, rozwod: 1990 });
+  expect(new Rodzina(zbudujDrzewo(b.l, 'a')).dopisek('b')).toBe('');
+});

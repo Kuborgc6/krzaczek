@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess } from './access.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
@@ -19,6 +19,9 @@ const WYSWIETLANE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif
 const PROB = 5;
 const BLOKADA = 15 * 60_000;
 
+const wydajCiastko = (c: Context, id: string) =>
+  setCookie(c, CIASTKO, id, { prefix: 'host', httpOnly: true, secure: true, sameSite: 'Lax', path: '/', maxAge: DNI_SESJI * 86400 });
+
 export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
   const zapas = new Zapas(z.gramps);
@@ -28,6 +31,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     if (e instanceof BladGrampsa) {
       if (e.rodzaj === 'sesja') return c.json({ blad: 'Zaloguj się jeszcze raz.' }, 401);
       if (e.rodzaj === 'brak') return c.json({ blad: 'Nie ma pliku' }, 404);
+      if (e.rodzaj === 'podglad') return c.json({ blad: 'Brak podglądu' }, 415);
       return c.json({ blad: NIEDOSTEPNE }, 503);
     }
     console.error('Nieoczekiwany błąd:', e.name, e.stack?.split('\n')[1]?.trim());
@@ -39,6 +43,8 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     if (!c.res.headers.has('Content-Security-Policy')) c.header('Content-Security-Policy', CSP);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
+    // Bez tego przeglądarka potrafi pokazywać starą stronę i pominąć ponowne wejście przez Cloudflare.
+    if (c.res.headers.get('Content-Type')?.startsWith('text/html')) c.header('Cache-Control', 'no-cache');
   });
 
   app.get('/zdrowie', (c) => c.json({ ok: true, wersja: z.wersja }));
@@ -72,7 +78,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
       const wynik = await z.gramps.zaloguj(kto, haslo);
       proby.delete(klucz);
       const id = await z.sesje.zaloz({ login: kto, ...wynik });
-      setCookie(c, CIASTKO, id, { prefix: 'host', httpOnly: true, secure: true, sameSite: 'Lax', path: '/', maxAge: DNI_SESJI * 86400 });
+      wydajCiastko(c, id);
       return c.body(null, 204);
     } catch (e) {
       if (!(e instanceof BladGrampsa)) throw e;
@@ -100,7 +106,11 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return next();
   });
 
-  app.get('/api/ja', (c) => c.json({ login: c.var.login, admin: c.var.konto.admin }));
+  app.get('/api/ja', (c) => {
+    // Strona pyta o to przy każdym otwarciu, więc 90 dni liczy się od ostatniego wejścia.
+    wydajCiastko(c, getCookie(c, CIASTKO, 'host')!);
+    return c.json({ login: c.var.login, admin: c.var.konto.admin });
+  });
 
   app.get('/api/drzewo', async (c) => {
     const d = await zapas.pobierz(c.var.konto);
@@ -135,8 +145,8 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable');
   });
   app.get('*', serveStatic({ root: z.strona }));
+  app.all('/assets/*', (c) => c.text('Nie ma pliku', 404));
   app.get('*', async (c) => {
-    c.header('Cache-Control', 'no-cache');
     return c.html(await readFile(join(z.strona, 'index.html'), 'utf8'));
   });
   return app;

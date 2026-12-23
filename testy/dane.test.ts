@@ -92,3 +92,9 @@ test('niczego nie da się zapisać ani usunąć', async () => {
   expect(p.gramps.stan.zapytania).toEqual([]);
   expect(p.gramps.stan.nieznane).toEqual([]);
 });
+test('plik, z którego Gramps nie robi podglądu, to nie jest brak pliku', async () => {
+  p.gramps.stan.bezPodgladu.add('m1');
+  const r = await p.pytaj('/api/plik/m1/miniatura', tata);
+  expect([r.status, await r.json()]).toEqual([415, { blad: 'Brak podglądu' }]);
+  expect((await p.pytaj('/api/plik/m1/oryginal', tata)).status).toBe(200);
+});

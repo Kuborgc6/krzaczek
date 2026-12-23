@@ -22,6 +22,7 @@ export function useAdres() {
   }, []);
   const idz = (zmiany: Partial<Adres>) => {
     const adres = { ...czytaj(location.hash), osoba: '', skan: '', ...zmiany };
+    if (zapisz(adres) === location.hash) return;
     history.pushState({ krok: krok() + 1 }, '', zapisz(adres));
     ustaw({ adres, krok: krok() });
   };

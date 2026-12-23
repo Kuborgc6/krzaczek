@@ -42,9 +42,13 @@ services:
 
 volumes:
   krzaczek-dane:
-```
 
-Sieć musi być wspólna z Grampsem i `cloudflared`. Wartości trafiają do `.env` na serwerze. `SESSION_SECRET` zrób poleceniem `openssl rand -hex 32`.
+networks:
+  wewnetrzna:
+    external: true
+    name: NAZWA_SIECI     # ta, w której są Gramps i cloudflared, patrz docker network ls
+```
+ Wartości trafiają do `.env` na serwerze. `SESSION_SECRET` zrób poleceniem `openssl rand -hex 32`.
 
 | Zmienna | Co to jest |
 |---|---|

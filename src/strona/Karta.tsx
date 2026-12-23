@@ -56,7 +56,7 @@ export function Karta({ r, id, nav }: { r: Rodzina; id: string; nav: Nawigacja }
               <div key={z.id} class={wiele ? 'mal' : ''} style={{ borderColor: KOLORY_ZWIAZKOW[i % 4]![2] }}>
                 {q
                   ? <><div class="fk"><b>{tytul}{z.slub?.miejsce && <small>{z.slub.miejsce}</small>}{z.koniec && <small>{z.koniec}</small>}</b></div>
-                    {wiersz(q, z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
+                    {wiersz(q, z.koniec ? rola(q, 'były mąż', 'była żona', 'były małżonek') : z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
                   : <p class="sz">Drugi rodzic nieznany</p>}
                 {z.dzieci.map((d) => wiersz(d.id, d.adopcja ? rola(d.id, 'syn adoptowany', 'córka adoptowana', 'dziecko adoptowane') : rola(d.id, 'syn', 'córka', 'dziecko')))}
               </div>

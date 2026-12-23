@@ -15,7 +15,7 @@ export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?:
 
 export async function udawany(listy: SuroweListy, o: { limitMs?: number; startowa?: string; zycieS?: number; port?: number } = {}) {
   const stan = {
-    listy, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(),
+    listy, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(), bezPodgladu: new Set<string>(),
     zapytania: [] as string[], nieznane: [] as string[], tokenyO: [] as number[], odmowy429: 0,
     svg: new Set<string>(), konta: structuredClone(KONTA),
   };
@@ -62,6 +62,7 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
     if (plik) {
       const m = stan.listy.media.find((x) => x.handle === plik[1]);
       if (!m || stan.brakPlikow.has(m.handle)) return blad(404, 'not_found');
+      if (plik[2] !== 'file' && stan.bezPodgladu.has(m.handle)) return blad(415, 'unsupported');
       const typ = plik[2] !== 'file' ? 'image/avif' : stan.svg.has(m.handle) ? 'image/svg+xml' : m.mime;
       w.writeHead(200, { 'Content-Type': plik[2] !== 'file' ? 'image/png' : typ, 'X-Udawany-Typ': typ, 'Content-Length': PIXEL.length }).end(PIXEL);
       return;

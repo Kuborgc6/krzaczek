@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Kadr, Osoba } from '../wspolne/typy.ts';
-import { plik } from './api.ts';
+import { NIE_WCZYTANO, plik, powodBraku } from './api.ts';
 import { lata, nazwa, type Rodzina } from './rodzina.ts';
 
 const IKONY = {
@@ -51,8 +51,13 @@ export function WierszOsoby({ r, id, rola, onClick }: { r: Rodzina; id: string; 
 
 export function Obraz({ id, rodzaj, opis }: { id: string; rodzaj: 'miniatura' | 'duza'; opis: string }) {
   const [brak, ustaw] = useState('');
-  if (brak === id) return <span class="brak">Nie ma pliku</span>;
-  return <img src={plik(id, rodzaj)} alt={opis || 'Skan bez opisu'} loading={rodzaj === 'miniatura' ? 'lazy' : 'eager'} onError={() => ustaw(id)} />;
+  useEffect(() => {
+    if (brak !== NIE_WCZYTANO) return;
+    const t = setTimeout(() => ustaw(''), 15_000);
+    return () => clearTimeout(t);
+  }, [brak]);
+  if (brak) return <span class="brak">{brak}</span>;
+  return <img src={plik(id, rodzaj)} alt={opis || 'Skan bez opisu'} loading={rodzaj === 'miniatura' ? 'lazy' : 'eager'} onError={() => void powodBraku(plik(id, rodzaj)).then(ustaw)} />;
 }
 
 export const Zakladki = <T extends string>({ nazwa, wybrana, opcje, onWybor }: { nazwa: string; wybrana: T; opcje: [T, string][]; onWybor: (t: T) => void }) => (

@@ -20,6 +20,7 @@ export const Kafel = ({ m, onClick }: { m: Material; onClick: () => void }) => (
 export function Dokumenty({ r, folder, nav, login, onWyloguj }: { r: Rodzina; folder: string; nav: Nawigacja; login: string; onWyloguj: () => void }) {
   const [q, ustawQ] = useState('');
   const [filtr, ustawFiltr] = useState<Filtr>('wszystko');
+  const [blad, ustawBlad] = useState('');
   const [ile, ustawIle] = useState(PORCJA);
   const wszystkie = r.drzewo.materialy;
   const znalezione = szukajSkanow(r, folder ? wFolderze(wszystkie, folder) : wszystkie, q)
@@ -49,7 +50,8 @@ export function Dokumenty({ r, folder, nav, login, onWyloguj }: { r: Rodzina; fo
           ? <div class="pics">{znalezione.slice(0, ile).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ skan: m.id })} />)}</div>
           : <p>{szuka ? 'Nic nie pasuje. Spróbuj imienia, roku albo jednego słowa z opisu.' : 'Nic tu jeszcze nie ma.'}</p>}
         {znalezione.length > ile && <button class="g j bialy" onClick={() => ustawIle(ile + PORCJA)}>Pokaż kolejne ({znalezione.length - ile})</button>}
-        {!folder && <p class="stopka">Wchodzisz jako {login}. <button class="tekstowy" onClick={() => void wyloguj().then(onWyloguj, onWyloguj)}>Wyloguj</button></p>}
+        {!folder && <p class="stopka">Wchodzisz jako {login}. <button class="tekstowy" onClick={() => void wyloguj().then(onWyloguj, () => ustawBlad('Nie udało się wylogować. Sprawdź internet i spróbuj jeszcze raz.'))}>Wyloguj</button></p>}
+        <div role="alert">{blad && <p class="zolta">{blad}</p>}</div>
       </div>
     </section>
   );

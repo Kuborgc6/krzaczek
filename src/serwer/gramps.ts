@@ -1,6 +1,6 @@
 import type { SuroweListy } from './model.ts';
 
-export type RodzajBledu = 'haslo' | 'konto' | 'sesja' | 'niedostepny' | 'brak';
+export type RodzajBledu = 'haslo' | 'konto' | 'sesja' | 'niedostepny' | 'brak' | 'podglad';
 export class BladGrampsa extends Error {
   rodzaj: RodzajBledu;
   constructor(rodzaj: RodzajBledu) {
@@ -83,7 +83,7 @@ export class Gramps {
     if (r.ok) return r;
     await r.body?.cancel();
     if (r.status === 401 || r.status === 422) throw new BladGrampsa('sesja');
-    throw new BladGrampsa(r.status === 404 ? 'brak' : 'niedostepny');
+    throw new BladGrampsa(r.status === 404 ? 'brak' : r.status === 415 ? 'podglad' : 'niedostepny');
   }
 
   /** Gramps przyjmuje jedno logowanie na sekundę z jednego adresu, więc ustawiamy je w kolejce. */

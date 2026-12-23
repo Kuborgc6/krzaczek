@@ -1,5 +1,5 @@
 /** Prawdziwy pośrednik na udawanym Grampsie, bez Cloudflare. */
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zbuduj } from '../src/serwer/aplikacja.ts';
@@ -13,8 +13,9 @@ export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900) {
   const gramps = await udawany(listy, { startowa: 'and', zycieS });
   gramps.stan.bezLimitu = true;
   const katalog = mkdtempSync(join(tmpdir(), 'krz-'));
+  writeFileSync(join(katalog, 'index.html'), '<!doctype html><title>Krzaczek</title>');
   const app = zbuduj({
-    wersja: 'test', strona: 'dist/strona', access: null,
+    wersja: 'test', strona: katalog, access: null,
     gramps: new Gramps(gramps.url, { odstepMs: 0 }), sesje: new Sesje(katalog, 's'.repeat(32)),
   });
   const pytaj = (sciezka: string, ciastko = '', o: RequestInit = {}) =>

@@ -39,7 +39,7 @@ Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknię
 
 Strona ojca jest niebieska, strona matki różowa, zawsze z podpisem tam, gdzie kolor niesie znaczenie. „Po mieczu” i „po kądzieli” oznaczają tu całą rodzinę ojca i całą rodzinę matki.
 
-W makiecie z 400 osobami naraz rysuje się najwyżej 27 osób. Sprawdzono układ dla każdej z 400 osób: karty się nie nakładają. Aplikacja pobiera raz skrócony spis osób (nazwiska, lata, powiązania), a szczegóły i zdjęcia dopiero po otwarciu.
+W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ dla każdej z 400 osób: karty się nie nakładają. Aplikacja pobiera raz skrócony spis osób (nazwiska, lata, powiązania), a szczegóły i zdjęcia dopiero po otwarciu.
 
 ### Kilka małżeństw
 
@@ -47,12 +47,12 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 27 osób. Sprawdzono układ
 - Karta osoby dzieli dzieci według małżeństw i podaje, jak małżeństwo się skończyło, jeśli to wiadomo.
 - Rodzeństwo przyrodnie jest tak podpisane, a w drzewie łączy je linia przerywana ze wspólnym rodzicem.
 - W Grampsie to osobne rodziny tej samej osoby, więc nic nie trzeba tam zmieniać.
-- Związek bez ślubu i dziecko z nieznanym rodzicem działają tak samo, bez słowa „ślub”. Tego makieta jeszcze nie pokazuje.
+- Związek bez ślubu i dziecko z nieznanym rodzicem działają tak samo, bez słowa „ślub”. Nieznanego rodzica można później uzupełnić.
 
 ### Pozostałe
 
 - **Wyszukiwarka:** szuka po imieniu, nazwisku, nazwisku z domu i po mężu, dacie i miejscu, bez względu na polskie znaki.
-- **Karta osoby:** daty, rodzice, małżeństwa i dzieci, rodzeństwo, dokumenty, „Dodaj”, „Zgłoś błąd w danych”.
+- **Karta osoby:** daty, rodzice, małżeństwa i dzieci, rodzeństwo, dokumenty oraz „Dodaj bliskiego”, „Dodaj fakt”, „Dodaj skan”.
 - **Dodaj:** wiele plików naraz, potem opis po jednym. Dotknięcie twarzy podpisuje osobę. „Opiszę później” odkłada skan na listę.
 
 ### Dokumenty i foldery
@@ -67,17 +67,29 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 27 osób. Sprawdzono układ
 
 Tekst podstawowy ma 18 px, główne przyciski 52 px, a każda ikona w menu ma podpis.
 
+## Dodawanie i poprawianie osób
+
+- **Nowa osoba** zawsze powstaje przy kimś z drzewa: ojciec, matka, partner, dziecko, brat lub siostra. Wystarczy imię. Przy dziecku aplikacja pyta, z którego jest związku; można wybrać „nie wiadomo”. Rodzeństwo przyrodnie dodaje się od wspólnego rodzica.
+- **Dubel:** to samo imię i nazwisko (także z domu lub po mężu) i rok różny najwyżej o 3 lata albo nieznany wywołuje pytanie „Czy to ta sama osoba?”. „To ta” łączy istniejącą osobę zamiast tworzyć nową.
+- **Fakty:** chrzest, zawód, szkoła, wojsko, przeprowadzka, pogrzeb, inne. Mają opis, datę, miejsce i skan jako dowód. Ślub i rozwód wpisuje się przy związku.
+- **Daty** wpisuje się zwykłym językiem: „12 maja 1920”, „ok. 1920”, „przed 1939”. Zapisywany jest też ten przybliżony charakter daty. Gdy Gramps nie rozumie daty, aplikacja pyta, zamiast zgadywać.
+- **Kontrola:** śmierć przed urodzeniem blokuje zapis. Mniej niż 13 lat między rodzicem a dzieckiem daje ostrzeżenie, które można pominąć. Nikt nie może być własnym przodkiem.
+- **Propozycja** domownika to wypełniony formularz z porównaniem „było, ma być”. Domownik widzi ją na karcie osoby i może ją wycofać. Przed przyjęciem aplikacja sprawdza, czy nadal pasuje do drzewa.
+- **Ostatnie zmiany** pokazują, kto i co zmienił, z przyciskiem „Cofnij”. Jeśli tę samą osobę zmieniono później, najpierw cofa się późniejszą zmianę. Cofanie opiera się na historii zmian Grampsa.
+- **Usunięcie osoby** zostawia jej skany; znikają z nich tylko podpisy.
+
 ## Kto co może
 
 | Działanie | Domownik | Administrator |
 |---|---|---|
 | Oglądanie całego drzewa, także wpisów prywatnych | tak | tak |
-| Dodawanie zdjęć i dokumentów | tak | tak |
-| Opisywanie i podpisywanie osób | tak | tak |
-| Zmiana istniejących dat, nazwisk i relacji | zgłasza | tak |
-| Usuwanie | zgłasza | tak |
+| Dodawanie, opisywanie i podpisywanie skanów | tak | tak |
+| Dodanie faktu, uzupełnienie pustej daty lub miejsca | od razu | od razu |
+| Zmiana istniejących danych, faktów i związków | propozycja | od razu |
+| Dodanie osoby lub powiązania | propozycja | od razu |
+| Usunięcie skanu, faktu lub osoby | zgłoszenie | tak, w osobnym kroku |
 
-Zgłoszony materiał zostaje widoczny z dopiskiem, a zgłoszenie można cofnąć. Usuwanie przez administratora wymaga potwierdzenia.
+Zgłoszony materiał zostaje widoczny, a zgłoszenie można cofnąć.
 
 ## Warunki techniczne
 
@@ -110,9 +122,9 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 ## Decyzje wykonawcze do sprawdzenia przy czytaniu
 
 - Jeden kontener ze stroną i pośrednikiem, całość w TypeScripcie. Zastępuje obecny nginx.
-- Zgłoszenia są zapisywane w Grampsie jako etykieta i notatka, bez drugiej bazy. Są więc w tej samej kopii zapasowej.
+- Zgłoszenia i propozycje są zapisywane w Grampsie jako etykieta i notatka, bez drugiej bazy. Są więc w tej samej kopii zapasowej. Do potwierdzenia na testowym Grampsie.
 - Lista „Do opisania” też działa na etykiecie w Grampsie.
-- Domownik nie dodaje nowych osób; zgłasza brakującą osobę administratorowi.
+- Uprawnienia sprawdza pośrednik przy każdym zapisie, nie tylko formularz w przeglądarce.
 - Obrazy dostają numer wersji obok `latest`, żeby dało się wrócić do poprzedniej.
 
 ## Kolejność
@@ -121,5 +133,6 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 2. Wersja do oglądania: logowanie, drzewo, wyszukiwarka, karta, zdjęcia. Na testowym Grampsie.
 3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia. Na testowym Grampsie.
 4. Przełączenie na właściwe drzewo po świeżej kopii zapasowej.
+5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
 
 Testy automatyczne sprawdzają przede wszystkim, że domownik nie usunie niczego żadną drogą przez pośrednika, oraz że wgrany opis widać w Grampsie. Praca odbywa się wyłącznie na zmyślonych danych.

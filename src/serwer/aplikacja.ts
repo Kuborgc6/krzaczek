@@ -4,9 +4,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess } from './access.ts';
-import { BladGrampsa, type Gramps, type Konto } from './gramps.ts';
+import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
+import { Zapas } from './zapas.ts';
 
 export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje };
 type Srodowisko = { Variables: { login: string; konto: Konto } };
@@ -14,11 +15,13 @@ type Srodowisko = { Variables: { login: string; konto: Konto } };
 const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
 const CIASTKO = 'krzaczek';
 const NIEDOSTEPNE = 'Drzewo jest chwilowo niedostępne. Spróbuj za kilka minut.';
+const WYSWIETLANE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'application/pdf']);
 const PROB = 5;
 const BLOKADA = 15 * 60_000;
 
 export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
+  const zapas = new Zapas(z.gramps);
   const proby = new Map<string, { ile: number; do: number }>();
 
   app.onError((e, c) => {
@@ -98,6 +101,33 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   });
 
   app.get('/api/ja', (c) => c.json({ login: c.var.login, admin: c.var.konto.admin }));
+
+  app.get('/api/drzewo', async (c) => {
+    const d = await zapas.pobierz(c.var.konto);
+    c.header('ETag', d.etag);
+    c.header('Cache-Control', 'private, no-cache');
+    c.header('Vary', 'Accept-Encoding, Cookie');
+    // Cloudflare potrafi osłabić ETag przedrostkiem W/.
+    if (c.req.header('If-None-Match')?.replace(/^W\//, '') === d.etag) return c.body(null, 304);
+    c.header('Content-Type', 'application/json; charset=utf-8');
+    if (!/\bgzip\b/.test(c.req.header('Accept-Encoding') ?? '')) return c.body(d.json);
+    c.header('Content-Encoding', 'gzip');
+    return c.body(d.gz);
+  });
+
+  app.get('/api/plik/:id/:rodzaj{miniatura|duza|oryginal}', async (c) => {
+    const rodzaj = c.req.param('rodzaj') as RodzajPliku;
+    const r = await z.gramps.plik(c.var.konto.dostep, c.req.param('id'), rodzaj);
+    const typ = r.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    const pokaz = WYSWIETLANE.has(typ);
+    c.header('Content-Type', pokaz ? typ : 'application/octet-stream');
+    c.header('Content-Disposition', pokaz ? 'inline' : 'attachment');
+    // Chrome nie pokazuje PDF w piaskownicy, a sam PDF nie ma dostępu do strony.
+    c.header('Content-Security-Policy', typ === 'application/pdf' ? "frame-ancestors 'none'" : 'sandbox');
+    c.header('Cache-Control', rodzaj === 'oryginal' ? 'private, no-cache' : 'private, max-age=86400');
+    return c.body(r.body as ReadableStream<Uint8Array<ArrayBuffer>>);
+  });
+
   app.all('/api/*', (c) => c.json({ blad: 'Nie ma takiej strony.' }, 404));
 
   app.use('/assets/*', async (c, next) => {

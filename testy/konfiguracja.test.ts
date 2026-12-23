@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { wczytaj } from '../src/serwer/konfiguracja.ts';
-import { zbuduj } from '../src/serwer/aplikacja.ts';
+import { postaw } from './postaw.ts';
 
 const ok = { SESSION_SECRET: 'x'.repeat(32), CF_ACCESS_TEAM: 'rodzina', CF_ACCESS_AUD: 'abc' };
 
@@ -21,8 +21,10 @@ test('Access wyłącza tylko jawne słowo', () => {
   expect(() => wczytaj({ SESSION_SECRET: ok.SESSION_SECRET, CF_ACCESS: 'false' })).toThrow('CF_ACCESS_TEAM');
 });
 test('/zdrowie odpowiada bez logowania i ma nagłówki bezpieczeństwa', async () => {
-  const r = await zbuduj({ wersja: '1.2.3', strona: 'brak' }).request('/zdrowie');
-  expect(await r.json()).toEqual({ ok: true, wersja: '1.2.3' });
+  const p = await postaw();
+  const r = await p.pytaj('/zdrowie');
+  await p.zamknij();
+  expect(await r.json()).toEqual({ ok: true, wersja: 'test' });
   expect(r.headers.get('content-security-policy')).toContain("default-src 'self'");
   expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   expect(r.headers.get('referrer-policy')).toBe('no-referrer');

@@ -2,13 +2,34 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { straznikAccess } from './access.ts';
+import { BladGrampsa, type Gramps, type Konto } from './gramps.ts';
+import type { Konfiguracja } from './konfiguracja.ts';
+import { DNI_SESJI, type Sesje } from './sesje.ts';
 
-export type Zaleznosci = { wersja: string; strona: string };
+export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje };
+type Srodowisko = { Variables: { login: string; konto: Konto } };
 
 const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
+const CIASTKO = 'krzaczek';
+const NIEDOSTEPNE = 'Drzewo jest chwilowo niedostępne. Spróbuj za kilka minut.';
+const PROB = 5;
+const BLOKADA = 15 * 60_000;
 
-export function zbuduj(z: Zaleznosci): Hono {
-  const app = new Hono();
+export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
+  const app = new Hono<Srodowisko>();
+  const proby = new Map<string, { ile: number; do: number }>();
+
+  app.onError((e, c) => {
+    if (e instanceof BladGrampsa) {
+      if (e.rodzaj === 'sesja') return c.json({ blad: 'Zaloguj się jeszcze raz.' }, 401);
+      if (e.rodzaj === 'brak') return c.json({ blad: 'Nie ma pliku' }, 404);
+      return c.json({ blad: NIEDOSTEPNE }, 503);
+    }
+    console.error('Nieoczekiwany błąd:', e.name, e.stack?.split('\n')[1]?.trim());
+    return c.json({ blad: 'Coś poszło nie tak. Spróbuj jeszcze raz.' }, 500);
+  });
 
   app.use(async (c, next) => {
     await next();
@@ -18,6 +39,65 @@ export function zbuduj(z: Zaleznosci): Hono {
   });
 
   app.get('/zdrowie', (c) => c.json({ ok: true, wersja: z.wersja }));
+  app.use(straznikAccess(z.access));
+
+  /* Żądania zmieniające sesję tylko z naszej strony. Za tunelem adres wewnętrzny jest inny, więc porównujemy hosty. */
+  app.use('/api/*', async (c, next) => {
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+      const skad = c.req.header('Sec-Fetch-Site');
+      const origin = c.req.header('Origin');
+      const nasz = skad === 'same-origin' || (!skad && (!origin || URL.parse(origin)?.host === c.req.header('Host')));
+      if (!nasz) return c.json({ blad: 'Otwórz stronę jeszcze raz.' }, 403);
+    }
+    return next();
+  });
+
+  app.post('/api/logowanie', async (c) => {
+    const d = (await c.req.json().catch(() => null)) as { login?: unknown; haslo?: unknown } | null;
+    const { login, haslo } = d ?? {};
+    if (typeof login !== 'string' || typeof haslo !== 'string' || !login.trim() || !haslo || login.length + haslo.length > 1000)
+      return c.json({ blad: 'Wpisz login i hasło.' }, 400);
+    const kto = login.trim();
+    const klucz = kto.toLowerCase();
+    const teraz = Date.now();
+    for (const [k, p] of proby) if (p.do < teraz) proby.delete(k);
+    const p = proby.get(klucz) ?? { ile: 0, do: 0 };
+    if (p.ile >= PROB) return c.json({ blad: 'Za dużo prób. Spróbuj za 15 minut.' }, 429);
+    // Liczymy przed zapytaniem, żeby wiele prób naraz nie obeszło limitu.
+    proby.set(klucz, { ile: p.ile + 1, do: teraz + BLOKADA });
+    try {
+      const wynik = await z.gramps.zaloguj(kto, haslo);
+      proby.delete(klucz);
+      const id = await z.sesje.zaloz({ login: kto, ...wynik });
+      setCookie(c, CIASTKO, id, { prefix: 'host', httpOnly: true, secure: true, sameSite: 'Lax', path: '/', maxAge: DNI_SESJI * 86400 });
+      return c.body(null, 204);
+    } catch (e) {
+      if (!(e instanceof BladGrampsa)) throw e;
+      if (e.rodzaj === 'haslo') return c.json({ blad: 'Zły login lub hasło. Sprawdź, czy nie jest włączony Caps Lock.' }, 401);
+      const w = proby.get(klucz);
+      if (w) w.ile--;
+      if (e.rodzaj === 'konto') return c.json({ blad: 'To konto jest wyłączone. Odezwij się do administratora.' }, 403);
+      throw e;
+    }
+  });
+
+  app.post('/api/wylogowanie', async (c) => {
+    const id = getCookie(c, CIASTKO, 'host');
+    if (id) await z.sesje.usun(id);
+    deleteCookie(c, CIASTKO, { prefix: 'host', secure: true, path: '/' });
+    return c.body(null, 204);
+  });
+
+  app.use('/api/*', async (c, next) => {
+    const id = getCookie(c, CIASTKO, 'host');
+    const s = id ? await z.sesje.konto(id, z.gramps) : null;
+    if (!s) return c.json({ blad: 'Zaloguj się.' }, 401);
+    c.set('login', s.login);
+    c.set('konto', s.konto);
+    return next();
+  });
+
+  app.get('/api/ja', (c) => c.json({ login: c.var.login, admin: c.var.konto.admin }));
   app.all('/api/*', (c) => c.json({ blad: 'Nie ma takiej strony.' }, 404));
 
   app.use('/assets/*', async (c, next) => {
@@ -25,6 +105,9 @@ export function zbuduj(z: Zaleznosci): Hono {
     if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable');
   });
   app.get('*', serveStatic({ root: z.strona }));
-  app.get('*', async (c) => c.html(await readFile(join(z.strona, 'index.html'), 'utf8')));
+  app.get('*', async (c) => {
+    c.header('Cache-Control', 'no-cache');
+    return c.html(await readFile(join(z.strona, 'index.html'), 'utf8'));
+  });
   return app;
 }

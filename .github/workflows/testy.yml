@@ -1,0 +1,59 @@
+name: Testy
+
+on:
+  push:
+    branches-ignore: ["main"]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  szybkie:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typy
+      - run: npm test
+      - run: npm run build
+
+  ekrany:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  prawdziwy-gramps:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: >
+          sudo apt-get update && sudo apt-get install -y python3.12-dev python3.12-venv python3-gi python3-icu
+          gir1.2-gtk-3.0 gir1.2-pango-1.0 pkg-config libicu-dev libgirepository1.0-dev libcairo2-dev
+      - name: Gramps i test kontraktu
+        run: |
+          skrypty/gramps-testowy.sh "$RUNNER_TEMP/gramps" 5055 > gramps-start.log 2>&1 &
+          for _ in $(seq 300); do grep -q '^Gotowe' gramps-start.log && break; sleep 1; done
+          tail -5 gramps-start.log
+          grep -q '^Gotowe' gramps-start.log
+          GRAMPS_TEST_URL=http://localhost:5055 npx vitest run testy/kontrakt.test.ts
+
+  obraz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t krzaczek:proba .
+      - name: Obraz startuje i odpowiada
+        run: |
+          docker run -d --name k -p 8080:80 -e CF_ACCESS=wylaczone -e SESSION_SECRET="$(openssl rand -hex 32)" krzaczek:proba
+          curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/zdrowie

@@ -4,14 +4,25 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
+  testy:
+    uses: ./.github/workflows/testy.yml
+
   build:
+    needs: testy
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - id: w
+        run: |
+          echo "numer=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "skrot=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -21,4 +32,8 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/kuborgc6/krzaczek:latest
+          build-args: WERSJA=${{ steps.w.outputs.numer }}-${{ steps.w.outputs.skrot }}
+          tags: |
+            ghcr.io/kuborgc6/krzaczek:latest
+            ghcr.io/kuborgc6/krzaczek:${{ steps.w.outputs.numer }}
+            ghcr.io/kuborgc6/krzaczek:${{ steps.w.outputs.numer }}-${{ steps.w.outputs.skrot }}

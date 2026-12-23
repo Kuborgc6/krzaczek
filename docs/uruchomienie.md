@@ -1,0 +1,82 @@
+# Uruchomienie Krzaczka
+
+Instrukcja dla administratora serwera. Krzaczek to jeden kontener. Rozmawia z Grampsem po sieci wewnętrznej, a na zewnątrz wychodzi przez Cloudflare Tunnel. Ta wersja tylko czyta, w drzewie niczego nie zmienia.
+
+Haseł, kluczy i pliku `.env` nie wpisujemy do repozytorium ani do rozmów z Claude'em. Zostają na serwerze.
+
+## Uwaga przed scaleniem do `main`
+
+Scalenie do `main` buduje nowy obraz `latest`. Dotychczasowy obraz był pustą stroną i nie potrzebował ustawień, nowy bez nich nie wystartuje. Jeśli serwer sam pobiera `latest`, najpierw wpisz zmienne z kroku 3.
+
+## 1. Testowy Gramps
+
+Najpierw osobny Gramps z przykładowym drzewem, własnymi wolumenami i własnym `SECRET_KEY`. Żadnego wspólnego wolumenu z prawdziwym drzewem. Przykładowe drzewo `example.gramps` jest w paczce Grampsa. W Gramps Web załóż konta próbne: właściciel (Owner) i redaktor (Editor).
+
+Sprawdzone z Gramps Web API 3.27.3.
+
+## 2. Cloudflare Access
+
+1. W panelu Zero Trust dodaj aplikację typu self-hosted na adres Krzaczka.
+2. Dodaj regułę Allow z listą maili domowników.
+3. Zapisz dwie wartości: nazwę zespołu (część przed `.cloudflareaccess.com`) i Application Audience (AUD) Tag aplikacji.
+4. W tunelu skieruj adres na `http://krzaczek:80`.
+
+Krzaczek sam sprawdza podpis Cloudflare przy każdym wejściu, więc wejście z pominięciem Access kończy się odmową.
+
+## 3. Usługa w compose
+
+```yaml
+services:
+  krzaczek:
+    image: ghcr.io/kuborgc6/krzaczek:0.1.0-SKROT   # konkretna wersja, nie latest
+    restart: unless-stopped
+    environment:
+      GRAMPS_URL: http://grampsweb-test:5000       # najpierw testowy Gramps
+      CF_ACCESS_TEAM: ${CF_ACCESS_TEAM}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD}
+      SESSION_SECRET: ${SESSION_SECRET}
+    volumes:
+      - krzaczek-dane:/data
+    networks: [wewnetrzna]
+    # bez "ports": jedyne wejście prowadzi przez tunel
+
+volumes:
+  krzaczek-dane:
+```
+
+Sieć musi być wspólna z Grampsem i `cloudflared`. Wartości trafiają do `.env` na serwerze. `SESSION_SECRET` zrób poleceniem `openssl rand -hex 32`.
+
+| Zmienna | Co to jest |
+|---|---|
+| `GRAMPS_URL` | wewnętrzny adres Grampsa, domyślnie `http://grampsweb:5000` |
+| `CF_ACCESS_TEAM` | nazwa zespołu Cloudflare, sama nazwa bez domeny |
+| `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
+| `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
+
+Bez którejś z trzech ostatnich kontener nie wystartuje i napisze, której brakuje.
+
+Wolumen `/data` trzyma tylko zaszyfrowane sesje. Jego utrata oznacza ponowne logowanie, nic więcej.
+
+## 4. Sprawdzenie
+
+- `docker compose logs krzaczek` kończy się wpisem „Krzaczek działa na porcie 80”.
+- Wejście z telefonu poza domem najpierw pyta o mail, potem o login Grampsa.
+- Mail spoza listy nie wchodzi.
+- Adresu samego Grampsa domownicy nie mają. Jeśli jest wystawiony, jego reguła w Access dopuszcza tylko administratorów.
+- Gdy w logach jest `Cloudflare Access: odmowa`, zwykle nie zgadza się `CF_ACCESS_TEAM` albo `CF_ACCESS_AUD`.
+
+## 5. Przełączenie na prawdziwe drzewo
+
+1. Zrób świeżą kopię bazy i zdjęć, i sprawdź, że da się ją odtworzyć obok.
+2. Każdy domownik ma własne konto w Grampsie. Domownicy: rola Editor. Administratorzy: Owner.
+3. Zmień `GRAMPS_URL` na prawdziwego Grampsa i wykonaj `docker compose up -d krzaczek`.
+
+Rola Editor pozwala też usuwać w samym Grampsie, dlatego punkt o jego adresie w kroku 4 jest ważny.
+
+## Nowa wersja i powrót do starej
+
+Zmień numer przy `image`, potem `docker compose pull krzaczek && docker compose up -d krzaczek`. Powrót to wpisanie poprzedniego numeru. Danych rodzinnych to nie rusza, są w Grampsie.
+
+## Telemetria Grampsa
+
+Gramps Web API raz na dobę wysyła autorom losowy identyfikator serwera i drzewa, bez danych osób. Wyłącza to `GRAMPSWEB_DISABLE_TELEMETRY=true` w ustawieniach Grampsa.

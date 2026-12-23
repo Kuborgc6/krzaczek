@@ -35,7 +35,7 @@ Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknię
 |---|---|
 | Drzewo (domyślny) | dziadkowie, rodzice, rodzeństwo, małżonkowie, dzieci. Większe rodzeństwo jest stosem, który rozwija stuknięcie |
 | Klepsydra | przodkowie w górę, potomkowie w dół. Przełącznik „Obie strony / Po mieczu / Po kądzieli” rozwija jedną stronę o pokolenie dalej, a drugą zwija do samego rodzica |
-| Wachlarz | sami przodkowie. Puste pole oznacza brak danych |
+| Wachlarz | sami przodkowie, tyle pokoleń, ile jest w drzewie, najwyżej 5. Puste pole oznacza brak danych |
 
 Strona ojca jest niebieska, strona matki różowa, zawsze z podpisem tam, gdzie kolor niesie znaczenie. „Po mieczu” i „po kądzieli” oznaczają tu całą rodzinę ojca i całą rodzinę matki.
 
@@ -57,6 +57,7 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 27 osób. Sprawdzono układ
 
 ### Dokumenty i foldery
 
+- Wyszukiwarka po opisie, osobie (także nazwisku z domu), roku, rodzaju i folderze. W otwartym folderze szuka tylko w nim.
 - Podział: wszystko, zdjęcia, dokumenty. Osobno na górze: skany do opisania.
 - Folder osoby powstaje sam, gdy dotyczą jej co najmniej 4 materiały.
 - Folder tematu powstaje sam, gdy 4 materiały mają tę samą etykietę. Etykietę podpowiada opis: „wesele” daje Śluby, „Wigilia” daje Święta. Można ją zdjąć albo dopisać własną.

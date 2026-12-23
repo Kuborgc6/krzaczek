@@ -13,8 +13,10 @@ export const lata = (o: Osoba) => {
 };
 
 /** Kalinowska i Kalinowski to dla wyszukiwarki to samo nazwisko. */
-const rdzen = (s: string) => plain(s).replace(/(sk|ck|dzk)a(?![a-z])/g, '$1i');
-export const slowa = (q: string) => rdzen(q).split(/\s+/).filter(Boolean);
+export const rdzen = (s: string) => ` ${plain(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`.replace(/(sk|ck|dzk)a(?= |$)/g, '$1i');
+export const slowa = (q: string) => rdzen(q).split(' ').filter(Boolean);
+/** Szuka od początku słowa, żeby „Lis” nie znajdowało Maliszewskich. */
+export const pasuje = (tekst: string, t: string[]) => t.every((s) => tekst.includes(` ${s}`));
 
 type Bliski = { id: string; przyrodnie: boolean; wspolny: string | null };
 
@@ -32,7 +34,7 @@ export class Rodzina {
     this.#indeks = d.osoby.map((o) => {
       const wlasne = rdzen([o.imie, o.nazwisko, o.panienskie, ...o.inne].join(' '));
       const fakty = [o.ur, o.zm].flatMap((f) => (f ? [f.data?.tekst ?? '', f.miejsce] : []));
-      return { o, wlasne, wszystko: `${wlasne} ${rdzen([...this.nazwiskaMezow(o.id), ...fakty].join(' '))}` };
+      return { o, wlasne, wszystko: `${wlasne}${rdzen([...this.nazwiskaMezow(o.id), ...fakty].join(' '))}` };
     });
   }
 
@@ -93,8 +95,8 @@ export class Rodzina {
   szukaj(q: string, ile = 30): Osoba[] {
     const t = slowa(q);
     if (!t.length) return [];
-    const traf = this.#indeks.filter((x) => t.every((s) => x.wszystko.includes(s)));
-    const waga = (x: (typeof traf)[number]) => (t.every((s) => x.wlasne.includes(s)) ? 0 : 1);
+    const traf = this.#indeks.filter((x) => pasuje(x.wszystko, t));
+    const waga = (x: (typeof traf)[number]) => (pasuje(x.wlasne, t) ? 0 : 1);
     return traf.sort((a, b) => waga(a) - waga(b)).slice(0, ile).map((x) => x.o);
   }
   /** Wszystkie nazwiska osoby, do szukania w dokumentach. */
@@ -104,4 +106,3 @@ export class Rodzina {
   }
   skany(id: string): Material[] { return this.drzewo.materialy.filter((m) => m.osoby.some((o) => o.id === id)); }
 }
-export { rdzen };

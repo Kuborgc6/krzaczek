@@ -1,0 +1,80 @@
+import { useEffect, useRef } from 'preact/hooks';
+import type { Fakt } from '../wspolne/typy.ts';
+import type { Nawigacja } from './adres.ts';
+import { Awatar, Ikona, WierszOsoby } from './drobne.tsx';
+import { Kafel } from './Skany.tsx';
+import { PROG } from './foldery.ts';
+import { nazwa, type Rodzina } from './rodzina.ts';
+import { KOLORY_ZWIAZKOW } from './uklad.ts';
+
+function Wiersz({ typ, f }: { typ: string; f: Fakt | null }) {
+  const [glowne = 'data nieznana', ...reszta] = [f?.opis, f?.data?.tekst, f?.miejsce].filter(Boolean) as string[];
+  return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b></div>;
+}
+
+export function Karta({ r, id, nav }: { r: Rodzina; id: string; nav: Nawigacja }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { panel.current?.scrollTo(0, 0); panel.current?.focus(); }, [id]);
+  const o = r.osoba(id);
+  const rola = (x: string, m: string, k: string, n: string) => ({ m, k, '?': n })[r.osoba(x).plec];
+  const wiersz = (x: string, rl: string) => <WierszOsoby key={x} r={r} id={x} rola={rl} onClick={() => nav.idz({ osoba: x })} />;
+  const rodzice = r.rodzice(id);
+  const zwiazki = r.partnerzy(id);
+  const wiele = zwiazki.length > 1;
+  const rodzenstwo = r.rodzenstwo(id);
+  const skany = r.skany(id);
+  // Opis urodzin i śmierci z importu bywa powtórzeniem nazwiska, więc liczą się tylko data i miejsce.
+  const bezOpisu = (f: Fakt | null) => f && { ...f, opis: '' };
+
+  return (
+    <aside class="panel" aria-label="Karta osoby" ref={panel} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') nav.wstecz({ osoba: '' }); }}>
+      <div class="acts rozstrzel">
+        <button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ osoba: '' })}><Ikona co="wstecz" /></button>
+        <button class="g j bialy" onClick={() => nav.idz({ ekran: 'drzewo', co: id })}>Pokaż w drzewie</button>
+      </div>
+      <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
+      <div class="karta">
+        <h2>Fakty</h2>
+        <Wiersz typ="Urodziny" f={bezOpisu(o.ur)} />
+        {(o.zm || o.nieZyje) && <Wiersz typ="Śmierć" f={bezOpisu(o.zm)} />}
+        {o.fakty.map((f, i) => <Wiersz key={i} typ={f.typ} f={f} />)}
+      </div>
+      {rodzice.length > 0 && (
+        <div class="karta">
+          <h2>Rodzice</h2>
+          {rodzice.map((x) => wiersz(x, rola(x, 'ojciec', 'matka', 'rodzic')))}
+          {rodzice.length === 1 && <p class="sz">Drugi rodzic nieznany</p>}
+        </div>
+      )}
+      {zwiazki.length > 0 && (
+        <div class="karta">
+          <h2>{wiele ? 'Związki i dzieci' : 'Związek i dzieci'}</h2>
+          {zwiazki.map(({ zwiazek: z, osoba: q }, i) => {
+            const co = z.malzenstwo ? `ślub, ${z.slub?.data?.tekst ?? 'data nieznana'}` : z.bezSlubu ? 'związek bez ślubu' : 'związek';
+            const tytul = wiele ? `${i + 1}. ${co}` : co[0]!.toUpperCase() + co.slice(1);
+            return (
+              <div key={z.id} class={wiele ? 'mal' : ''} style={{ borderColor: KOLORY_ZWIAZKOW[i % 4]![2] }}>
+                {q
+                  ? <><div class="fk"><b>{tytul}{z.slub?.miejsce && <small>{z.slub.miejsce}</small>}{z.koniec && <small>{z.koniec}</small>}</b></div>
+                    {wiersz(q, z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
+                  : <p class="sz">Drugi rodzic nieznany</p>}
+                {z.dzieci.map((d) => wiersz(d.id, d.adopcja ? rola(d.id, 'syn adoptowany', 'córka adoptowana', 'dziecko adoptowane') : rola(d.id, 'syn', 'córka', 'dziecko')))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {rodzenstwo.length > 0 && (
+        <div class="karta">
+          <h2>Rodzeństwo</h2>
+          {rodzenstwo.map((s) => wiersz(s.id, s.przyrodnie ? rola(s.id, 'brat przyrodni', 'siostra przyrodnia', 'rodzeństwo przyrodnie') : rola(s.id, 'brat', 'siostra', 'rodzeństwo')))}
+        </div>
+      )}
+      <h2>Dokumenty</h2>
+      {skany.length
+        ? <div class="pics">{skany.slice(0, PROG).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ osoba: id, skan: m.id })} />)}</div>
+        : <p>Nic tu jeszcze nie ma.</p>}
+      {skany.length > PROG && <button class="g j bialy" onClick={() => nav.idz({ ekran: 'dokumenty', co: `p:${id}` })}>Otwórz folder ({skany.length})</button>}
+    </aside>
+  );
+}

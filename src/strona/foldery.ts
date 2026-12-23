@@ -1,0 +1,37 @@
+import type { Material } from '../wspolne/typy.ts';
+import { nazwa, pasuje, rdzen, slowa, type Rodzina } from './rodzina.ts';
+
+export const PROG = 4;
+export type Folder = { klucz: string; tytul: string; osoba?: string; ile: number };
+
+/** Klucz to `l:etykieta` albo `p:osoba`. Folder jest widokiem, ten sam skan może być w kilku. */
+export const wFolderze = (m: Material[], klucz: string) => {
+  const co = klucz.slice(2);
+  return m.filter((x) => (klucz.startsWith('p:') ? x.osoby.some((o) => o.id === co) : x.etykiety.includes(co)));
+};
+
+export function tytulFolderu(r: Rodzina, klucz: string): string {
+  const co = klucz.slice(2);
+  if (!klucz.startsWith('p:')) return co;
+  return r.jest(co) ? nazwa(r.osoba(co)) : 'Folder';
+}
+
+export function foldery(r: Rodzina, prog = PROG): Folder[] {
+  const ile = new Map<string, number>();
+  for (const m of r.drzewo.materialy)
+    for (const k of [...m.etykiety.map((e) => `l:${e}`), ...m.osoby.map((o) => `p:${o.id}`)]) ile.set(k, (ile.get(k) ?? 0) + 1);
+  return [...ile].filter(([, n]) => n >= prog)
+    .map(([klucz, n]) => ({ klucz, tytul: tytulFolderu(r, klucz), ...(klucz.startsWith('p:') && { osoba: klucz.slice(2) }), ile: n }))
+    .sort((a, b) => Number(!!a.osoba) - Number(!!b.osoba) || b.ile - a.ile || a.tytul.localeCompare(b.tytul, 'pl'));
+}
+
+export const RODZAJ = { zdjecie: 'Zdjęcie', dokument: 'Dokument' } as const;
+
+export function szukajSkanow(r: Rodzina, m: Material[], q: string): Material[] {
+  const t = slowa(q);
+  if (!t.length) return m;
+  return m.filter((x) => {
+    const tekst = `${rdzen([x.opis, x.data?.tekst ?? '', RODZAJ[x.rodzaj], ...x.etykiety].join(' '))}${x.osoby.map((o) => r.tekst(o.id)).join('')}`;
+    return pasuje(tekst, t);
+  });
+}

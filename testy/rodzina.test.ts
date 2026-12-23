@@ -29,6 +29,8 @@ test('szukanie bez polskich znaków, po nazwisku męża, miejscu i roku', () => 
   expect(kto('kalinowska').sort()).toEqual(['fra', 'hel', 'ire']);
   expect(kto('rutkowska')).toEqual(['ste']);
   expect(kto('borki 1954')).toEqual(['and']);
+  expect(kto('lis')[0]).toBe('bar'); // dalej mogą być urodzeni w listopadzie
+  expect(kto('lis')).not.toContain('ant');
   expect(kto('zzz')).toEqual([]);
   expect(kto('   ')).toEqual([]);
 });

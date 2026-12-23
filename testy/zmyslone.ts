@@ -19,10 +19,9 @@ type OpisRodziny = { slub?: Kiedy; rozwod?: Kiedy; type?: string; relacja?: stri
 
 export class Budowa {
   l: SuroweListy = { people: [], families: [], events: [], places: [], media: [], tags: [] };
-  #n = 0;
 
   zdarzenie(type: string, kiedy: Kiedy | null, opis = '', miejsce = '', media: string[] = []) {
-    const handle = `z${++this.#n}`;
+    const handle = `z${this.l.events.length + 1}`;
     let place = '';
     if (miejsce) {
       place = `p-${miejsce}`;

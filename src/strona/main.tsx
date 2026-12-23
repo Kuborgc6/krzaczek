@@ -1,3 +1,6 @@
+import '@fontsource-variable/figtree/wght.css';
 import { render } from 'preact';
+import { Aplikacja } from './Aplikacja.tsx';
+import './styl.css';
 
-render(<h1>Krzaczek</h1>, document.getElementById('krzaczek')!);
+render(<Aplikacja />, document.getElementById('krzaczek')!);

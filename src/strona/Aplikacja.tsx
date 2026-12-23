@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Drzewo as Dane } from '../wspolne/typy.ts';
+import { BladApi, ja, pobierzDrzewo } from './api.ts';
+import { useAdres } from './adres.ts';
+import { Ikona, Komunikat } from './drobne.tsx';
+import { Drzewo, type Typ } from './Drzewo.tsx';
+import { Karta } from './Karta.tsx';
+import { Logowanie } from './Logowanie.tsx';
+import { Rodzina } from './rodzina.ts';
+import { Dokumenty, Podglad } from './Skany.tsx';
+
+const OSTATNIA = 'krzaczek:osoba';
+const ODSWIEZ_PO = 60_000;
+const pamiec = {
+  wez: () => { try { return localStorage.getItem(OSTATNIA); } catch { return null; } },
+  daj: (id: string) => { try { localStorage.setItem(OSTATNIA, id); } catch { /* tryb prywatny */ } },
+};
+type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; drzewo: Dane };
+
+export function Aplikacja() {
+  const [stan, ustaw] = useState<Stan>({ co: 'laduje' });
+  const znak = useRef('');
+  const pobrano = useRef(0);
+
+  const wczytaj = async (wTle = false) => {
+    if (!wTle) ustaw({ co: 'laduje' });
+    try {
+      // Pobieramy naraz, ale najpierw pytamy, czy ktoś jest zalogowany.
+      const pobieranie = pobierzDrzewo();
+      pobieranie.catch(() => {});
+      const { login } = await ja();
+      const d = await pobieranie;
+      pobrano.current = Date.now();
+      if (wTle && d.znak === znak.current) return;
+      znak.current = d.znak;
+      ustaw({ co: 'gotowe', login, drzewo: d.drzewo });
+    } catch (e) {
+      if (e instanceof BladApi && e.kod === 401) return ustaw({ co: 'logowanie' });
+      if (wTle) return;
+      const tekst = e instanceof BladApi && e.kod !== 503 ? e.message : 'Dane są bezpieczne. Spróbuj za kilka minut.';
+      ustaw({ co: 'blad', tekst });
+    }
+  };
+  useEffect(() => { void wczytaj(); }, []);
+  const gotowe = stan.co === 'gotowe';
+  useEffect(() => {
+    if (!gotowe) return;
+    const powrot = () => { if (document.visibilityState === 'visible' && Date.now() - pobrano.current > ODSWIEZ_PO) void wczytaj(true); };
+    document.addEventListener('visibilitychange', powrot);
+    return () => document.removeEventListener('visibilitychange', powrot);
+  }, [gotowe]);
+
+  if (stan.co === 'laduje') return <Komunikat tytul="Wczytuję drzewo…" />;
+  if (stan.co === 'logowanie') return <Logowanie onWejscie={() => void wczytaj()} />;
+  if (stan.co === 'blad') {
+    return <Komunikat tytul="Drzewo jest chwilowo niedostępne"><p>{stan.tekst}</p><button class="g" onClick={() => void wczytaj()}>Spróbuj ponownie</button></Komunikat>;
+  }
+  return <Srodek drzewo={stan.drzewo} login={stan.login} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
+}
+
+function Srodek({ drzewo, login, onWyloguj }: { drzewo: Dane; login: string; onWyloguj: () => void }) {
+  const r = useMemo(() => new Rodzina(drzewo), [drzewo]);
+  const nav = useAdres();
+  const { ekran, co, osoba, skan } = nav.adres;
+  const [typ, ustawTyp] = useState<Typ>('drzewo');
+  const zapamietana = pamiec.wez();
+  const srodek = [ekran === 'drzewo' ? co : '', zapamietana, drzewo.start].find((x) => r.jest(x)) ?? null;
+  useEffect(() => {
+    if (!srodek || ekran !== 'drzewo') return;
+    pamiec.daj(srodek);
+    // Pierwszy ekran też musi mieć osobę w adresie, inaczej „wstecz” trafiłoby do ostatnio oglądanej.
+    if (co !== srodek) nav.podmien({ co: srodek });
+  }, [srodek, ekran, co]);
+  const material = skan ? drzewo.materialy.find((m) => m.id === skan) : null;
+
+  const menu = (k: typeof ekran, t: string) => (
+    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => nav.idz({ ekran: k, co: k === 'drzewo' ? (srodek ?? '') : '' })}><Ikona co={k} />{t}</button>
+  );
+  return (
+    <>
+      {ekran === 'dokumenty'
+        ? <Dokumenty key={co} r={r} folder={co} nav={nav} login={login} onWyloguj={onWyloguj} />
+        : srodek
+          ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
+          : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
+      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}</nav>
+      {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} />}
+      {material && <Podglad key={material.id} r={r} m={material} nav={nav} />}
+    </>
+  );
+}

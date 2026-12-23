@@ -26,7 +26,7 @@ export function duzaRodzina(ile = 400) {
       const dz = [p.handle, ...Array.from({ length: z_(0, 4) }, () => nowa(los() < 0.5 ? 'm' : 'k', r + z_(-6, 6)))];
       b.rodz(`rr${n}`, los() < 0.1 ? null : nowa('m', r - 28), nowa('k', r - 25), dz, { slub: r - 7 });
     }
-    if (p.family_list.length < 3 && r < 1995 && los() < 0.6) {
+    if (p.handle.startsWith('x') && p.family_list.length < 3 && r < 1995 && los() < 0.6) {
       const m = p.gender === 1;
       const s = nowa(m ? 'k' : 'm', r + 1);
       const dz = Array.from({ length: z_(0, 5) }, (_, j) => nowa(los() < 0.5 ? 'm' : 'k', r + 24 + 2 * j));

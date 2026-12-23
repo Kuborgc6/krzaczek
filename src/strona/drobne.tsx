@@ -1,0 +1,66 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import type { Kadr, Osoba } from '../wspolne/typy.ts';
+import { plik } from './api.ts';
+import { lata, nazwa, type Rodzina } from './rodzina.ts';
+
+const IKONY = {
+  drzewo: <><circle cx="12" cy="5" r="2.6" /><circle cx="6" cy="18" r="2.6" /><circle cx="18" cy="18" r="2.6" /><path d="M12 7.6V12M6 15.4V12h12v3.4" /></>,
+  dokumenty: <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  wstecz: <path d="m14.5 5-7 7 7 7" />,
+  zamknij: <path d="M6 6l12 12M18 6 6 18" />,
+  calosc: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+};
+export const Ikona = ({ co }: { co: keyof typeof IKONY }) => <svg class="ik" viewBox="0 0 24 24" aria-hidden="true">{IKONY[co]}</svg>;
+
+/** Twarz wycięta ze skanu według ramki z Grampsa, a bez zdjęcia inicjały. */
+export function Awatar({ o, strona = '' }: { o: Osoba; strona?: string }) {
+  const [stan, ustaw] = useState<{ id: string; styl?: Record<string, string>; blad?: boolean }>({ id: '' });
+  const f = o.foto;
+  const moj = stan.id === f?.id ? stan : null;
+  return (
+    <span class={`av ${strona}`} aria-hidden="true">
+      {f && !moj?.blad
+        ? <img key={f.id} src={plik(f.id, 'miniatura')} alt="" loading="lazy" draggable={false} style={moj?.styl}
+            onLoad={(e) => ustaw({ id: f.id, styl: kadruj(e.currentTarget, f.rect) })} onError={() => ustaw({ id: f.id, blad: true })} />
+        : [o.imie, o.nazwisko].map((x) => [...x][0] ?? '').join('')}
+    </span>
+  );
+}
+function kadruj(img: HTMLImageElement, r: Kadr['rect']): Record<string, string> | undefined {
+  const { naturalWidth: w, naturalHeight: h } = img;
+  if (!r || !w || !h) return undefined;
+  const bok = Math.min(w, h, Math.max(((r[2] - r[0]) / 100) * w, ((r[3] - r[1]) / 100) * h));
+  if (bok <= 0) return undefined;
+  const od = (a: number, b: number, dl: number) => Math.min(dl - bok, Math.max(0, ((a + b) / 200) * dl - bok / 2));
+  const p = (x: number) => `${(x / bok) * 100}%`;
+  return { width: p(w), height: p(h), left: `-${p(od(r[0], r[2], w))}`, top: `-${p(od(r[1], r[3], h))}` };
+}
+
+export function WierszOsoby({ r, id, rola, onClick }: { r: Rodzina; id: string; rola?: string; onClick: () => void }) {
+  const o = r.osoba(id);
+  return (
+    <button class="rz" onClick={onClick}>
+      <Awatar o={o} />
+      <span class="t"><b>{nazwa(o)}</b><small>{[rola, r.dopisek(id), lata(o)].filter(Boolean).join(', ')}</small></span>
+    </button>
+  );
+}
+
+export function Obraz({ id, rodzaj, opis }: { id: string; rodzaj: 'miniatura' | 'duza'; opis: string }) {
+  const [brak, ustaw] = useState('');
+  if (brak === id) return <span class="brak">Nie ma pliku</span>;
+  return <img src={plik(id, rodzaj)} alt={opis || 'Skan bez opisu'} loading={rodzaj === 'miniatura' ? 'lazy' : 'eager'} onError={() => ustaw(id)} />;
+}
+
+export const Zakladki = <T extends string>({ nazwa, wybrana, opcje, onWybor }: { nazwa: string; wybrana: T; opcje: [T, string][]; onWybor: (t: T) => void }) => (
+  <div class="tabs" role="group" aria-label={nazwa}>
+    {opcje.map(([k, t]) => <button key={k} class={k === wybrana ? 'on' : ''} aria-pressed={k === wybrana} onClick={() => onWybor(k)}>{t}</button>)}
+  </div>
+);
+
+export const Komunikat = ({ tytul, children }: { tytul: string; children?: ComponentChildren }) => (
+  <main class="komunikat"><h1>{tytul}</h1>{children}</main>
+);

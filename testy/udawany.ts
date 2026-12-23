@@ -1,0 +1,80 @@
+/** Udawany Gramps Web: te same ścieżki, kody błędów i limit logowań co gramps-webapi 3.27.3. */
+import { createServer, type IncomingMessage } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { SuroweListy } from '../src/serwer/model.ts';
+
+const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
+const EDYTOR = ['ViewPrivate', 'AddObject', 'EditObject', 'DeleteObject'];
+export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?: boolean }> = {
+  jj: { haslo: 'krzaczek-test', prawa: [...EDYTOR, 'EditOtherUser'] },
+  tata: { haslo: 'ogrod-test', prawa: EDYTOR },
+  gosc: { haslo: 'gosc-test', prawa: [] },
+  byly: { haslo: 'byly-test', prawa: [], wylaczone: true },
+};
+
+export async function udawany(listy: SuroweListy, o: { limitMs?: number; startowa?: string; zycieS?: number; port?: number } = {}) {
+  const stan = {
+    listy, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(),
+    zapytania: [] as string[], nieznane: [] as string[], tokenyO: [] as number[], odmowy429: 0,
+    svg: new Set<string>(), konta: structuredClone(KONTA),
+  };
+  let ostatni = -Infinity;
+  const token = (kto: string, typ: string) =>
+    `${b64({ alg: 'none' })}.${b64({ sub: kto, type: typ, permissions: stan.konta[kto]!.prawa, exp: Math.floor(Date.now() / 1000) + (o.zycieS ?? 900) })}.podpis`;
+  const czyj = (r: IncomingMessage, typ: string) => {
+    try {
+      const p = JSON.parse(Buffer.from(r.headers.authorization!.replace('Bearer ', '').split('.')[1]!, 'base64url').toString());
+      return p.type === typ && (typ === 'refresh' || p.exp > Date.now() / 1000) ? (p.sub as string) : null;
+    } catch { return null; }
+  };
+  const serwer = createServer(async (r, w) => {
+    const dane = await new Promise<string>((ok) => { let t = ''; r.on('data', (x) => (t += x)).on('end', () => ok(t)); });
+    const url = new URL(r.url!, 'http://x');
+    const json = (kod: number, x: unknown) => { w.writeHead(kod, { 'Content-Type': 'application/json' }).end(JSON.stringify(x)); };
+    const blad = (kod: number, type: string) => json(kod, { error: { code: kod, message: type, type } });
+    stan.zapytania.push(`${r.method} ${url.pathname}`);
+    if (stan.wolno) await new Promise((ok) => setTimeout(ok, stan.wolno));
+    if (stan.awaria) return json(502, {});
+
+    if (r.method === 'POST' && /^\/api\/token\/(refresh\/)?$/.test(url.pathname)) {
+      const teraz = performance.now();
+      if (!stan.bezLimitu && teraz - ostatni < (o.limitMs ?? 1000)) { stan.odmowy429++; return json(429, { code: 429 }); }
+      ostatni = teraz;
+      stan.tokenyO.push(teraz);
+      if (url.pathname.endsWith('refresh/')) {
+        const kto = czyj(r, 'refresh');
+        if (!kto) return json(422, {});
+        if (stan.konta[kto]!.wylaczone) return blad(403, 'account_disabled');
+        return json(200, { access_token: token(kto, 'access') });
+      }
+      const { username, password } = JSON.parse(dane);
+      const k = stan.konta[username];
+      if (!k || k.haslo !== password) return blad(403, 'invalid_credentials');
+      if (k.wylaczone) return blad(403, 'account_disabled');
+      return json(200, { access_token: token(username, 'access'), refresh_token: token(username, 'refresh') });
+    }
+    const lista = /^\/api\/(people|families|events|places|media|tags|metadata)\/$/.exec(url.pathname)?.[1];
+    const plik = /^\/api\/media\/([\w-]+)\/(file|thumbnail\/(400|1600))$/.exec(url.pathname);
+    if (r.method !== 'GET' || (!lista && !plik)) { stan.nieznane.push(`${r.method} ${r.url}`); return json(404, {}); }
+    const kto = czyj(r, 'access');
+    if (!kto) return json(r.headers.authorization ? 422 : 401, {});
+    if (plik) {
+      const m = stan.listy.media.find((x) => x.handle === plik[1]);
+      if (!m || stan.brakPlikow.has(m.handle)) return blad(404, 'not_found');
+      const typ = plik[2] !== 'file' ? 'image/avif' : stan.svg.has(m.handle) ? 'image/svg+xml' : m.mime;
+      w.writeHead(200, { 'Content-Type': plik[2] !== 'file' ? 'image/png' : typ, 'X-Udawany-Typ': typ, 'Content-Length': PIXEL.length }).end(PIXEL);
+      return;
+    }
+    if (lista === 'metadata') return json(200, o.startowa ? { default_person: o.startowa } : {});
+    const a = stan.listy[lista as keyof SuroweListy] as { private?: boolean }[];
+    json(200, stan.konta[kto]!.prawa.includes('ViewPrivate') ? a : a.filter((x) => !x.private));
+  });
+  await new Promise<void>((ok) => serwer.listen(o.port ?? 0, '127.0.0.1', ok));
+  return {
+    stan,
+    url: `http://127.0.0.1:${(serwer.address() as AddressInfo).port}`,
+    zamknij: () => new Promise<void>((ok) => { serwer.close(() => ok()); serwer.closeAllConnections(); }),
+  };
+}
+export type Udawany = Awaited<ReturnType<typeof udawany>>;

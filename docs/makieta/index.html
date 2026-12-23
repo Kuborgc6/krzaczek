@@ -1,312 +1,322 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8">
 <title>Krzaczek – makieta</title>
-<meta name="claude:search" content="Klikalna makieta aplikacji do rodzinnego drzewa genealogicznego. Przesuwane drzewo z okrągłymi portretami, wyszukiwarka osób, karta osoby, dodawanie i opisywanie skanów oraz zgłoszenia usunięcia dla administratora. Zielono-wiśniowa, duże litery, zmyślone osoby.">
+<meta name="claude:search" content="Klikalna makieta rodzinnego drzewa genealogicznego na 400 zmyślonych osób. Trzy widoki: drzewo, klepsydra, wachlarz. Stuknięcie w osobę rozwija jej bliskich i zwija resztę. Dokumenty układają się same w foldery, skany opisuje się po kolei, usunięcia trafiają do administratora. Ciepły róż, śliwka, koral i pastelowe kafle.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Brygada+1918:wght@500;600&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-/* MAKIETA DO WYRZUCENIA: służy tylko do ustalenia wyglądu. Nic nie zapisuje. */
-:root{color-scheme:light;--leaf:#17483a;--leaf2:#2f6b57;--page:#dfeadb;--white:#fff;--ink:#14241d;--soft:#4a5f55;--line:#b9ccb8;--berry:#b81f45;--blush:#fbe6ea}
-*{box-sizing:border-box;min-width:0}
+/* MAKIETA DO WYRZUCENIA: ustala wygląd i zachowanie. Nic nie zapisuje. Kolory i kształty z planera posiłków. */
+:root{color-scheme:light;--tlo:#f8eee9;--karta:#fffdfb;--tekst:#3b2a37;--szary:#6b5863;--sliwka:#4b3047;--jasny:#f7ebe3;--linia:#d9b5a2;--koral:#f3937a;--miecz:#d8e9f8;--miecz2:#28598a;--kadz:#fbd9e3;--kadz2:#94365a;--cz:#a33e26}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;font:18px/1.5 Lato,"Segoe UI",sans-serif;color:var(--ink);background:var(--page);display:flex;flex-direction:column;overflow:hidden}
-h1,h2,h3{font-family:"Brygada 1918",Georgia,serif;font-weight:600;line-height:1.12;margin:0}
-h1{font-size:34px}h2{font-size:25px}p{margin:0}
-button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
-.demo{background:var(--ink);color:#fff;font-size:15px;padding:4px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.demo div{display:flex;flex:none}
-.demo button{color:#fff;min-height:44px;padding:0 12px;border-bottom:3px solid transparent}
-.demo [aria-pressed=true]{font-weight:700;border-color:#ff8aa3}
-header{background:var(--leaf);color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:12px 20px;position:relative;z-index:6}
-.brand{font:600 29px/1 "Brygada 1918",Georgia,serif;display:flex;gap:9px;align-items:center;color:#fff;padding:6px 0}
-.find{position:relative;max-width:620px}
-.find input{width:100%;height:52px;border:0;border-radius:26px;padding:0 22px;background:#fff;color:var(--ink)}
-.find input::placeholder{color:#5b6d64}
-.hits{position:absolute;top:60px;left:0;right:0;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 12px 34px #0b2a2055;max-height:60vh;overflow:auto}
-.hits p{padding:18px 20px}
-.row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 16px;min-height:68px}
-.row+.row{border-top:1px solid var(--line)}
-.row:hover{background:var(--page)}
-.row svg{width:50px;height:50px;flex:none;border-radius:50%}
-.row b,.row span{display:block}.row span span{color:var(--soft);font-size:16px}
-nav{display:flex;gap:4px}
-nav button{color:#fff;min-height:52px;padding:0 18px;border-radius:26px;display:flex;align-items:center;gap:8px;justify-content:center}
-nav button svg{width:24px;height:24px}
-nav [aria-current=page]{background:#ffffff26;font-weight:700}
-nav .add{background:var(--berry);font-weight:700}
-nav i{font-style:normal;background:#fff;color:var(--berry);font-weight:700;border-radius:12px;min-width:24px;padding:0 7px;font-size:16px;line-height:24px}
-main{flex:1;min-height:0;position:relative;overflow:hidden}
-.view{position:absolute;inset:0;overflow:auto}
-.wrap{max-width:1040px;margin:0 auto;padding:30px 20px 60px}
+html,body{height:100%;margin:0}
+body{background:var(--tlo);color:var(--tekst);font:400 18px/1.35 Figtree,-apple-system,Arial,sans-serif;overflow:hidden}
+h1,h2,h3,p,dl,dd{margin:0}h1{font-size:28px;line-height:1.1}h2{font-size:21px;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--koral);outline-offset:2px}
+.sz{color:var(--szary);font-size:16px}
+.gora{position:fixed;inset:0 0 auto;z-index:6;padding:10px 16px 0;display:grid;gap:10px;max-width:1080px;margin:0 auto;pointer-events:none}
+.gora::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw) -14px;background:linear-gradient(var(--tlo) 82%,#f8eee900)}
+.gora>*{pointer-events:auto}
+.demo{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--szary)}
+.demo>span{white-space:nowrap}.demo button{min-height:36px;padding:0 10px;border-radius:18px}
+.demo [aria-pressed=true]{background:var(--sliwka);color:#fff;font-weight:600}
+.pas{display:grid;gap:10px}
+.find{position:relative}
+.pole{height:52px;border:0;border-radius:26px;padding:0 20px;background:var(--karta);width:100%;box-shadow:0 2px 10px #4b304714}
+.pole::placeholder{color:var(--szary)}
+.hits{position:absolute;top:58px;left:0;right:0;background:var(--karta);border-radius:26px;padding:8px 16px;max-height:56vh;overflow:auto;box-shadow:0 8px 30px #4b304733;z-index:3}
+.hits p{padding:14px 4px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--karta);border-radius:26px;padding:4px;box-shadow:0 2px 10px #4b304714}
+.tabs button{min-height:44px;border-radius:22px;font-weight:600;font-size:17px;color:var(--szary);padding:0 10px}
+.tabs .on{background:#ffdccf;color:var(--tekst)}
+.rz{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:64px;padding:7px 0}
+.rz+.rz{border-top:1px solid #f1e3db}
+.rz .t{flex:1}.rz b,.rz small{display:block}.rz b{font-weight:600}.rz small{font-size:16px;color:var(--szary)}
+.av{width:48px;height:48px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;font-weight:600;font-size:17px;background:#eee2d8;color:#6b4f3f}
+.av svg{width:100%;height:100%;display:block}
+.av.m{background:var(--miecz);color:var(--miecz2)}.av.k{background:var(--kadz);color:var(--kadz2)}
+.view{position:fixed;inset:0;overflow:auto}
+.wrap{max-width:760px;margin:0 auto;padding:130px 16px 150px;display:flex;flex-direction:column;gap:16px}
 /* drzewo */
-#tree{touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}
+#tree{overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #tree.drag{cursor:grabbing}
-#tree>svg{width:100%;height:100%;display:block}
-.branch{fill:none;stroke:var(--leaf2);stroke-width:5;stroke-linecap:round}
-.node{cursor:pointer;outline:none}
-.node text{text-anchor:middle;font:700 17px Lato,sans-serif;fill:var(--ink)}
-.node .d{font-weight:400;font-size:16px;fill:var(--soft)}
-.node .ring{fill:#fff;stroke:var(--leaf2);stroke-width:4}
-.node.on .ring{stroke:var(--berry);stroke-width:8}
-.node:focus-visible .ring{stroke:var(--berry);stroke-width:11}
-.dim{opacity:.22}
-.node,.branch{transition:opacity .25s}
-.zoom{position:absolute;right:16px;top:16px;display:grid;gap:8px;z-index:2}
-.zoom button{background:#fff;min-width:52px;height:52px;border-radius:26px;font-size:28px;line-height:1;color:var(--leaf);box-shadow:0 2px 8px #0b2a2033}
-.zoom .all{font-size:16px;font-weight:700;padding:0 14px}
-.mini{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));background:#fff;border-radius:18px;box-shadow:0 10px 32px #0b2a2044;padding:16px 18px;z-index:3}
-body:has(#panel:not([hidden])) .mini,body:has(#panel:not([hidden])) .zoom{display:none}
-.mini h2{padding-right:44px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.btn{min-height:52px;padding:8px 22px;border-radius:26px;background:var(--leaf);color:#fff;font-weight:700}
-.btn.go{background:var(--berry)}
-.btn.alt{background:#fff;color:var(--leaf);box-shadow:inset 0 0 0 2px var(--leaf)}
-.btn.warn{background:#fff;color:var(--berry);box-shadow:inset 0 0 0 2px var(--berry)}
-.btn:disabled{background:#d5ddd6;color:#4d5a53;cursor:default}
-.x{position:absolute;right:8px;top:8px;width:48px;height:48px;font-size:28px;line-height:1;color:var(--soft)}
-/* karta */
-.panel{position:absolute;inset:0 0 0 auto;width:min(480px,100%);background:#fff;overflow:auto;z-index:4;box-shadow:-10px 0 34px #0b2a2033}
-.top{background:var(--leaf);color:#fff;padding:22px 24px 26px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;align-items:center}
-.top>svg{width:104px;height:104px;border-radius:50%;border:4px solid #fff}
-.back{grid-column:1/-1;justify-self:start;color:#fff;min-height:48px;font-weight:700;padding:0 8px 0 0}
-.top p{font-size:19px;opacity:.95}
-.sec{padding:22px 24px 4px}.sec h2{margin-bottom:10px}
-.facts{margin:0;display:grid;gap:12px}.facts dt{color:var(--soft);font-size:16px}.facts dd{margin:0;font-size:21px;font-weight:700;line-height:1.3}
-.facts dd small{display:block;font-weight:400;font-size:17px}
-.sec .row{padding-inline:0}
-.pics{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
-#photos .pics{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px;margin-top:24px}
-.pic{text-align:left;padding:0;display:block;width:100%}
-.pic .im{display:block;background:#fff;padding:7px;box-shadow:0 2px 9px #0b2a2040;aspect-ratio:4/3;overflow:hidden}
-.im svg,.im img{width:100%;height:100%;object-fit:cover;display:block}
-.pic b{display:block;margin-top:8px;font-weight:700;line-height:1.3}
-.pic em{font-style:normal;color:var(--berry);font-weight:700;font-size:16px}
-.pic small{color:var(--soft);font-size:16px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{min-height:48px;padding:6px 18px;border-radius:24px;background:#fff;box-shadow:inset 0 0 0 2px var(--line)}
-.chip[aria-pressed=true]{background:var(--leaf);color:#fff;box-shadow:none;font-weight:700}
-/* okno */
-dialog{border:0;border-radius:18px;padding:0;width:min(980px,calc(100% - 20px));max-height:calc(100dvh - 20px);color:var(--ink);background:#fff}
-dialog::backdrop{background:#0b2a20cc}
-dialog>div{padding:22px 24px 26px;position:relative}
-.two{display:grid;grid-template-columns:1.15fr 1fr;gap:28px;align-items:start}
-.photo{position:relative;background:#fff;box-shadow:0 2px 12px #0b2a2055;padding:9px}
-.photo svg,.photo img{width:100%;display:block}
-.photo.tag{cursor:crosshair}
-.spot{position:absolute;border:3px solid #fff;outline:2px solid var(--berry);width:15%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
-.spot span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--berry);color:#fff;font-size:15px;line-height:1.2;padding:3px 9px;border-radius:10px;white-space:nowrap}
-label.f{display:block;font-weight:700;margin:18px 0 6px}
-.in{width:100%;min-height:52px;border:2px solid #7d9486;border-radius:12px;padding:10px 14px;background:#fff}
-textarea.in{min-height:110px;resize:vertical}
-.hint{color:var(--soft);font-size:16px}
-.drop{display:block;border:3px dashed var(--leaf2);border-radius:20px;background:#fff;text-align:center;padding:44px 20px;margin-top:22px;cursor:pointer}
-.drop b{font:600 27px/1.2 "Brygada 1918",Georgia,serif;display:block}
-.drop:focus-within{outline:3px solid var(--berry)}
-.sr{position:absolute;opacity:0;width:1px;height:1px}
-.card{background:#fff;border-radius:18px;padding:24px;margin-top:20px}
-.req{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px}
-.note{background:var(--blush);border-radius:12px;padding:14px 16px;margin-top:14px}
-.toast{position:fixed;left:50%;top:128px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 24px;border-radius:26px;z-index:20;width:max-content;max-width:calc(100% - 32px)}
-@media(max-width:860px){
- header{grid-template-columns:auto minmax(0,1fr);gap:14px;padding:9px 14px}
- .brand span{display:none}
- nav{position:fixed;bottom:0;left:0;right:0;background:var(--leaf);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5;gap:6px}
- nav button{flex:1;flex-direction:column;gap:0;padding:4px;min-height:58px;font-size:16px;border-radius:14px;position:relative}
- nav i{position:absolute;top:2px;left:calc(50% + 10px)}
- main{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
- .two,.req{grid-template-columns:minmax(0,1fr)}
- .req .im{max-width:240px}
- h1{font-size:29px}.demo span span{display:none}
- #photos .pics{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
- .mini .btn{flex:1;padding-inline:12px}
-}
+#stage{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+#lines>path{fill:none;stroke-width:3.5;stroke-linecap:round}
+.os{position:absolute;left:-60px;top:-66px;width:120px;height:132px;border-radius:24px;background:var(--karta);display:flex;flex-direction:column;align-items:center;padding:9px 4px 0;text-align:center;line-height:1.15;cursor:pointer;transition:transform .38s cubic-bezier(.3,.7,.2,1),opacity .25s}
+.os .av{margin-bottom:5px}.os b{font-weight:700;font-size:17px}.os span{font-size:15px;font-weight:500;white-space:nowrap}.os small{font-size:15px;color:var(--szary)}
+.os.on{background:var(--sliwka);color:#fff}.os.on small{color:#e9d9e4}
+.os.stos{background:var(--jasny);box-shadow:5px 5px 0 #ead6ca;justify-content:center;padding:0 6px}
+.os.nowy,.os.znika{opacity:0}
+.os i{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);font:600 14px/24px Figtree,Arial,sans-serif;background:var(--jasny);border:2px solid var(--tlo);color:#6b4f3f;border-radius:14px;padding:0 9px;white-space:nowrap}
+.slub{position:absolute;transform:translate(-50%,-50%);font-size:15px;font-weight:600;line-height:28px;border-radius:14px;padding:0 11px;white-space:nowrap}
+#fan .c{cursor:pointer;stroke:var(--tlo);stroke-width:4}#fan text{text-anchor:middle;fill:var(--tekst);pointer-events:none}
+#fan .c:focus-visible{outline:none;stroke:var(--koral);stroke-width:6}
+.zoom{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:grid;gap:8px;z-index:3}
+.zoom button{width:52px;height:52px;border-radius:26px;background:var(--karta);display:grid;place-items:center;box-shadow:0 2px 10px #4b304722}
+svg.ik{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.strona{justify-self:center;display:flex;gap:6px}
+.chip{min-height:44px;border-radius:22px;background:var(--karta);padding:0 16px;font-size:16px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--sliwka);color:#fff}.chip.miecz.on{background:var(--miecz);color:var(--miecz2)}.chip.kadz.on{background:var(--kadz);color:var(--kadz2)}
+.chipy{display:flex;flex-wrap:wrap;gap:8px}
+.mini{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:var(--karta);border-radius:28px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 18px #4b304724;z-index:3}
+.mini .t{flex:1}.mini b{display:block;font-size:19px;line-height:1.2}.mini small{font-size:16px;color:var(--szary);display:block;line-height:1.25}
+/* przyciski */
+.g{min-height:52px;border-radius:26px;background:var(--sliwka);color:#fff;font-weight:600;padding:0 22px}
+.g.j{background:var(--jasny);color:var(--tekst)}.g.k{background:var(--koral);color:var(--tekst)}.g.cz{background:#ffdccf;color:var(--cz)}
+.kolko{width:48px;height:48px;border-radius:24px;background:var(--jasny);display:grid;place-items:center;flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:5;width:min(520px,calc(100% - 24px));background:var(--karta);border-radius:30px;padding:6px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;box-shadow:0 4px 18px #4b304724}
+.nav button{height:62px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;font-weight:600;color:var(--szary);position:relative}
+.nav .on{background:#f7e4da;color:var(--tekst)}
+.nav .sr{justify-content:flex-end;padding-bottom:5px;color:var(--tekst);background:none}
+.nav .sr span{width:62px;height:62px;border-radius:31px;border:4px solid var(--karta);background:var(--koral);display:grid;place-items:center;flex:none}
+.nav u{position:absolute;top:4px;left:calc(50% + 8px);min-width:22px;height:22px;border-radius:11px;background:var(--cz);color:#fff;font-size:14px;line-height:22px;text-decoration:none}
+/* karta osoby, dokumenty */
+.panel{position:fixed;inset:0 0 0 auto;width:min(500px,100%);background:var(--tlo);z-index:8;overflow:auto;box-shadow:0 0 40px #4b304733;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.kto{border-radius:28px;background:linear-gradient(100deg,#ffdbcb,#ffe6c8);padding:18px;display:flex;gap:16px;align-items:center}
+.kto .av{width:88px;height:88px;font-size:30px;background:var(--karta)}
+.karta{background:var(--karta);border-radius:26px;padding:16px 18px}
+.karta h2{margin-bottom:6px;font-size:19px}
+.fakty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}.fakty dt{color:var(--szary)}.fakty dd{font-weight:600}.fakty small{font-weight:400;font-size:16px;color:var(--szary);display:block}
+.mal{border-left:6px solid;border-radius:6px;padding-left:14px;margin-top:14px}
+.kafle{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.kafel{min-height:112px;border-radius:26px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;font-weight:600;line-height:1.2}
+.kafel>span:first-child{display:flex;justify-content:space-between;align-items:center;font-size:21px;font-weight:700}
+.kafel .w{width:42px;height:42px;border-radius:14px;background:#fffaf7;display:grid;place-items:center;overflow:hidden}
+.kafel .w .av{width:42px;height:42px;border-radius:14px}
+.kafel.nowy{background:none;border:2px dashed var(--linia)}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.pic{background:var(--karta);border-radius:24px;padding:8px 8px 12px;text-align:left;display:block;width:100%;align-self:start}
+.im{display:block;aspect-ratio:4/3;border-radius:18px;overflow:hidden}.im svg,.im img{width:100%;height:100%;object-fit:cover;display:block}
+.pic b,.pic small,.pic em{display:block;margin:7px 6px 0;line-height:1.2}.pic b{font-weight:600;font-size:17px}.pic small{font-size:15px;color:var(--szary);margin-top:3px}.pic em{font-style:normal;font-size:15px;font-weight:600;color:var(--cz);margin-top:3px}
+.zolta{background:#ffecc2;color:#7c4a05;border-radius:24px;padding:14px 18px}
+.cieplo{background:linear-gradient(100deg,#ffdbcb,#ffe6c8);border-radius:28px;padding:16px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.gl{display:flex;gap:12px;align-items:center}.gl h1{flex:1}
+dialog{border:0;border-radius:32px;padding:0;background:var(--karta);color:var(--tekst);width:min(900px,calc(100% - 20px));max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:#3b2a3773}
+dialog>div{padding:20px;display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:start}
+.photo{position:relative;border-radius:22px}.photo>svg,.photo>img{width:100%;display:block;border-radius:22px}.photo.tag{cursor:crosshair}
+.spot{position:absolute;border:3px solid #fff;outline:2px solid var(--sliwka);width:15%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.spot span{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--sliwka);color:#fff;font-size:15px;line-height:24px;padding:0 9px;border-radius:12px;white-space:nowrap}
+label.f{display:block;font-weight:600;margin:14px 0 6px}label.f:first-child{margin-top:0}
+.in{width:100%;min-height:52px;border:0;border-radius:20px;background:var(--jasny);padding:12px 16px}textarea.in{min-height:96px;resize:vertical}
+.drop{display:block;border:2px dashed var(--linia);border-radius:28px;text-align:center;padding:40px 18px;cursor:pointer}.drop b{display:block;font-size:22px}.drop:focus-within{outline:3px solid var(--koral)}
+.sr0{position:absolute;opacity:0;width:1px;height:1px}
+#dymek{position:fixed;left:50%;transform:translateX(-50%);top:16px;z-index:30;background:var(--sliwka);color:#fff;border-radius:22px;padding:13px 20px;width:max-content;max-width:calc(100% - 32px)}
+@media(min-width:861px){.pas{grid-template-columns:minmax(0,1fr) 400px}.wrap{max-width:900px}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.zoom{top:auto;bottom:196px;transform:none}.zoom .pm{display:none}}
+@media(min-width:1200px){.mini{left:16px;bottom:14px;transform:none;width:calc(50% - 288px);max-width:400px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div class="demo"><span>Makieta<span>, wszystkie osoby są zmyślone</span></span><div role="group" aria-label="Podgląd jako"><button data-role="dad">Domownik</button><button data-role="admin">Administrator</button></div></div>
-<header><button class="brand" data-go="tree" aria-label="Krzaczek, pokaż drzewo"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M16 2v20M16 9 7 17M16 13l9 7" stroke="#a9d3b4" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="#ff6b89"><circle cx="7" cy="20" r="5"/><circle cx="25" cy="23" r="5"/><circle cx="16" cy="28" r="6"/></g></svg><span>Krzaczek</span></button>
-<div class="find"><input id="q" type="search" autocomplete="off" placeholder="Szukaj osoby" aria-label="Szukaj po imieniu, nazwisku, także panieńskim"><div class="hits" id="hits" hidden></div></div>
-<nav aria-label="Główne menu" id="nav"></nav></header>
-<main>
-<section class="view" id="tree" aria-label="Drzewo rodziny"></section>
-<section class="view" id="photos" hidden></section>
-<section class="view" id="add" hidden></section>
-<section class="view" id="req" hidden></section>
-<aside class="panel" id="panel" aria-label="Karta osoby" hidden></aside>
-</main>
-<dialog id="dlg"></dialog><div class="toast" id="toast" role="status" hidden></div>
+<main><section class="view" id="tree" aria-label="Drzewo rodziny"><div id="stage"><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div></div><div id="ui"></div></section>
+<section class="view" id="docs" hidden></section><section class="view" id="add" hidden></section><section class="view" id="req" hidden></section></main>
+<div class="gora"><div class="demo"><span id="ile"></span><span role="group" aria-label="Podgląd jako"><button data-role="dad">Domownik</button> <button data-role="admin">Administrator</button></span></div>
+<div class="pas" id="pas"><div class="find"><input class="pole" id="q" type="search" autocomplete="off" placeholder="Szukaj osoby" aria-label="Szukaj po imieniu, nazwisku, także z domu"><div class="hits" id="hits" hidden></div></div><div class="tabs" id="tabs" role="group" aria-label="Widok drzewa"></div></div><div class="strona" id="strona" role="group" aria-label="Która strona rodziny"></div></div>
+<nav class="nav" id="nav" aria-label="Główne menu"></nav>
+<aside class="panel" id="panel" aria-label="Karta osoby" hidden></aside><dialog id="dlg"></dialog><div id="dymek" role="status" hidden></div>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const plain=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-// id, imię, nazwisko, panieńskie, płeć, ur., miejsce ur., zm., miejsce zm., x, y, zajęcie
-const P={};[
-['ant','Antoni','Maliszewski','','m','12 marca 1898','Olszanka','3 listopada 1971','Brzeziny',150,0,'Kołodziej'],
-['ste','Stefania','Maliszewska','Rutkowska','k','26 grudnia 1903','Lipowiec','8 maja 1985','Brzeziny',310,0,'Krawcowa'],
-['fra','Franciszek','Kalinowski','','m','4 października 1901','Zalesie','ok. 1944','nieznane',690,0,'Zecer'],
-['hel','Helena','Kalinowska','Wrona','k','18 maja 1906','Zalesie','2 lutego 1990','Brzeziny',850,0,'Nauczycielka'],
-['edw','Edward','Sobczak','','m','1926','Brzeziny','1988','Brzeziny',-130,270,'Kolejarz'],
-['wan','Wanda','Sobczak','Maliszewska','k','7 lipca 1930','Olszanka','15 stycznia 2004','Brzeziny',30,270,'Pielęgniarka'],
-['zyg','Zygmunt','Maliszewski','','m','1 maja 1927','Olszanka','19 września 1999','Brzeziny',420,270,'Stolarz'],
-['ire','Irena','Maliszewska','Kalinowska','k','20 października 1931','Zalesie','11 czerwca 2012','Brzeziny',580,270,'Księgowa'],
-['tad','Tadeusz','Sobczak','','m','1956','Brzeziny','','',-50,540,''],
-['bar','Barbara','Maliszewska','Lis','k','9 sierpnia 1957','Lipowiec','','',250,540,''],
-['and','Andrzej','Maliszewski','','m','30 listopada 1954','Brzeziny','','',410,540,''],
-['ewa','Ewa','Nowicka','Maliszewska','k','24 grudnia 1959','Brzeziny','','',660,540,''],
-['pio','Piotr','Maliszewski','','m','1982','Brzeziny','','',240,810,''],
-['mag','Magda','Maliszewska','','k','1985','Brzeziny','','',420,810,''],
-['ola','Ola','Nowicka','','k','1988','Brzeziny','','',660,810,'']
-].forEach(([id,im,na,pan,s,ur,um,zm,zmm,x,y,zaj],i)=>P[id]={id,im,na,pan,s,ur,um,zm,zmm,x,y,zaj,i});
-const F=[['ant','ste',['wan','zyg'],'1925, Olszanka'],['fra','hel',['ire'],'1929, Zalesie'],['edw','wan',['tad'],'1953, Brzeziny'],['zyg','ire',['and','ewa'],'14 czerwca 1952, Brzeziny'],['and','bar',['pio','mag'],'1980, Brzeziny'],['ewa',null,['ola'],'']];
-const name=p=>p.im+' '+p.na,yr=s=>(s.match(/\d{4}/)||[''])[0];
-const years=p=>p.zm?`${yr(p.ur)}–${yr(p.zm)}`:`ur. ${yr(p.ur)}`;
-const maiden=p=>p.pan?'z domu '+p.pan:'';
-/* rysunki zamiast zdjęć */
-const T=[['#8c8f8b','#d9d6cf'],['#a39a8c','#e6dccb'],['#77807d','#cfd5d1'],['#9a8f86','#ddd2c6']],H=['#33302d','#5a5047','#8b8680','#44403c'];
-const head=(p,x,y,k)=>{const h=H[p.i%4],sk='#e9e2d8',c=p.i%2?'#4b524f':'#65605a',f=p.s=='k';
-return `<g transform="translate(${x} ${y}) scale(${k})">${f?`<path d="M-21 -4C-24 -34 24 -34 21 -4L${p.i%3?19:24} ${p.i%3?10:22}H${p.i%3?-19:-24}Z" fill="${h}"/>`:''}<path d="M-42 66C-42 34 -20 30 0 30S42 34 42 66Z" fill="${c}"/><path d="M-8 14h16v18L0 40-8 32Z" fill="#d8d0c4"/>${f?`<path d="M-11 31 0 46 11 31" fill="none" stroke="#efeae1" stroke-width="5"/>`:`<path d="M-12 30 0 50 12 30Z" fill="#f1ede6"/><path d="M-3 34h6l2 18h-10Z" fill="#33302d"/>`}<ellipse rx="16" ry="20" fill="${sk}"/>${f?`<path d="M-17 -3C-17 -26 17 -26 17 -3 8 -8 2 -14 -3 -15 -6 -9 -12 -5 -17 -3Z" fill="${h}"/>`:`<path d="M-17 -4C-19 -27 19 -27 17 -4L14 -11C4 -9 -6 -12 -13 -12Z" fill="${h}"/>${p.i%3==0?`<path d="M-7 8Q0 4 7 8" stroke="${h}" stroke-width="3.5" fill="none"/>`:''}`}</g>`};
-const face=p=>`<svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-50" y="-50" width="100" height="100" fill="${T[p.i%4][1]}"/><circle cx="14" cy="-12" r="44" fill="#fff" opacity=".25"/>${head(p,0,-5,.98)}</svg>`;
-const scene=(ids,o={})=>{const n=ids.length,t=T[o.t||0];return `<svg viewBox="0 0 400 300" role="img" aria-label="Rysunek zastępujący skan"><rect width="400" height="300" fill="${t[1]}"/><rect y="205" width="400" height="95" fill="${t[0]}" opacity=".55"/>${o.house?`<path d="M40 205V110L130 55l90 55v95Z" fill="${t[0]}"/><path d="M28 116 130 48l102 68" stroke="#4b4743" stroke-width="9" fill="none"/><path d="M75 130h36v36H75zM150 130h36v75h-36z" fill="#eee8dd"/>`:`<path d="M0 205C50 120 90 150 130 110S230 90 270 130 360 110 400 160V205Z" fill="${t[0]}" opacity=".5"/>`}${ids.map((id,i)=>head(P[id],faceAt(n,i)[0]*4,faceAt(n,i)[1]*3,n>2?1.15:1.5)).join('')}<rect y="265" width="400" height="35" fill="#4b4743" opacity=".25"/></svg>`};
-const faceAt=(n,i)=>[(i+.5)*100/n*(n>1?.86:1)+(n>1?7:0),n>2?(i%2?52:60):50];
-const paper=t=>`<svg viewBox="0 0 400 300" role="img" aria-label="Rysunek zastępujący skan dokumentu"><rect width="400" height="300" fill="#cbb994"/><rect x="60" y="12" width="280" height="276" fill="#efe5c9"/><text x="200" y="52" text-anchor="middle" font-family="Brygada 1918,Georgia,serif" font-size="21" fill="#3a3224">${esc(t)}</text>${[78,100,122,144,166,188,210].map((y,i)=>`<path d="M84 ${y}q20 -7 40 0t40 0 40 0 ${i%3?40:20} 0" stroke="#4d4a63" stroke-width="2.4" fill="none"/>`).join('')}<circle cx="282" cy="244" r="27" fill="none" stroke="#7d3b52" stroke-width="4"/><circle cx="282" cy="244" r="17" fill="none" stroke="#7d3b52" stroke-width="2"/></svg>`;
-const KIND=['Zdjęcie','Akt urodzenia','Akt ślubu','Akt zgonu','Inny dokument'];
-let seq=0;const mk=(o)=>({id:'m'+(++seq),kind:'Zdjęcie',desc:'',when:'',who:[],spots:[],by:'Domownik',req:null,...o});
-const withFaces=(ids,o,s)=>mk({who:[...ids],spots:ids.map((id,i)=>({id,x:faceAt(ids.length,i)[0],y:faceAt(ids.length,i)[1]})),svg:scene(ids,s),...o});
-let M=[
-withFaces(['zyg','ire'],{desc:'Ślub Zygmunta i Ireny',when:'14 czerwca 1952'},{t:1}),
-withFaces(['ste','wan','zyg'],{desc:'Stefania z dziećmi przed domem w Olszance',when:'ok. 1938'},{house:1,t:0}),
-withFaces(['and','ewa'],{desc:'Andrzej i Ewa na wakacjach',when:'lato 1975'},{t:2}),
-mk({kind:'Akt urodzenia',desc:'Akt urodzenia Zygmunta',when:'1927',who:['zyg'],svg:paper('Akt urodzenia')}),
-mk({kind:'Akt ślubu',desc:'Akt ślubu Franciszka i Heleny',when:'1929',who:['fra','hel'],svg:paper('Akt ślubu')}),
-mk({svg:scene(['hel','ire','bar','ewa'],{t:3})}),
-withFaces(['ant'],{desc:'Antoni w warsztacie',when:'ok. 1930',req:'To samo zdjęcie jest już dodane drugi raz.'},{t:3,house:1})];
-let S={role:'dad',view:'tree',sel:'and',mini:true,line:null,filter:'all',queue:[],qi:0,preset:null};
-const src=m=>m.svg||(m.url?`<img src="${m.url}" alt="${esc(m.desc||'Dodany skan')}">`:paper(m.file||'Plik'));
-const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3600)};
-/* menu i widoki */
-const ICO={tree:'<path d="M12 21V9M12 13 6 9M12 11l6-4"/><circle cx="6" cy="7" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="18" cy="5" r="2.5"/>',photos:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',add:'<path d="M12 4v16M4 12h16"/>',req:'<path d="M5 21V4h13l-3 4 3 4H5"/>'};
-function nav(){const r=M.filter(m=>m.req).length;
-$('#nav').innerHTML=[['tree','Drzewo'],['photos','Zdjęcia'],...(S.role=='admin'?[['req','Zgłoszenia']]:[]),['add','Dodaj']].map(([k,t])=>`<button data-go="${k}" class="${k=='add'?'add':''}" ${S.view==k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>${t}${k=='req'&&r?`<i>${r}</i>`:''}</button>`).join('');
-document.querySelectorAll('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role==S.role))}
-function go(v){S.view=v;$('#panel').hidden=true;for(const k of['tree','photos','add','req'])$('#'+k).hidden=k!=v;nav();({tree:()=>{drawTree()},photos:drawPhotos,add:drawAdd,req:drawReq})[v]()}
-/* drzewo */
-const V={x:0,y:0,k:1};let G;
-function descendants(id){const s=new Set([id]);let n;do{n=s.size;F.forEach(f=>{if(s.has(f[0])||s.has(f[1]))f[2].forEach(c=>s.add(c))})}while(s.size>n);return s}
-function drawTree(){
-const L=S.line&&descendants(S.line);
-let b='';F.forEach(([a,c,ch])=>{const A=P[a],C=P[c],mx=C?(A.x+C.x)/2:A.x;
-if(C)b+=`<path class="branch ${L&&!(L.has(a)&&L.has(c))?'dim':''}" d="M${A.x} ${A.y}Q${mx} ${A.y+22} ${C.x} ${C.y}"/>`;
-const y0=C?A.y+11:A.y+126;ch.forEach(k=>{const K=P[k];b+=`<path class="branch ${L&&!(L.has(k)&&(L.has(a)||L.has(c)))?'dim':''}" d="M${mx} ${y0}C${mx} ${K.y-85} ${K.x} ${K.y-130} ${K.x} ${K.y-50}"/>`})});
-$('#tree').innerHTML=`<svg><defs><clipPath id="round"><circle r="47"/></clipPath></defs><g id="g">${b}${Object.values(P).map(p=>`<g class="node ${p.id==S.sel?'on':''} ${L&&!L.has(p.id)?'dim':''}" data-p="${p.id}" tabindex="0" role="button" aria-label="${esc(name(p))}, ${years(p)}" transform="translate(${p.x} ${p.y})"><circle class="ring" r="51"/><g clip-path="url(#round)"><svg x="-47" y="-47" width="94" height="94">${face(p)}</svg></g><text y="74">${p.im}</text><text y="94">${p.na}</text><text class="d" y="115">${years(p)}</text></g>`).join('')}</g></svg>
-<div class="zoom"><button data-z="1.3" aria-label="Powiększ">+</button><button data-z=".77" aria-label="Pomniejsz">−</button><button class="all" data-fit>Całe</button></div><div id="mini"></div>`;
-G=$('#g');apply();drawMini()}
-function drawMini(){const p=P[S.sel];$('#mini').innerHTML=!S.mini||!p?'':`<div class="mini"><button class="x" data-closemini aria-label="Zamknij">×</button><h2>${name(p)}</h2><p>${[maiden(p),years(p)].filter(Boolean).join(', ')}</p><div class="acts"><button class="btn" data-open="${p.id}">Zobacz więcej</button><button class="btn alt" data-line="${p.id}">${S.line==p.id?'Pokaż wszystkich':'Pokaż potomków'}</button></div></div>`}
-function apply(){const r=$('#tree').getBoundingClientRect();if(!r.width)return;
-V.x=Math.min(r.width-90+190*V.k,Math.max(90-910*V.k,V.x));V.y=Math.min(r.height-90,Math.max(90-870*V.k,V.y));
-G.setAttribute('transform',`translate(${V.x} ${V.y}) scale(${V.k})`)}
-let anim;function glide(x,y,k){cancelAnimationFrame(anim);const a={...V},t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:380;
-const st=t=>{const u=Math.min(1,(t-t0)/D),e=1-(1-u)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.k=a.k+(k-a.k)*e;apply();if(u<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)}
-function center(id,k=Math.max(V.k,.85)){const r=$('#tree').getBoundingClientRect(),p=P[id];glide(r.width/2-p.x*k,(r.height-(S.mini?170:0))/2-p.y*k,k)}
-function fit(){S.mini=false;drawMini();const r=$('#tree').getBoundingClientRect(),k=Math.min((r.width-20)/1170,(r.height-30)/990,1.1);glide(r.width/2-360*k,r.height/2-430*k,k)}
-function zoomAt(f,cx,cy){cancelAnimationFrame(anim);const k=Math.min(2.4,Math.max(.25,V.k*f));V.x=cx-(cx-V.x)*k/V.k;V.y=cy-(cy-V.y)*k/V.k;V.k=k;apply()}
-function select(id){S.sel=id;S.mini=true;document.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',n.dataset.p==id));drawMini();center(id)}
-{const t=$('#tree'),pt=new Map();let moved=0,hit=null;
-t.addEventListener('pointerdown',e=>{if(e.target.closest('button,.mini'))return;cancelAnimationFrame(anim);if(!pt.size){moved=0;hit=e.target.closest('.node')?.dataset.p}else moved=99;pt.set(e.pointerId,[e.clientX,e.clientY]);t.setPointerCapture(e.pointerId);t.classList.add('drag')});
-t.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const r=t.getBoundingClientRect(),n=[e.clientX,e.clientY];
-if(pt.size==2){const q=[...pt].find(([i])=>i!=e.pointerId)[1],d=(a)=>Math.hypot(a[0]-q[0],a[1]-q[1]);const mx=(n[0]+q[0])/2-r.left,my=(n[1]+q[1])/2-r.top;V.x+=(n[0]-o[0])/2;V.y+=(n[1]-o[1])/2;zoomAt(d(n)/Math.max(1,d(o)),mx,my)}
-else{moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>8){V.x+=n[0]-o[0];V.y+=n[1]-o[1];apply()}}
-pt.set(e.pointerId,n)});
-const up=e=>{if(!pt.delete(e.pointerId))return;if(!pt.size){t.classList.remove('drag');if(moved<=8&&hit&&e.type=='pointerup')select(hit)}};
-t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
-t.addEventListener('wheel',e=>{if(e.target.closest('.mini'))return;e.preventDefault();const r=t.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-t.addEventListener('keydown',e=>{const n=e.target.closest?.('.node');if(n&&(e.key=='Enter'||e.key==' ')){e.preventDefault();select(n.dataset.p)}});
-addEventListener('resize',()=>{if(S.view=='tree')apply()})}
-/* karta osoby */
-const row=(p,rel)=>`<button class="row" data-open="${p.id}">${face(p)}<span><b>${name(p)}</b><span>${[rel,maiden(p),years(p)].filter(Boolean).join(', ')}</span></span></button>`;
-const tile=m=>`<button class="pic" data-m="${m.id}"><span class="im">${src(m)}</span><b>${esc(m.desc)||'Bez opisu'}</b>${m.req?'<em>Zgłoszone do usunięcia</em>':!m.desc?'<em>Do opisania</em>':`<small>${esc(m.when)}</small>`}</button>`;
-function openPerson(id){const p=P[id];S.sel=id;hits.hidden=true;q.value='';if(dlg.open)dlg.close();
-const par=F.filter(f=>f[2].includes(id)).flatMap(f=>[f[0],f[1]]).filter(Boolean),own=F.filter(f=>f[0]==id||f[1]==id),sib=F.filter(f=>f[2].includes(id)).flatMap(f=>f[2]).filter(x=>x!=id);
-const r=(x,m,k)=>row(P[x],P[x].s=='m'?m:k),mine=M.filter(m=>m.who.includes(id)),wed=own.find(f=>f[3]);
-$('#panel').innerHTML=`<div class="top"><button class="back" data-closepanel>‹ Wróć</button>${face(p)}<div><h1>${name(p)}</h1><p>${maiden(p)}</p></div></div>
-<div class="sec"><dl class="facts"><div><dt>Urodziny</dt><dd>${p.ur}<small>${p.um}</small></dd></div>${wed?`<div><dt>Ślub</dt><dd>${wed[3]}</dd></div>`:''}${p.zm?`<div><dt>Śmierć</dt><dd>${p.zm}<small>${p.zmm}</small></dd></div>`:''}${p.zaj?`<div><dt>Zawód</dt><dd>${p.zaj}</dd></div>`:''}</dl><div class="acts"><button class="btn go" data-addfor="${id}">Dodaj zdjęcie lub dokument</button><button class="btn alt" data-tree="${id}">Pokaż w drzewie</button></div></div>
-<div class="sec"><h2>Najbliżsi</h2>${par.map(x=>r(x,'ojciec','matka')).join('')}${own.map(f=>f[0]==id?f[1]:f[0]).filter(Boolean).map(x=>r(x,'mąż','żona')).join('')}${own.flatMap(f=>f[2]).map(x=>r(x,'syn','córka')).join('')}${sib.map(x=>r(x,'brat','siostra')).join('')}</div>
-<div class="sec"><h2>Zdjęcia i dokumenty</h2>${mine.length?`<div class="pics">${mine.map(tile).join('')}</div>`:'<p>Jeszcze nic tu nie ma. Dodaj pierwsze zdjęcie.</p>'}</div>
-<div class="sec" style="padding-bottom:34px"><button class="btn alt" data-fix="${id}">${S.role=='admin'?'Popraw dane':'Zgłoś błąd w danych'}</button></div>`;
-$('#panel').hidden=false;$('#panel').scrollTop=0;if(S.view=='tree')select(id)}
-/* zdjęcia i dokumenty */
-function drawPhotos(){const c={all:M,todo:M.filter(m=>!m.desc),pic:M.filter(m=>m.kind=='Zdjęcie'),doc:M.filter(m=>m.kind!='Zdjęcie')};
-$('#photos').innerHTML=`<div class="wrap"><h1>Zdjęcia i dokumenty</h1><div class="chips">${[['all','Wszystkie'],['todo','Do opisania'],['pic','Zdjęcia'],['doc','Dokumenty']].map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter==k}">${t} (${c[k].length})</button>`).join('')}</div>${c[S.filter].length?`<div class="pics">${c[S.filter].map(tile).join('')}</div>`:'<p style="margin-top:24px">Wszystko jest opisane.</p>'}</div>`}
-const spots=m=>m.spots.map(s=>`<span class="spot" style="left:${s.x}%;top:${s.y}%"><span>${P[s.id].im}</span></span>`).join('');
-let cur;
-function openMedia(id){const m=cur=M.find(x=>x.id==id);
-dlg.innerHTML=`<div><button class="x" data-close aria-label="Zamknij">×</button><div class="two"><div class="photo" style="margin-top:34px">${src(m)}${spots(m)}</div><div><h2 style="padding-right:46px">${esc(m.desc)||'Bez opisu'}</h2><p>${esc([m.kind,m.when].filter(Boolean).join(', '))}</p>${m.who.length?`<div style="margin-top:12px">${m.who.map(x=>row(P[x])).join('')}</div>`:'<p style="margin-top:12px">Nie wiadomo jeszcze, kto tu jest.</p>'}
-${m.req?`<div class="note"><b>Zgłoszone do usunięcia</b><br>${esc(m.req)}</div>`:''}<div class="acts"><button class="btn" data-edit>${m.desc?'Popraw opis':'Opisz'}</button>${m.req?(S.role=='admin'?'<button class="btn alt" data-go="req">Przejdź do zgłoszeń</button>':'<button class="btn alt" data-unreq>Cofnij zgłoszenie</button>'):`<button class="btn warn" data-askdel>${S.role=='admin'?'Usuń':'Zgłoś do usunięcia'}</button>`}</div></div></div></div>`;
-if(!dlg.open)dlg.showModal()}
-const reqForm=(t,p,b,a)=>{dlg.innerHTML=`<div><button class="x" data-close aria-label="Zamknij">×</button><h2 style="padding-right:46px">${t}</h2><p style="margin-top:8px">${p}</p><label class="f" for="why">Napisz krótko</label><textarea class="in" id="why"></textarea><div class="acts"><button class="btn go" ${a}>${b}</button><button class="btn alt" data-close>Anuluj</button></div></div>`;if(!dlg.open)dlg.showModal();$('#why').focus()};
-/* opisywanie: ten sam formularz w oknie i w kolejce skanów */
-const form=m=>`<div class="two"><div><div class="photo tag" id="shot">${src(m)}${spots(m)}</div><p class="hint" style="margin-top:12px">Dotknij twarzy na zdjęciu, żeby podpisać osobę.</p></div><div>
-<label class="f" style="margin-top:0" for="dsc">Co tu widać?</label><textarea class="in" id="dsc" placeholder="Na przykład: Imieniny babci w Olszance">${esc(m.desc)}</textarea>
-<label class="f" for="whn">Kiedy? Może być w przybliżeniu</label><input class="in" id="whn" placeholder="Na przykład: ok. 1950" value="${esc(m.when)}">
-<label class="f" for="wsel">Kogo dotyczy?</label><div class="chips" id="who" style="margin:0 0 8px"></div><select class="in" id="wsel"></select>
-<label class="f" for="knd">Co to jest?</label><select class="in" id="knd">${KIND.map(k=>`<option ${k==m.kind?'selected':''}>${k}</option>`).join('')}</select><div class="acts" id="fa"></div></div></div>`;
-const drawWho=m=>{$('#who').innerHTML=m.who.map(x=>`<button class="chip" data-rm="${x}" aria-label="Odznacz: ${name(P[x])}">${name(P[x])} ×</button>`).join('');$('#wsel').innerHTML='<option value="">Dodaj osobę…</option>'+Object.values(P).filter(p=>!m.who.includes(p.id)).map(p=>`<option value="${p.id}">${name(p)}, ${years(p)}</option>`).join('');const s=$('#shot');s.querySelectorAll('.spot').forEach(e=>e.remove());s.insertAdjacentHTML('beforeend',spots(m))};
-const read=m=>{m.desc=$('#dsc').value.trim();m.when=$('#whn').value.trim();m.kind=$('#knd').value};
-let draft;
-function openEdit(){draft={...cur,who:[...cur.who],spots:[...cur.spots]};dlg.innerHTML=`<div><button class="x" data-close aria-label="Zamknij">×</button><h2 style="margin-bottom:18px">Opis</h2>${form(draft)}</div>`;$('#fa').innerHTML='<button class="btn go" data-saveedit>Zapisz</button><button class="btn alt" data-close>Anuluj</button>';drawWho(draft)}
-function drawAdd(){const e=$('#add'),n=S.queue.length;
-if(!n){draft=null;e.innerHTML=`<div class="wrap"><h1>Dodaj zdjęcia i dokumenty</h1><p style="margin-top:10px">${S.preset?`Trafią do: <b>${name(P[S.preset])}</b>. `:''}Możesz wybrać od razu cały stos skanów, a potem opisać je po kolei.</p><label class="drop"><input class="sr" type="file" id="files" multiple accept="image/*,application/pdf"><b>Wybierz pliki</b>z telefonu lub komputera</label><div class="acts"><button class="btn alt" data-sample>Wypróbuj na 3 przykładowych skanach</button></div></div>`;return}
-draft=S.queue[S.qi];e.innerHTML=`<div class="wrap"><h1>Skan ${S.qi+1} z ${n}</h1><div class="card">${form(draft)}</div></div>`;
-$('#fa').innerHTML=`<button class="btn go" data-next>${S.qi+1<n?'Zapisz i pokaż następny':'Zapisz i zakończ'}</button><button class="btn alt" data-later>Opiszę później</button>`;drawWho(draft);e.scrollTop=0}
-function queue(a){S.queue=a;S.qi=0;if(S.preset)a.forEach(m=>{if(!m.who.includes(S.preset))m.who.push(S.preset)});drawAdd()}
-function next(later){read(draft);M.unshift(draft);S.qi++;if(S.qi>=S.queue.length){const n=S.queue.length;S.queue=[];S.preset=null;S.filter='all';go('photos');toast(n==1?'Zapisane.':`Zapisane skany: ${n}.`)}else{drawAdd();toast(later?'Zapisane. Czeka w „Do opisania”.':'Zapisane.')}}
-/* zgłoszenia */
-function drawReq(){const r=M.filter(m=>m.req);$('#req').innerHTML=`<div class="wrap"><h1>Zgłoszenia</h1><p style="margin-top:10px">Nic nie znika, dopóki administrator nie potwierdzi.</p>${r.map(m=>`<div class="card req"><button class="pic" data-m="${m.id}"><span class="im">${src(m)}</span></button><div><h2>${esc(m.desc)||'Bez opisu'}</h2><div class="note"><b>${m.by} prosi o usunięcie</b><br>${esc(m.req)}</div><div class="acts"><button class="btn alt" data-keep="${m.id}">Zostaw</button><button class="btn warn" data-del="${m.id}">Usuń</button></div></div></div>`).join('')||'<div class="card">Nie ma nowych zgłoszeń.</div>'}</div>`}
-const refresh=()=>{nav();({photos:drawPhotos,req:drawReq})[S.view]?.();if(!$('#panel').hidden)openPerson(S.sel)};
-/* wyszukiwarka */
-const q=$('#q'),hits=$('#hits'),dlg=$('#dlg');
-function search(){const t=plain(q.value).split(/\s+/).filter(Boolean);if(!t.length)return hits.hidden=true;
-const r=Object.values(P).filter(p=>{const s=plain([p.im,p.na,p.pan,p.ur,p.zm,p.um].join(' '));return t.every(w=>s.includes(w))});
-hits.innerHTML=r.map(p=>row(p)).join('')||'<p>Nie ma takiej osoby. Spróbuj samego imienia albo nazwiska panieńskiego.</p>';hits.hidden=false}
-q.addEventListener('input',search);q.addEventListener('focus',search);
-q.addEventListener('keydown',e=>{if(e.key=='Enter'){const f=hits.querySelector('[data-open]');if(f&&!hits.hidden){openPerson(f.dataset.open);q.blur()}}if(e.key=='Escape')hits.hidden=true});
-document.addEventListener('click',e=>{
-if(!e.target.closest('.find'))hits.hidden=true;
-const s=e.target.closest('#shot');if(s&&draft){const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;S.pt=[x,y];pick();return}
+const ik=d=>`<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={tree:'<circle cx="12" cy="5" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M12 7.6V12M6 15.4V12h12v3.4"/>',docs:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',req:'<path d="M5 21V4h13l-3 4 3 4H5"/>',back:'<path d="m14.5 5-7 7 7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',all:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',tag:'<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.5" cy="8.5" r="1"/>'};
+/* ---------- 400 zmyślonych osób ---------- */
+let rs=11;const rnd=()=>(rs=rs*16807%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0],int=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const IM=['Jan','Józef','Stanisław','Wojciech','Kazimierz','Marcin','Tomasz','Paweł','Henryk','Roman','Leon','Feliks','Adam','Karol','Ignacy','Walenty','Bolesław','Czesław'],IK=['Anna','Maria','Zofia','Katarzyna','Janina','Rozalia','Agnieszka','Teresa','Apolonia','Jadwiga','Halina','Weronika','Julia','Danuta','Krystyna','Franciszka','Bronisława','Elżbieta'],
+RO=['Zawadzki','Mazur','Gajewski','Pietrzak','Wilk','Domański','Krupa','Sikorski','Lipiński','Baran','Borowski','Sadowski','Czajka','Górecki','Kubiak','Rogalski','Bielecki','Urban'],MI=['Olszanka','Zalesie','Lipowiec','Brzeziny','Borki','Nowa Wieś','Dąbrówka'],MS=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const P={},U=[],MAX=400;let n=0;const fem=r=>r.replace(/ki$/,'ka'),data=y=>`${int(1,28)} ${pick(MS)} ${y}`;
+const os=(im,rod,s,y,o={})=>{const id=o.id||'x'+n;const z=o.zy===undefined?(y<1937?Math.min(2024,y+int(38,90)):0):o.zy;return P[id]={id,im,rod,s,y,ur:o.ur||data(y),um:o.um||pick(MI),zy:z,zm:z?(o.zm||data(z)):'',zmm:z?(o.zmm||pick(MI)):'',zaj:o.zaj||'',foto:!!o.id,i:n++,par:null,un:[]}};
+const zw=(a,b,y,kids,k='')=>{const u={a:a.id,b:b.id,y,when:`${data(y)}`,m:pick(MI),kids:[],k};U.push(u);a.un.push(u);b.un.push(u);kids.forEach(c=>{u.kids.push(c.id);c.par=u});return u};
+[['ant','Antoni','Maliszewski','m',1898,1971,'12 marca 1898','Kołodziej'],['mar','Marianna','Duda','k',1900,1924],['ste','Stefania','Rutkowski','k',1903,1985,'26 grudnia 1903','Krawcowa'],['joz','Józef','Maliszewski','m',1922,1990],['fra','Franciszek','Kalinowski','m',1901,1944,'4 października 1901','Zecer'],['hel','Helena','Wrona','k',1906,1990,'18 maja 1906','Nauczycielka'],['edw','Edward','Sobczak','m',1926,1988,0,'Kolejarz'],['wan','Wanda','Maliszewski','k',1930,2004,'7 lipca 1930','Pielęgniarka'],['zyg','Zygmunt','Maliszewski','m',1927,1999,'1 maja 1927','Stolarz'],['ire','Irena','Kalinowski','k',1931,2012,'20 października 1931','Księgowa'],['tad','Tadeusz','Sobczak','m',1956,0],['bar','Barbara','Lis','k',1957,0],['and','Andrzej','Maliszewski','m',1954,0,'30 listopada 1954'],['joa','Joanna','Zięba','k',1961,0],['ewa','Ewa','Maliszewski','k',1959,0,'24 grudnia 1959'],['mrk','Marek','Nowicki','m',1957,0],['pio','Piotr','Maliszewski','m',1980,0],['mag','Magda','Maliszewski','k',1983,0],['mic','Michał','Maliszewski','m',1995,0],['ola','Ola','Nowicki','k',1988,0]].forEach(([id,im,r,s,y,zy,ur,zaj])=>os(im,r,s,y,{id,zy,ur,zaj}));
+zw(P.ant,P.mar,1921,[P.joz],'Marianna zmarła w 1924');zw(P.ant,P.ste,1926,[P.zyg,P.wan]);zw(P.fra,P.hel,1929,[P.ire]);zw(P.edw,P.wan,1953,[P.tad]);zw(P.zyg,P.ire,1952,[P.and,P.ewa]);zw(P.and,P.bar,1978,[P.pio,P.mag],'rozwód w 1990');zw(P.and,P.joa,1993,[P.mic]);zw(P.ewa,P.mrk,1985,[P.ola]);
+const rodz=p=>{const f=os(pick(IM),p.rod,'m',p.y-int(24,34)),m=os(pick(IK),pick(RO),'k',f.y+int(0,6)),k=[p];for(let i=int(0,3);i>0&&n<MAX;i--)k.push(os(...(rnd()<.5?[pick(IM),p.rod,'m']:[pick(IK),p.rod,'k']),p.y+int(1,4)*(rnd()<.5?-1:1)));k.sort((a,b)=>a.y-b.y);zw(f,m,Math.min(...k.map(c=>c.y))-1,k)};
+const slub=(p,y0)=>{const w=p.s=='m',s=os(pick(w?IK:IM),pick(RO),w?'k':'m',p.y+int(-4,4)),y=y0||p.y+int(21,29),k=[],r=w?p.rod:s.rod;for(let i=int(0,4),c=y+1;i>0&&n<MAX&&c<2024&&c-Math.min(p.y,s.y)<44;i--,c+=int(1,4)){const g=rnd()<.5;k.push(os(pick(g?IM:IK),r,g?'m':'k',c))}zw(p,s,y,k,y0?'':'')};
+{const up=(p,d)=>{if(d<1||n>MAX-6)return;if(!p.par){if(d<3&&rnd()<.3)return;rodz(p)}up(P[p.par.a],d-1);up(P[p.par.b],d-1)};up(P.and,5);up(P.bar,2);up(P.joa,2);
+for(let g=0;g<9&&n<MAX;g++)for(const p of Object.values(P)){if(n>=MAX)break;if(!p.un.length&&p.y<1997&&rnd()<.75){slub(p);if(rnd()<.13&&n<MAX-3)slub(p,p.un[0].y+int(8,14))}else if(!p.par&&p.y>1870&&rnd()<.12&&n<MAX-5)rodz(p)}}
+Object.values(P).forEach(p=>p.un.sort((a,b)=>a.y-b.y));
+const inny=(u,id)=>u.a==id?u.b:u.a,maz=p=>p.s=='k'?p.un.map(u=>P[inny(u,p.id)].rod):[];
+const na=p=>p.s=='m'?p.rod:fem(maz(p).at(-1)||p.rod),name=p=>p.im+' '+na(p),maiden=p=>p.s=='k'&&p.un.length?'z domu '+fem(p.rod):'',years=p=>p.zy?`${p.y}–${p.zy}`:`ur. ${p.y}`;
+const rodzice=p=>p.par?[p.par.a,p.par.b].sort((a,b)=>P[a].s=='m'?-1:1):[],dzieci=p=>p.un.flatMap(u=>u.kids);
+const rodzen=p=>{if(!p.par)return[];const s=new Map;rodzice(p).forEach(r=>P[r].un.forEach(u=>u.kids.forEach(k=>{if(k!=p.id&&!s.has(k))s.set(k,{id:k,pol:u!=p.par,r})})));return[...s.values()].sort((a,b)=>P[a.id].y-P[b.id].y)};
+/* ---------- rysunki zamiast zdjęć ---------- */
+const T=[['#a99a92','#e9ddd5'],['#b59c8c','#f0e0d0'],['#8f8a95','#dedae2'],['#a88f86','#ead9cf']],H=['#3b3036','#6b5548','#978d88','#4e4148'];
+const head=(p,x,y,k)=>{const h=H[p.i%4],c=p.i%2?'#5b4a58':'#75665f',f=p.s=='k';return `<g transform="translate(${x} ${y}) scale(${k})">${f?`<path d="M-21 -4C-24 -34 24 -34 21 -4V${p.i%3?10:22}H-21Z" fill="${h}"/>`:''}<path d="M-42 66C-42 34 -20 30 0 30S42 34 42 66Z" fill="${c}"/><path d="M-8 14h16v18L0 40-8 32Z" fill="#e3d3c8"/>${f?'':'<path d="M-12 30 0 50 12 30Z" fill="#fbf4ef"/>'}<ellipse rx="16" ry="20" fill="#f3e6dc"/>${f?`<path d="M-17 -3C-17 -26 17 -26 17 -3 8 -8 2 -14 -3 -15 -6 -9 -12 -5 -17 -3Z" fill="${h}"/>`:`<path d="M-17 -4C-19 -27 19 -27 17 -4L14 -11C4 -9 -6 -12 -13 -12Z" fill="${h}"/>`}</g>`};
+const av=(p,c='')=>`<span class="av ${c}">${p.foto?`<svg viewBox="-50 -50 100 100" aria-hidden="true"><rect x="-50" y="-50" width="100" height="100" fill="${T[p.i%4][1]}"/>${head(p,0,-5,.98)}</svg>`:p.im[0]+na(p)[0]}</span>`;
+const faceAt=(k,i)=>[(i+.5)*100/k*(k>1?.86:1)+(k>1?7:0),k>2?(i%2?52:60):50];
+const scene=(ids,t=0,house)=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Rysunek w miejscu skanu"><rect width="400" height="300" fill="${T[t][1]}"/>${house?`<path d="M40 210V110L130 55l90 55v100Z" fill="${T[t][0]}"/><path d="M75 130h36v36H75zM150 130h36v80h-36z" fill="${T[t][1]}"/>`:`<path d="M0 210C50 120 90 150 130 110S230 90 270 130 360 110 400 160V210Z" fill="${T[t][0]}" opacity=".55"/>`}<rect y="205" width="400" height="95" fill="${T[t][0]}" opacity=".6"/>${ids.map((id,i)=>head(P[id],faceAt(ids.length,i)[0]*4,faceAt(ids.length,i)[1]*3,ids.length>2?1.15:1.5)).join('')}</svg>`;
+const paper=t=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Rysunek w miejscu skanu dokumentu"><rect width="400" height="300" fill="#e3d0b8"/><rect x="70" y="14" width="260" height="280" rx="4" fill="#fbf3e2"/><text x="200" y="56" text-anchor="middle" font-family="Figtree,Arial" font-weight="600" font-size="21" fill="#4b3047">${esc(t)}</text>${[84,106,128,150,172,194].map((y,i)=>`<path d="M96 ${y}h${i%3?200:150}" stroke="#b9a08c" stroke-width="5" stroke-linecap="round"/>`).join('')}<circle cx="280" cy="244" r="24" fill="none" stroke="#a33e26" stroke-width="4"/></svg>`;
+/* ---------- dokumenty i foldery ---------- */
+const KIND=['Zdjęcie','Akt urodzenia','Akt ślubu','Akt zgonu','Inny dokument'],PROG=4;
+const SLOWA={'Śluby':/slub|wesel/,'Święta':/wigili|wielkanoc|imienin|choink/,'Wakacje':/wakacj|morze|gorach|jezior/,'Wojsko':/wojsk|ksiazeczka wojsk|front/,'Szkoła':/szkol|swiadectw|matur|klasa/,'Pogrzeby':/pogrzeb/};
+const zeSlow=d=>Object.keys(SLOWA).filter(k=>SLOWA[k].test(plain(d)));
+let seq=0,M=[],WLASNE=new Set();const mk=o=>({id:'m'+ ++seq,kind:'Zdjęcie',desc:'',when:'',who:[],spots:[],lab:o.desc?zeSlow(o.desc):[],bez:[],req:null,...o});
+const zdj=(ids,desc,when,t=0,house)=>mk({who:[...ids],desc,when,svg:scene(ids,t,house),spots:desc?ids.map((id,i)=>({id,x:faceAt(ids.length,i)[0],y:faceAt(ids.length,i)[1]})):[]}),akt=(kind,who,desc,when)=>mk({kind,who,desc,when,svg:paper(kind=='Inny dokument'?desc.split(' ')[0]:kind)});
+M=[zdj(['zyg','ire'],'Ślub Zygmunta i Ireny','1952',1),mk({svg:scene(['hel','ire','ewa'],3)}),zdj(['ste','wan','zyg'],'Stefania z dziećmi przed domem','ok. 1938',0,1),zdj(['and','ewa'],'Andrzej i Ewa na wakacjach nad jeziorem','1968',2),zdj(['zyg','ire','and','ewa'],'Wigilia u dziadków','1965',1),akt('Akt urodzenia',['zyg'],'Akt urodzenia Zygmunta','1927'),akt('Akt ślubu',['ant','ste'],'Akt ślubu Antoniego i Stefanii','1926'),zdj(['ant'],'Antoni w warsztacie','ok. 1930',3,1),zdj(['and','bar'],'Ślub Andrzeja i Barbary','1978',0),zdj(['and','joa'],'Ślub Andrzeja i Joanny','1993',2),mk({svg:scene(['tad','edw'],1,1)}),zdj(['pio','mag'],'Piotr i Magda na wakacjach','1989',1),zdj(['and','pio','mag'],'Morze, wakacje z dziećmi','1987',3),akt('Inny dokument',['zyg'],'Książeczka wojskowa Zygmunta','1948'),akt('Inny dokument',['ewa'],'Świadectwo szkolne Ewy','1974'),zdj(['ewa','mrk'],'Wesele Ewy i Marka','1985',0),zdj(['zyg','and'],'Wakacje w górach','1962',2),zdj(['ire','ola'],'Imieniny Ireny','1994',1),zdj(['zyg','ire','ola'],'Wielkanoc','1991',0),zdj(['ant','joz'],'Antoni z synem Józefem','ok. 1935',2,1),akt('Akt zgonu',['ant'],'Akt zgonu Antoniego','1971'),akt('Akt urodzenia',['ant'],'Metryka Antoniego','1898'),zdj(['and','joa','mic'],'Choinka u Joanny','1998',3),zdj(['ant','ste'],'Antoni i Stefania na ławce','ok. 1960',1)];
+M[23].req='To samo zdjęcie jest już dodane drugi raz.';
+const foldery=()=>{const c={};M.forEach(m=>{m.who.forEach(w=>c['p:'+w]=(c['p:'+w]||0)+1);m.lab.forEach(l=>c['l:'+l]=(c['l:'+l]||0)+1)});WLASNE.forEach(l=>c['l:'+l]??=0);
+return Object.entries(c).filter(([k,v])=>v>=PROG||(k[0]=='l'&&WLASNE.has(k.slice(2)))).map(([k,v])=>({k,n:v,os:k[0]=='p'&&P[k.slice(2)],t:k[0]=='p'?name(P[k.slice(2)]):k.slice(2)})).sort((a,b)=>!!a.os-!!b.os||b.n-a.n)};
+const wF=k=>M.filter(m=>k[0]=='p'?m.who.includes(k.slice(2)):m.lab.includes(k.slice(2)));
+const KOL=[['#cdeceb','#1a5f5f'],['#ffecc2','#7c4a05'],['#e6ddfa','#5b3fa3'],['#ffdccf','#a33e26'],['#d8e9f8','#28598a'],['#d9ecd6','#35633a'],['#fbd9e3','#94365a']];
+let S={role:'dad',view:'tree',typ:'drzewo',f:'and',hist:[],side:null,sib:false,folder:null,filtr:'all',queue:[],qi:0,preset:null};
+const src=m=>m.svg||(m.url?`<img src="${m.url}" alt="${esc(m.desc||'Dodany skan')}">`:paper('Plik'));
+const dymek=t=>{const e=$('#dymek');e.textContent=t;e.hidden=false;clearTimeout(dymek.t);dymek.t=setTimeout(()=>e.hidden=true,3400)};
+/* ---------- menu ---------- */
+function menu(){const r=M.filter(m=>m.req).length,b=(k,t,i,x='')=>`<button data-go="${k}" class="${k=='add'?'sr':''} ${S.view==k?'on':''}" ${S.view==k?'aria-current="page"':''}>${k=='add'?`<span>${ik(i)}</span>`:ik(i)}${t}${x}</button>`;
+$('#nav').innerHTML=b('tree','Drzewo',I.tree)+b('add','Dodaj',I.plus)+b('docs','Dokumenty',I.docs)+(S.role=='admin'?b('req','Zgłoszenia',I.req,r?`<u>${r}</u>`:''):'');
+document.querySelectorAll('[data-role]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.role==S.role));
+$('#tabs').innerHTML=[['drzewo','Drzewo'],['klepsydra','Klepsydra'],['wachlarz','Wachlarz']].map(([k,t])=>`<button data-typ="${k}" class="${S.typ==k?'on':''}" aria-pressed="${S.typ==k}">${t}</button>`).join('');
+$('#strona').innerHTML=[[null,'Obie strony',''],['m','Po mieczu','miecz'],['k','Po kądzieli','kadz']].map(([k,t,c])=>`<button data-side="${k||''}" class="chip ${c} ${S.side==k?'on':''}" aria-pressed="${S.side==k}">${t}</button>`).join('');
+$('#pas').hidden=S.view!='tree';$('#strona').hidden=S.view!='tree'||S.typ!='klepsydra';$('#ile').textContent=innerWidth<700?`Makieta, ${n} osób`:`Makieta, ${n} zmyślonych osób`}
+function go(v){S.view=v;$('#panel').hidden=true;for(const k of['tree','docs','add','req'])$('#'+k).hidden=k!=v;menu();({tree:()=>rysuj(true),docs:rysDocs,add:rysAdd,req:rysReq})[v]();if(v!='tree')$('#'+v).scrollTop=0}
+/* ---------- układ drzewa: rysowane jest tylko otoczenie wybranej osoby ---------- */
+const CW=136,V={x:0,y:0,k:1};let B={};
+const MAL=[['#cdeceb','#1a5f5f','#5fb3b0'],['#ffecc2','#7c4a05','#e0aa3e'],['#e6ddfa','#5b3fa3','#a48be0'],['#d9ecd6','#35633a','#7db57b']];
+function uklad(){const N=new Map,L=[],S2=[],f=P[S.f],klep=S.typ=='klepsydra',RH=klep?176:190;
+const put=(id,x,y,c='')=>{if(!N.has(id))N.set(id,{x,y,c})},ln=(x1,y1,x2,y2,c,d)=>L.push(`<path d="M${x1} ${y1}C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}" stroke="${c}" ${d?'stroke-dasharray="2 9"':''}/>`);
+const luk=x=>L.push(`<path d="M${x} -66C${x} -96 0 -96 0 -66" stroke="#e0bfae"/>`);
+put(f.id,0,0,'on');
+/* przodkowie */
+const lim=(q,d,top)=>top&&klep&&S.side?(P[q].s==S.side?d:0):d;
+const w=(p,d,top)=>d<=0||!p.par?1:rodzice(p).reduce((s,q)=>s+w(P[q],lim(q,d,top)-1),0);
+const up=(p,d,x,y,side,top)=>{if(d<=0||!p.par)return;const r=rodzice(p),W=r.map(q=>w(P[q],lim(q,d,top)-1));let l=x-W.reduce((a,b)=>a+b,0)*CW/2;r.forEach((q,i)=>{const sd=side||P[q].s,qx=l+W[i]*CW/2;l+=W[i]*CW;put(q,qx,y-RH,sd);ln(x,y-66,qx,y-RH+66,sd=='m'?'#9cc3e6':'#eba9be');up(P[q],lim(q,d,top)-1,qx,y-RH,sd)})};
+up(f,klep?(S.side?4:3)-(innerWidth<700):2,0,0,'',true);
+/* małżeństwa i dzieci */
+const PX=168,wiele=f.un.length>1,wd=(p,d)=>d<=0?1:Math.max(1,dzieci(p).reduce((s,c)=>s+wd(P[c],d-1),0));
+const down=(p,d,x,y)=>{if(d<=0)return;const k=dzieci(p);let l=x-k.reduce((s,c)=>s+wd(P[c],d-1),0)*CW/2;p.un.forEach((u,i)=>u.kids.forEach(c=>{const W=wd(P[c],d-1)*CW,cx=l+W/2;l+=W;put(c,cx,y+RH);ln(x,y+66,cx,y+RH-66,p.un.length>1?MAL[i%4][2]:'#e0bfae');down(P[c],d-1,cx,y+RH)}))};
+let lewo=-CW;const mid=[];f.un.forEach((u,i)=>{const q=inny(u,f.id);let x;if(!wiele)x=f.s=='m'?PX:-PX;else x=i==0?-PX:PX*i;if(x<0)lewo=x-CW;put(q,x,0);const m=x-Math.sign(x)*PX/2,c=wiele?MAL[i%4][2]:'#e0bfae';mid.push(m);L.push(`<path d="M0 20H${x}" stroke="${c}"/>`);
+if(wiele){S2.push(`<span class="slub" style="left:${m}px;top:92px;background:${MAL[i%4][0]};color:${MAL[i%4][1]}">${i+1}. ślub ${u.y}</span>`);L.push(`<path d="M${m} 20V80" stroke="${c}"/>`)}});
+const dg=klep?2:1,bl=f.un.map(u=>u.kids.reduce((s,c)=>s+wd(P[c],dg-1),0)*CW),gap=wiele?30:0,tot=bl.reduce((a,b)=>a+b,0)+gap*(bl.filter(Boolean).length-1);let l=(wiele?0:mid[0]||0)-tot/2;const y1=wiele?RH+40:RH;
+f.un.forEach((u,i)=>{u.kids.forEach(c=>{const W=wd(P[c],dg-1)*CW,x=l+W/2;l+=W;put(c,x,y1);ln(mid[i],wiele?106:20,x,y1-66,wiele?MAL[i%4][2]:'#e0bfae');down(P[c],dg-1,x,y1)});if(u.kids.length)l+=gap});
+/* rodzeństwo: najpierw jako stos */
+let stos=null;if(!klep){const r=rodzen(f).filter(s=>!N.has(s.id));if(r.length>1&&!S.sib){stos={x:lewo,n:r.length};luk(lewo)}else r.reverse().forEach((s,i)=>{const x=lewo-i*CW;put(s.id,x,0);s.pol?ln(x,-66,N.get(s.r).x,-RH+66,'#d9b5a2',1):luk(x)})}
+return{N,L,S2,stos}}
+const ukryte=(p,N)=>new Set([...rodzice(p),...dzieci(p),...p.un.map(u=>inny(u,p.id))].filter(x=>!N.has(x))).size;
+function rysuj(srodek){const t0=performance.now(),nd=$('#nodes'),f=P[S.f];
+if(S.typ=='wachlarz'){nd.innerHTML='';wachlarz()}else{
+$('#lines').id='lines';const{N,L,S2,stos}=uklad();$('#lines').innerHTML=L.join('');nd.querySelectorAll('.slub,.stos').forEach(e=>e.remove());
+const byly=new Map([...nd.querySelectorAll('.os[data-p]:not(.znika)')].map(e=>[e.dataset.p,e]));
+byly.forEach((e,id)=>{if(!N.has(id)){e.classList.add('znika');setTimeout(()=>e.remove(),260)}});
+N.forEach(({x,y,c},id)=>{const p=P[id],h=ukryte(p,N);let e=byly.get(id),nw=!e;if(nw){e=document.createElement('div');e.dataset.p=id;e.tabIndex=0;e.setAttribute('role','button');nd.append(e)}
+e.className='os '+(c=='on'?'on':'')+(nw?' nowy':'');e.setAttribute('aria-label',`${name(p)}, ${years(p)}${h?`, ukryte osoby: ${h}`:''}`);e.innerHTML=`${av(p,c)}<b>${p.im}</b><span>${na(p)}</span><small>${years(p)}</small>${h&&c!='on'?`<i>+${h}</i>`:''}`;e.style.transform=`translate(${x}px,${y}px)`;if(nw)requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove('nowy')))});
+nd.insertAdjacentHTML('beforeend',S2.join('')+(stos?`<div class="os stos" data-sib tabindex="0" role="button" style="transform:translate(${stos.x}px,0)"><b>Rodzeństwo</b><span>${stos.n} ${stos.n<5?'osoby':'osób'}</span></div>`:''));
+const xs=[...N.values()].map(a=>a.x).concat(stos?[stos.x]:[]),ys=[...N.values()].map(a=>a.y);B={x0:Math.min(...xs)-70,x1:Math.max(...xs)+70,y0:Math.min(...ys)-76,y1:Math.max(...ys)+86}}
+const kid=dzieci(f).length;
+$('#ui').innerHTML=`<div class="zoom"><button class="pm" data-z="1.3" aria-label="Powiększ">${ik(I.plus)}</button><button class="pm" data-z=".77" aria-label="Pomniejsz">${ik(I.minus)}</button><button data-fit ${S.typ=='drzewo'?'class="pm"':''} aria-label="Pokaż całość">${ik(I.all)}</button></div><div class="mini">${S.hist.length?`<button class="kolko" data-cofnij aria-label="Wróć do: ${name(P[S.hist.at(-1)])}">${ik(I.back)}</button>`:''}<div class="t"><b>${name(f)}</b><small>${[maiden(f),years(f)].filter(Boolean).join(', ')}</small></div><button class="g" data-open="${f.id}">Otwórz</button></div>`;
+rysuj.ms=performance.now()-t0;if(srodek){if(S.typ!='wachlarz')centruj();else if(innerWidth>=700)fit();else glide(innerWidth/2,okno().b-90,.82)}}
+function wachlarz(){const maly=innerWidth<700,G=maly?3:4,r0=maly?62:76,rw=maly?98:100,f=P[S.f];let h='';const pt=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+const cell=(p,g,i,side)=>{const c=2**g,a0=Math.PI+Math.PI*i/c,a1=Math.PI+Math.PI*(i+1)/c,r1=r0+(g-1)*rw+4,r2=r1+rw-4,[x1,y1]=pt(r1,a0),[x2,y2]=pt(r2,a0),[x3,y3]=pt(r2,a1),[x4,y4]=pt(r1,a1),am=(a0+a1)/2,d=am*180/Math.PI,sd=g==1?(i?'k':'m'):side,wash=['#c3def5','#d8e9f8','#e6f1fa','#f0f6fb'],ros=['#f8c6d5','#fbd9e3','#fce6ec','#fdf0f3'];
+h+=`<path class="c" ${p?`data-p="${p.id}" tabindex="0" role="button" aria-label="${name(p)}, ${years(p)}"`:'style="cursor:default"'} fill="${p?(sd=='m'?wash:ros)[g-1]:'#f3e6df'}" d="M${x1} ${y1}L${x2} ${y2}A${r2} ${r2} 0 0 1 ${x3} ${y3}L${x4} ${y4}A${r1} ${r1} 0 0 0 ${x1} ${y1}Z"/>`;
+const rm=(r1+r2)/2;if(p){const rad=g>3,rot=rad?(d<270?d+180:d):d+90,[tx,ty]=pt(rm,am);h+=`<g transform="translate(${tx} ${ty}) rotate(${rot})"><text y="${rad?-9:-13}" font-size="${rad?15:17}" font-weight="700">${p.im}</text><text y="${rad?7:6}" font-size="${rad?14:15}" font-weight="500">${na(p)}</text><text y="${rad?22:25}" font-size="${rad?13:15}" fill="#6b5863">${years(p)}</text></g>`}
+if(g<G){const r=p?rodzice(p):[];cell(P[r[0]],g+1,i*2,sd);cell(P[r[1]],g+1,i*2+1,sd)}};
+const r=rodzice(f);cell(P[r[0]],1,0);cell(P[r[1]],1,1);const R=r0+G*rw;
+$('#lines').innerHTML=`<g id="fan">${h}<circle class="c" data-p="${f.id}" tabindex="0" role="button" aria-label="${name(f)}, otwórz kartę" r="${r0}" fill="#4b3047"/><text y="-6" font-size="19" font-weight="700" style="fill:#fff">${f.im}</text><text y="15" font-size="15" style="fill:#fff">${na(f)}</text><text y="35" font-size="15" style="fill:#e9d9e4">${years(f)}</text><text x="${-R*.66}" y="34" font-size="18" font-weight="600" style="fill:#28598a">Po mieczu</text><text x="${R*.66}" y="34" font-size="18" font-weight="600" style="fill:#94365a">Po kądzieli</text></g>`;
+B={x0:-R-8,x1:R+8,y0:-R-8,y1:r0+12}}
+/* przesuwanie */
+const apply=()=>{const w=innerWidth,h=innerHeight;V.x=Math.min(w-80-B.x0*V.k,Math.max(80-B.x1*V.k,V.x));V.y=Math.min(h-220-B.y0*V.k,Math.max(220-B.y1*V.k,V.y));$('#stage').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.k})`};
+let anim;const glide=(x,y,k)=>{cancelAnimationFrame(anim);const a={...V},t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:380,st=t=>{const u=Math.min(1,Math.max(0,t-t0)/D),e=1-(1-u)**3;V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;V.k=a.k+(k-a.k)*e;apply();if(u<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)};
+const okno=()=>{const m=innerWidth<861,k=S.typ=='klepsydra'?52:0;return{t:(m?176:122)+k,b:innerHeight-(innerWidth>1199?100:196),w:innerWidth}};
+const centruj=()=>{const o=okno(),A=o.b-o.t,H=B.y1-B.y0,tel=innerWidth<700,k=tel?.86:Math.min(1,Math.max(.64,A/H));glide(innerWidth/2,tel?Math.min(o.t+(S.typ=='klepsydra'?242:A)*(S.typ=='klepsydra'?1:.56),o.b-80):Math.max(o.t,o.t+(A-H*k)/2)-B.y0*k,k)};
+const fit=()=>{const o=okno(),k=Math.min((o.w-(o.w>860?170:20))/(B.x1-B.x0),(o.b-o.t)/(B.y1-B.y0),1.15);glide(o.w/2-(B.x0+B.x1)/2*k,(o.t+o.b)/2-(B.y0+B.y1)/2*k,k)};
+const zoom=(f,cx,cy)=>{cancelAnimationFrame(anim);const k=Math.min(2.4,Math.max(.2,V.k*f));V.x=cx-(cx-V.x)*k/V.k;V.y=cy-(cy-V.y)*k/V.k;V.k=k;apply()};
+function wybierz(id,bezHist){if(id==S.f&&!bezHist)return karta(id);if(!bezHist)S.hist.push(S.f);
+/* scena przesuwa się tak, by wybrana osoba płynnie trafiła na środek */
+S.f=id;S.sib=false;rysuj(true)}
+const tap=e=>{if('sib' in e.dataset){S.sib=true;rysuj()}else wybierz(e.dataset.p)};
+{const t=$('#tree'),pt=new Map;let mv=0,hit=null;
+t.addEventListener('pointerdown',e=>{if(e.target.closest('button,.mini'))return;cancelAnimationFrame(anim);if(!pt.size){mv=0;hit=e.target.closest('[data-p],[data-sib]')}else mv=99;pt.set(e.pointerId,[e.clientX,e.clientY]);t.setPointerCapture(e.pointerId);t.classList.add('drag')});
+t.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const c=[e.clientX,e.clientY];
+if(pt.size==2){const q=[...pt].find(([i])=>i!=e.pointerId)[1],d=a=>Math.hypot(a[0]-q[0],a[1]-q[1]);V.x+=(c[0]-o[0])/2;V.y+=(c[1]-o[1])/2;zoom(d(c)/Math.max(1,d(o)),(c[0]+q[0])/2,(c[1]+q[1])/2)}else{mv+=Math.hypot(c[0]-o[0],c[1]-o[1]);if(mv>8){V.x+=c[0]-o[0];V.y+=c[1]-o[1];apply()}}pt.set(e.pointerId,c)});
+const up=e=>{if(!pt.delete(e.pointerId)||pt.size)return;t.classList.remove('drag');if(mv<=8&&hit&&e.type=='pointerup')tap(hit)};t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
+t.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+t.addEventListener('keydown',e=>{const x=e.target.closest('[data-p],[data-sib]');if(x&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tap(x)}});
+addEventListener('resize',()=>{if(S.view=='tree')rysuj(true)})}
+/* ---------- karta osoby ---------- */
+const wiersz=(p,r)=>`<button class="rz" data-open="${p.id}">${av(p)}<span class="t"><b>${name(p)}</b><small>${[r,maiden(p),years(p)].filter(Boolean).join(', ')}</small></span></button>`;
+const kaf=m=>`<button class="pic" data-m="${m.id}"><span class="im">${src(m)}</span><b>${esc(m.desc)||'Bez opisu'}</b>${m.req?'<em>Zgłoszone do usunięcia</em>':m.desc?`<small>${esc(m.when)}</small>`:'<em>Do opisania</em>'}</button>`;
+function karta(id){const p=P[id];hits.hidden=true;q.value='';if(dlg.open)dlg.close();S.kto=id;const r=(x,a,b)=>wiersz(P[x],P[x].s=='m'?a:b),sib=rodzen(p),d=wF('p:'+id),wi=p.un.length>1;
+$('#panel').innerHTML=`<div class="acts" style="justify-content:space-between"><button class="kolko" style="background:var(--karta)" data-zamk aria-label="Wróć">${ik(I.back)}</button><button class="g j" style="background:var(--karta)" data-wdrzewie="${id}">Pokaż w drzewie</button></div>
+<div class="kto">${av(p)}<div><h1>${name(p)}</h1><p>${maiden(p)}</p></div></div>
+<div class="karta"><dl class="fakty"><dt>Urodziny</dt><dd>${p.ur}<small>${p.um}</small></dd>${p.zm?`<dt>Śmierć</dt><dd>${p.zm}<small>${p.zmm}</small></dd>`:''}${p.zaj?`<dt>Zawód</dt><dd>${p.zaj}</dd>`:''}</dl></div>
+<button class="g k" data-addfor="${id}">Dodaj zdjęcie lub dokument</button>
+${p.par?`<div class="karta"><h2>Rodzice</h2>${rodzice(p).map(x=>r(x,'ojciec','matka')).join('')}</div>`:''}
+${p.un.length?`<div class="karta"><h2>${wi?'Małżeństwa i dzieci':'Małżeństwo i dzieci'}</h2>${p.un.map((u,i)=>`<div class="${wi?'mal':''}" style="border-color:${MAL[i%4][2]}"><p style="font-weight:600">${wi?i+1+'. ślub, ':'Ślub '}${u.when}</p>${u.k?`<p class="sz">${u.k}</p>`:''}${r(inny(u,id),'mąż','żona')}${u.kids.map(c=>r(c,'syn','córka')).join('')}</div>`).join('')}</div>`:''}
+${sib.length?`<div class="karta"><h2>Rodzeństwo</h2>${sib.map(s=>r(s.id,s.pol?'brat przyrodni':'brat',s.pol?'siostra przyrodnia':'siostra')).join('')}</div>`:''}
+<h2 style="margin-top:4px">Dokumenty</h2>${d.length?`<div class="pics">${d.slice(0,4).map(kaf).join('')}</div>${d.length>=PROG?`<button class="g j" style="background:var(--karta)" data-folder="p:${id}">Otwórz folder (${d.length})</button>`:''}`:'<p>Nic tu jeszcze nie ma. Dodaj pierwsze zdjęcie.</p>'}
+<button class="g j" style="background:var(--karta)" data-fix="${id}">${S.role=='admin'?'Popraw dane':'Zgłoś błąd w danych'}</button>`;$('#panel').hidden=false;$('#panel').scrollTop=0}
+/* ---------- dokumenty ---------- */
+const filtry=a=>({all:a,pic:a.filter(m=>m.kind=='Zdjęcie'),doc:a.filter(m=>m.kind!='Zdjęcie'),todo:a.filter(m=>!m.desc)});
+function rysDocs(){const w=S.folder?wF(S.folder):M,c=filtry(w),todo=filtry(M).todo.length,F=foldery(),fo=S.folder&&(F.find(x=>x.k==S.folder)||{k:S.folder,t:S.folder[0]=='p'?name(P[S.folder.slice(2)]):S.folder.slice(2)});
+const tabs=`<div class="tabs" role="group" aria-label="Rodzaj">${[['all','Wszystko'],['pic','Zdjęcia'],['doc','Dokumenty']].map(([k,t])=>`<button data-filtr="${k}" class="${S.filtr==k?'on':''}" aria-pressed="${S.filtr==k}">${t}</button>`).join('')}</div>`;
+const lista=c[S.filtr].length?`<div class="pics">${c[S.filtr].map(kaf).join('')}</div>`:'<p>Nic tu jeszcze nie ma.</p>';
+$('#docs').innerHTML=`<div class="wrap" style="padding-top:64px">${fo?`<div class="gl"><button class="kolko" style="background:var(--karta)" data-folder="" aria-label="Wróć do wszystkich">${ik(I.back)}</button><h1>${esc(fo.t)}</h1></div>${tabs}${lista}`:S.filtr=='todo'?`<div class="gl"><button class="kolko" style="background:var(--karta)" data-filtr="all" aria-label="Wróć do wszystkich">${ik(I.back)}</button><h1>Do opisania</h1></div>${lista}`:`<h1>Dokumenty</h1>${todo?`<div class="cieplo"><div><h2>Skany do opisania: ${todo}</h2><p class="sz">Kto i kiedy na nich jest?</p></div><button class="g" data-filtr="todo">Opisz</button></div>`:''}
+<h2>Foldery</h2><div class="kafle">${F.map((x,i)=>{const k=KOL[i%7];return `<button class="kafel" data-folder="${esc(x.k)}" style="background:${k[0]}"><span><span class="w" style="color:${k[1]}">${x.os?av(x.os):ik(I.docs)}</span>${x.n}</span><span>${esc(x.t)}</span></button>`}).join('')}<button class="kafel nowy" data-nowyf><span><span class="w">${ik(I.plus)}</span></span><span>Nowy folder</span></button></div><p class="sz">Folder osoby lub tematu tworzy się sam, gdy zbiorą się ${PROG} rzeczy. Jeden skan może być w kilku folderach.</p>${tabs}${lista}`}</div>`}
+const kropki=m=>m.spots.map(s=>`<span class="spot" style="left:${s.x}%;top:${s.y}%"><span>${P[s.id].im}</span></span>`).join('');
+let cur,draft;const glowa=t=>`<div class="gl"><h2 style="flex:1">${t}</h2><button class="kolko" data-close aria-label="Zamknij">${ik(I.x)}</button></div>`;
+function pokaz(id){const m=cur=M.find(x=>x.id==id);dlg.innerHTML=`<div>${glowa(esc(m.desc)||'Bez opisu')}<div class="two"><div class="photo">${src(m)}${kropki(m)}</div><div style="display:grid;gap:14px"><p class="sz">${esc([m.kind,m.when].filter(Boolean).join(', '))}</p>${m.who.length?`<div>${m.who.map(x=>wiersz(P[x])).join('')}</div>`:'<p>Nie wiadomo jeszcze, kto tu jest.</p>'}${m.lab.length?`<div class="chipy">${m.lab.map(l=>`<button class="chip" style="background:var(--jasny)" data-folder="l:${esc(l)}">${esc(l)}</button>`).join('')}</div>`:''}${m.req?`<div class="zolta"><b>Zgłoszone do usunięcia</b><br>${esc(m.req)}</div>`:''}<div class="acts"><button class="g" data-edit>${m.desc?'Popraw opis':'Opisz'}</button>${m.req?(S.role=='admin'?'<button class="g j" data-go="req">Przejdź do zgłoszeń</button>':'<button class="g j" data-unreq>Cofnij zgłoszenie</button>'):`<button class="g cz" data-askdel>${S.role=='admin'?'Usuń':'Zgłoś do usunięcia'}</button>`}</div></div></div></div>`;if(!dlg.open)dlg.showModal()}
+const okienko=(t,p,b,a,pole='<textarea class="in" id="why" aria-label="Treść"></textarea>')=>{dlg.innerHTML=`<div>${glowa(t)}<p>${p}</p>${pole}<div class="acts"><button class="g" ${a}>${b}</button><button class="g j" data-close>Anuluj</button></div></div>`;if(!dlg.open)dlg.showModal();$('#why').focus()};
+/* ---------- opisywanie ---------- */
+const form=m=>`<div class="two"><div><div class="photo tag" id="shot">${src(m)}${kropki(m)}</div><p class="sz" style="margin-top:10px">Dotknij twarzy, żeby podpisać osobę.</p></div><div>
+<label class="f" for="dsc">Co tu widać?</label><textarea class="in" id="dsc" placeholder="Na przykład: Imieniny babci">${esc(m.desc)}</textarea><label class="f" for="whn">Kiedy? Może być w przybliżeniu</label><input class="in" id="whn" placeholder="Na przykład: ok. 1950" value="${esc(m.when)}">
+<label class="f" for="wsel">Kogo dotyczy?</label><div class="chipy" id="who"></div><input class="in" id="wsel" list="ludzie" placeholder="Wpisz imię lub nazwisko" autocomplete="off"><datalist id="ludzie">${Object.values(P).map(p=>`<option value="${name(p)}, ${years(p)}">`).join('')}</datalist>
+<label class="f" for="fsel">Folder</label><div class="chipy" id="labs"></div><input class="in" id="fsel" list="fol" placeholder="Wybierz albo wpisz nowy" autocomplete="off"><datalist id="fol">${[...new Set([...Object.keys(SLOWA),...WLASNE,...M.flatMap(x=>x.lab)])].map(l=>`<option value="${esc(l)}">`).join('')}</datalist>
+<label class="f" for="knd">Co to jest?</label><select class="in" id="knd">${KIND.map(k=>`<option ${k==m.kind?'selected':''}>${k}</option>`).join('')}</select><div class="acts" id="fa" style="margin-top:18px"></div></div></div>`;
+const rysWho=m=>{const c=(t,a)=>`<button class="chip" style="background:var(--miecz);margin-bottom:8px" ${a}>${t} ×</button>`;$('#who').innerHTML=m.who.map(x=>c(name(P[x]),`data-rm="${x}"`)).join('');$('#labs').innerHTML=m.lab.map(l=>c(esc(l),`data-rmlab="${esc(l)}"`)).join('');const s=$('#shot');s.querySelectorAll('.spot').forEach(e=>e.remove());s.insertAdjacentHTML('beforeend',kropki(m))};
+const czytaj=m=>{m.desc=$('#dsc').value.trim();m.when=$('#whn').value.trim();m.kind=$('#knd').value};
+function edytuj(){draft={...cur,who:[...cur.who],spots:[...cur.spots],lab:[...cur.lab],bez:[...cur.bez]};dlg.innerHTML=`<div>${glowa('Opis')}${form(draft)}</div>`;$('#fa').innerHTML='<button class="g" data-saveedit>Zapisz</button><button class="g j" data-close>Anuluj</button>';rysWho(draft)}
+function rysAdd(){const e=$('#add'),k=S.queue.length;if(!k){draft=null;e.innerHTML=`<div class="wrap" style="padding-top:64px"><h1>Dodaj</h1><p>${S.preset?`Dla osoby: <b>${name(P[S.preset])}</b>. `:''}Wybierz jeden skan albo cały stos. Potem opiszesz je po kolei.</p><label class="drop"><input class="sr0" type="file" id="files" multiple accept="image/*,application/pdf"><b>Wybierz pliki</b>z telefonu lub komputera</label><button class="g j" style="background:var(--karta)" data-sample>Wypróbuj na 3 przykładowych skanach</button></div>`;return}
+draft=S.queue[S.qi];e.innerHTML=`<div class="wrap" style="padding-top:64px"><h1>Skan ${S.qi+1} z ${k}</h1><div class="karta">${form(draft)}</div></div>`;$('#fa').innerHTML=`<button class="g" data-next>${S.qi+1<k?'Zapisz i pokaż następny':'Zapisz i zakończ'}</button><button class="g j" data-later>Opiszę później</button>`;rysWho(draft);e.scrollTop=0}
+const kolejka=a=>{S.queue=a;S.qi=0;if(S.preset)a.forEach(m=>{if(!m.who.includes(S.preset))m.who.push(S.preset)});rysAdd()};
+function dalej(later){czytaj(draft);const przed=new Set(foldery().map(f=>f.k));M.unshift(draft);const nowy=foldery().find(f=>!przed.has(f.k));S.qi++;const kon=S.qi>=S.queue.length;if(kon){S.queue=[];S.preset=null;S.filtr='all';S.folder=null;go('docs')}else rysAdd();dymek(nowy?`Zapisane. Powstał folder: ${nowy.t}.`:later?'Zapisane. Czeka w „Do opisania”.':'Zapisane.')}
+function rysReq(){const r=M.filter(m=>m.req);$('#req').innerHTML=`<div class="wrap" style="padding-top:64px"><h1>Zgłoszenia</h1><p>Nic nie znika, dopóki administrator nie potwierdzi.</p>${r.map(m=>`<div class="karta" style="display:grid;gap:14px"><div class="rz"><button data-m="${m.id}" style="width:104px;flex:none"><span class="im">${src(m)}</span></button><span class="t"><b>${esc(m.desc)||'Bez opisu'}</b><small>${esc(m.req)}</small></span></div><div class="acts"><button class="g j" data-keep="${m.id}">Zostaw</button><button class="g cz" data-del="${m.id}">Usuń</button></div></div>`).join('')||'<div class="karta">Nie ma nowych zgłoszeń.</div>'}</div>`}
+const odswiez=()=>{menu();({docs:rysDocs,req:rysReq})[S.view]?.();if(!$('#panel').hidden)karta(S.kto)};
+/* ---------- wyszukiwarka i kliknięcia ---------- */
+const q=$('#q'),hits=$('#hits'),dlg=$('#dlg'),IDX=Object.values(P).map(p=>[p,plain([p.im,p.rod,fem(p.rod),...maz(p).map(fem),p.ur,p.zm,p.um].join(' '))]);
+const szukaj=()=>{const t=plain(q.value).split(/\s+/).filter(Boolean);if(!t.length)return hits.hidden=true;const r=IDX.filter(([,s])=>t.every(w=>s.includes(w))).map(([p])=>p).sort((a,b)=>b.foto-a.foto);hits.innerHTML=r.slice(0,20).map(p=>wiersz(p)).join('')+(r.length>20?`<p class="sz">Jest jeszcze ${r.length-20}. Dopisz imię albo rok urodzenia.</p>`:'')||'<p>Nie ma takiej osoby. Spróbuj samego imienia albo nazwiska z domu.</p>';hits.hidden=false};
+q.addEventListener('input',szukaj);q.addEventListener('focus',szukaj);q.addEventListener('keydown',e=>{if(e.key=='Enter'&&!hits.hidden)hits.querySelector('[data-open]')?.click();if(e.key=='Escape')hits.hidden=true});
+document.addEventListener('click',e=>{if(!e.target.closest('.find'))hits.hidden=true;
+const s=e.target.closest('#shot');if(s&&draft){const r=s.getBoundingClientRect();S.pt=[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];ktoTo();return}
 const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.role){S.role=d.role;if(S.view=='req'&&S.role!='admin')go('tree');else refresh()}
-else if(d.go){if(dlg.open)dlg.close();if(d.go=='add')S.preset=null;go(d.go)}
-else if(d.open)openPerson(d.open);
-else if('closepanel'in d)$('#panel').hidden=true;
-else if('closemini'in d){S.mini=false;drawMini()}
-else if(d.line){S.line=S.line==d.line?null:d.line;drawTree();if(S.line)center(d.line,Math.min(V.k,.7))}
-else if(d.tree){go('tree');select(d.tree)}
-else if(d.z){const r=$('#tree').getBoundingClientRect();zoomAt(+d.z,r.width/2,r.height/2)}
-else if('fit'in d)fit();
-else if(d.f){S.filter=d.f;drawPhotos()}
-else if(d.m)openMedia(d.m);
-else if('close'in d)dlg.close();
-else if('edit'in d)openEdit();
-else if('saveedit'in d){read(draft);Object.assign(cur,draft);dlg.close();refresh();toast('Zapisane.')}
-else if('askdel'in d){if(S.role=='admin'){cur.req=cur.req||'Decyzja administratora.';dlg.innerHTML=`<div><h2>Usunąć na dobre?</h2><p style="margin-top:8px">${esc(cur.desc)||'To zdjęcie'} zniknie z drzewa.</p><div class="acts"><button class="btn go" data-del="${cur.id}">Usuń</button><button class="btn alt" data-keep="${cur.id}">Zostaw</button></div></div>`}else reqForm('Zgłoś do usunięcia','Zdjęcie zostanie na miejscu, dopóki administrator nie potwierdzi.','Wyślij zgłoszenie','data-sendreq')}
-else if('sendreq'in d){cur.req=$('#why').value.trim()||'Bez podanego powodu.';dlg.close();refresh();toast('Zgłoszenie wysłane do administratora.')}
-else if('unreq'in d){cur.req=null;dlg.close();refresh();toast('Zgłoszenie cofnięte.')}
-else if(d.fix)reqForm(S.role=='admin'?'Popraw dane':'Zgłoś błąd w danych',S.role=='admin'?'W gotowej aplikacji będzie tu formularz z datami i nazwiskami.':'Napisz, co się nie zgadza. Administrator sprawdzi i poprawi.',S.role=='admin'?'Zapisz':'Wyślij','data-sendfix');
-else if('sendfix'in d){dlg.close();toast(S.role=='admin'?'W makiecie nic się nie zapisuje.':'Wysłane do administratora.')}
-else if(d.del){M=M.filter(m=>m.id!=d.del);if(dlg.open)dlg.close();refresh();toast('Usunięte.')}
-else if(d.keep){M.find(m=>m.id==d.keep).req=null;if(dlg.open)dlg.close();refresh();toast('Zostaje w drzewie.')}
+if(d.role){S.role=d.role;if(S.view=='req'&&S.role!='admin')go('tree');else odswiez()}
+else if(d.go){if(dlg.open)dlg.close();S.preset=null;if(d.go=='docs'){S.folder=null;S.filtr='all'}go(d.go)}
+else if(d.typ){S.typ=d.typ;$('#nodes').innerHTML='';menu();rysuj(true)}
+else if('side' in d){S.side=d.side||null;menu();rysuj(true)}
+else if('cofnij' in d)wybierz(S.hist.pop(),true);
+else if(d.open){if(b.closest('.hits')&&d.open!=S.f){S.hist.push(S.f);S.f=d.open;S.sib=false;rysuj(true)}karta(d.open)}
+else if('zamk' in d)$('#panel').hidden=true;
+else if(d.wdrzewie){if(d.wdrzewie!=S.f)S.hist.push(S.f);S.f=d.wdrzewie;S.sib=false;go('tree')}
+else if(d.z)zoom(+d.z,innerWidth/2,innerHeight/2);else if('fit' in d)fit();
+else if('folder' in d){if(dlg.open)dlg.close();S.folder=d.folder||null;S.filtr='all';go('docs')}
+else if(d.filtr){const y=$('#docs').scrollTop,t=S.filtr=='todo'||d.filtr=='todo';S.filtr=d.filtr;rysDocs();$('#docs').scrollTop=t?0:y}
+else if('nowyf' in d)okienko('Nowy folder','Nazwij go po swojemu, na przykład „Dom w Olszance”. Skany dodasz do niego przy opisie.','Utwórz','data-zrobf','<input class="in" id="why" aria-label="Nazwa folderu">');
+else if('zrobf' in d){const t=$('#why').value.trim();if(!t)return $('#why').focus();WLASNE.add(t);dlg.close();odswiez();dymek(`Utworzony folder: ${t}.`)}
+else if(d.m)pokaz(d.m);else if('close' in d)dlg.close();else if('edit' in d)edytuj();
+else if('saveedit' in d){czytaj(draft);Object.assign(cur,draft);dlg.close();odswiez();dymek('Zapisane.')}
+else if('askdel' in d){if(S.role=='admin'){dlg.innerHTML=`<div>${glowa('Usunąć na dobre?')}<p>${esc(cur.desc)||'Ten skan'} zniknie z drzewa.</p><div class="acts"><button class="g cz" data-del="${cur.id}">Usuń</button><button class="g j" data-close>Zostaw</button></div></div>`}else okienko('Zgłoś do usunięcia','Napisz krótko, dlaczego. Skan zostanie na miejscu, dopóki administrator nie potwierdzi.','Wyślij zgłoszenie','data-sendreq')}
+else if('sendreq' in d){cur.req=$('#why').value.trim()||'Bez podanego powodu.';dlg.close();odswiez();dymek('Zgłoszenie wysłane do administratora.')}
+else if('unreq' in d){cur.req=null;dlg.close();odswiez();dymek('Zgłoszenie cofnięte.')}
+else if(d.fix)S.role=='admin'?dymek('W gotowej aplikacji będzie tu formularz z datami i nazwiskami.'):okienko('Zgłoś błąd w danych','Napisz, co się nie zgadza. Administrator sprawdzi i poprawi.','Wyślij','data-sendfix');
+else if('sendfix' in d){dlg.close();dymek('W gotowej aplikacji trafi to do administratora.')}
+else if(d.del){M=M.filter(m=>m.id!=d.del);if(dlg.open)dlg.close();odswiez();dymek('Usunięte.')}
+else if(d.keep){M.find(m=>m.id==d.keep).req=null;odswiez();dymek('Zostaje w drzewie.')}
 else if(d.addfor){S.preset=d.addfor;S.queue=[];go('add')}
-else if('sample'in d)queue([mk({svg:scene(['ant','ste','zyg','wan'],{house:1,t:1})}),mk({svg:scene(['bar','and'],{t:2})}),mk({kind:'Akt zgonu',svg:paper('Akt zgonu')})]);
-else if('next'in d)next();else if('later'in d)next(true);
-else if(d.rm){draft.who=draft.who.filter(x=>x!=d.rm);draft.spots=draft.spots.filter(x=>x.id!=d.rm);drawWho(draft)}
-else if(d.pick){draft.spots=draft.spots.filter(x=>x.id!=d.pick);draft.spots.push({id:d.pick,x:S.pt[0],y:S.pt[1]});if(!draft.who.includes(d.pick))draft.who.push(d.pick);unpick()}
-else if('unpick'in d)unpick()});
-function pick(){unpick();const h=document.createElement('div');h.id='pick';h.style.cssText='margin-top:14px;border:2px solid var(--berry);border-radius:14px;max-height:330px;overflow:auto;background:#fff';h.innerHTML=`<div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Kto to jest?</b><button class="chip" data-unpick>Anuluj</button></div>${Object.values(P).map(p=>`<button class="row" data-pick="${p.id}">${face(p)}<span><b>${name(p)}</b><span>${[maiden(p),years(p)].filter(Boolean).join(', ')}</span></span></button>`).join('')}`;
-$('#shot').after(h);$('#shot').insertAdjacentHTML('beforeend',`<span class="spot" style="left:${S.pt[0]}%;top:${S.pt[1]}%"></span>`);h.scrollIntoView({block:'nearest'})}
-function unpick(){$('#pick')?.remove();if(draft)drawWho(draft)}
-document.addEventListener('change',e=>{if(e.target.id=='files'){const a=[...e.target.files].map(f=>mk({file:f.name,url:/^image\/(?!hei)/.test(f.type)?URL.createObjectURL(f):null,kind:f.type.startsWith('image')?'Zdjęcie':'Inny dokument'}));if(a.length)queue(a)}
-if(e.target.id=='wsel'&&e.target.value){draft.who.push(e.target.value);drawWho(draft)}});
-go('tree');{const r=$('#tree').getBoundingClientRect();if(r.width>860){fit()}else{V.k=.85;center('and',.85)}}
+else if('sample' in d)kolejka([mk({svg:scene(['ant','ste','zyg','wan'],1,1)}),mk({svg:scene(['bar','and'],2)}),mk({kind:'Akt zgonu',svg:paper('Akt zgonu')})]);
+else if('next' in d)dalej();else if('later' in d)dalej(true);
+else if(d.rm){draft.who=draft.who.filter(x=>x!=d.rm);draft.spots=draft.spots.filter(x=>x.id!=d.rm);rysWho(draft)}
+else if(d.rmlab){draft.lab=draft.lab.filter(x=>x!=d.rmlab);draft.bez.push(d.rmlab);rysWho(draft)}
+else if(d.pick){draft.spots=draft.spots.filter(x=>x.id!=d.pick);draft.spots.push({id:d.pick,x:S.pt[0],y:S.pt[1]});if(!draft.who.includes(d.pick))draft.who.push(d.pick);$('#kto').remove();rysWho(draft)}
+else if('unpick' in d){$('#kto').remove();rysWho(draft)}});
+function ktoTo(){$('#kto')?.remove();rysWho(draft);$('#shot').insertAdjacentHTML('beforeend',`<span class="spot" style="left:${S.pt[0]}%;top:${S.pt[1]}%"></span>`);
+$('#shot').insertAdjacentHTML('afterend',`<div id="kto" class="karta" style="background:var(--jasny);margin-top:12px"><div class="gl"><h2 style="flex:1;margin:0">Kto to jest?</h2><button class="kolko" style="background:var(--karta)" data-unpick aria-label="Anuluj">${ik(I.x)}</button></div><input class="in" id="kq" style="background:var(--karta);margin:10px 0" placeholder="Wpisz imię lub nazwisko" autocomplete="off" aria-label="Szukaj osoby"><div id="kl" style="max-height:260px;overflow:auto"></div></div>`);
+const l=()=>{const t=plain($('#kq').value).split(/\s+/).filter(Boolean);$('#kl').innerHTML=IDX.filter(([p,s])=>t.length?t.every(w=>s.includes(w)):p.foto).slice(0,12).map(([p])=>wiersz(p).replace('data-open','data-pick')).join('')||'<p>Nie ma takiej osoby.</p>'};l();$('#kq').addEventListener('input',l);$('#kto').scrollIntoView({block:'nearest'})}
+document.addEventListener('input',e=>{if(e.target.id=='dsc'&&draft){const z=zeSlow(e.target.value).filter(l=>!draft.lab.includes(l)&&!draft.bez.includes(l));if(z.length){draft.lab.push(...z);rysWho(draft)}}
+if(e.target.id=='wsel'){const p=Object.values(P).find(p=>`${name(p)}, ${years(p)}`==e.target.value);if(p){if(!draft.who.includes(p.id))draft.who.push(p.id);e.target.value='';rysWho(draft)}}});
+document.addEventListener('change',e=>{if(e.target.id=='files'){const a=[...e.target.files].map(f=>mk({url:/^image\/(?!hei)/.test(f.type)?URL.createObjectURL(f):null,kind:f.type.startsWith('image')?'Zdjęcie':'Inny dokument'}));if(a.length)kolejka(a)}
+if(e.target.id=='fsel'){const t=e.target.value.trim();if(t){if(!draft.lab.includes(t))draft.lab.push(t);if(!SLOWA[t])WLASNE.add(t);e.target.value='';rysWho(draft)}}});
+window.__t={P,S,rysuj,uklad};
+go('tree');
 }
 </script></body></html>

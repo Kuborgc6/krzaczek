@@ -25,15 +25,46 @@ Miarą prostoty jest senior bez pomocy przy komputerze i telefonie.
 
 ## Ekrany
 
-- **Drzewo:** przesuwanie palcem i myszą, zoom szczypaniem, kółkiem i przyciskami, „Całe” jako powrót. Stuknięcie w osobę wyśrodkowuje ją i pokazuje skrót: nazwisko, z domu, lata. Duże drzewo doczytuje się pokoleniami wokół wybranej osoby.
-- **Linia:** wybrana osoba i wszyscy jej potomkowie; reszta przygasa.
-- **Wyszukiwarka:** zawsze na górze. Szuka po imieniu, nazwisku, nazwisku z domu, dacie i miejscu, bez względu na polskie znaki. Daty i nazwisko z domu widać już na liście wyników.
-- **Karta osoby:** duże daty i miejsca, najbliżsi, zdjęcia, dokumenty, „Dodaj”, „Zgłoś błąd w danych”.
-- **Dodaj:** wiele plików naraz, potem opis po jednym: co widać, kiedy (także „ok. 1950”), kogo dotyczy, rodzaj. Dotknięcie twarzy podpisuje osobę. „Opiszę później” zapisuje plik na liście „Do opisania”.
-- **Zdjęcia i dokumenty:** wszystko, do opisania, zdjęcia, dokumenty.
-- **Zgłoszenia:** tylko administrator. „Zostaw” albo „Usuń”.
+Menu ma trzy pozycje: Drzewo, Dodaj, Dokumenty. Administrator widzi też Zgłoszenia. Kolory, krój pisma (Figtree) i kształty pochodzą z planera posiłków: ciepłe różowe tło, śliwka, koral, pastelowe kafle.
 
-Tekst podstawowy ma co najmniej 18 px, główne przyciski 52 px, a każda ikona w menu ma podpis.
+### Drzewo i 400 osób
+
+Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknięcie w kogoś stawia go na środku: jego bliscy się rozwijają, a osoby z drugiego końca zwijają. Znaczek „+3” mówi, ile bliskich osób jest jeszcze schowanych. Przycisk wstecz wraca do poprzedniej osoby. Ponowne stuknięcie w osobę na środku otwiera jej kartę.
+
+| Widok | Co pokazuje |
+|---|---|
+| Drzewo (domyślny) | dziadkowie, rodzice, rodzeństwo, małżonkowie, dzieci. Większe rodzeństwo jest stosem, który rozwija stuknięcie |
+| Klepsydra | przodkowie w górę, potomkowie w dół. Przełącznik „Obie strony / Po mieczu / Po kądzieli” rozwija jedną stronę o pokolenie dalej, a drugą zwija do samego rodzica |
+| Wachlarz | sami przodkowie. Puste pole oznacza brak danych |
+
+Strona ojca jest niebieska, strona matki różowa, zawsze z podpisem tam, gdzie kolor niesie znaczenie. „Po mieczu” i „po kądzieli” oznaczają tu całą rodzinę ojca i całą rodzinę matki.
+
+W makiecie z 400 osobami naraz rysuje się najwyżej 27 osób. Sprawdzono układ dla każdej z 400 osób: karty się nie nakładają. Aplikacja pobiera raz skrócony spis osób (nazwiska, lata, powiązania), a szczegóły i zdjęcia dopiero po otwarciu.
+
+### Kilka małżeństw
+
+- Każde małżeństwo ma numer, rok i własny kolor. Linie do dzieci wychodzą z właściwego małżeństwa.
+- Karta osoby dzieli dzieci według małżeństw i podaje, jak małżeństwo się skończyło, jeśli to wiadomo.
+- Rodzeństwo przyrodnie jest tak podpisane, a w drzewie łączy je linia przerywana ze wspólnym rodzicem.
+- W Grampsie to osobne rodziny tej samej osoby, więc nic nie trzeba tam zmieniać.
+- Związek bez ślubu i dziecko z nieznanym rodzicem działają tak samo, bez słowa „ślub”. Tego makieta jeszcze nie pokazuje.
+
+### Pozostałe
+
+- **Wyszukiwarka:** szuka po imieniu, nazwisku, nazwisku z domu i po mężu, dacie i miejscu, bez względu na polskie znaki.
+- **Karta osoby:** daty, rodzice, małżeństwa i dzieci, rodzeństwo, dokumenty, „Dodaj”, „Zgłoś błąd w danych”.
+- **Dodaj:** wiele plików naraz, potem opis po jednym. Dotknięcie twarzy podpisuje osobę. „Opiszę później” odkłada skan na listę.
+
+### Dokumenty i foldery
+
+- Podział: wszystko, zdjęcia, dokumenty. Osobno na górze: skany do opisania.
+- Folder osoby powstaje sam, gdy dotyczą jej co najmniej 4 materiały.
+- Folder tematu powstaje sam, gdy 4 materiały mają tę samą etykietę. Etykietę podpowiada opis: „wesele” daje Śluby, „Wigilia” daje Święta. Można ją zdjąć albo dopisać własną.
+- Własny folder można założyć ręcznie i jest widoczny od razu.
+- Folder to widok, nie miejsce: ten sam skan może być w kilku, a pliki nigdzie się nie przenoszą.
+- Etykiety są zapisane w Grampsie jako tagi. Foldery osób wynikają z podpisów, więc nie wymagają zapisu.
+
+Tekst podstawowy ma 18 px, główne przyciski 52 px, a każda ikona w menu ma podpis.
 
 ## Kto co może
 

@@ -1,0 +1,46 @@
+export type DataPL = { tekst: string; rok: string; r: number; kolejnosc: number };
+export type Fakt = { typ: string; data: DataPL | null; miejsce: string; opis: string };
+export type Ramka = [number, number, number, number];
+export type Kadr = { id: string; rect: Ramka | null };
+export type Plec = 'm' | 'k' | '?';
+
+export type Osoba = {
+  id: string;
+  imie: string;
+  /** Nazwisko do pokazania: po mężu, jeśli jest w Grampsie, inaczej rodowe. */
+  nazwisko: string;
+  /** Wypełnione tylko wtedy, gdy `nazwisko` jest po mężu. */
+  panienskie: string;
+  inne: string[];
+  plec: Plec;
+  ur: Fakt | null;
+  zm: Fakt | null;
+  nieZyje: boolean;
+  fakty: Fakt[];
+  /** Identyfikator związku rodziców. */
+  rodzice: string | null;
+  zwiazki: string[];
+  foto: Kadr | null;
+};
+
+export type Zwiazek = {
+  id: string;
+  a: string | null;
+  b: string | null;
+  slub: Fakt | null;
+  bezSlubu: boolean;
+  koniec: string;
+  dzieci: { id: string; adopcja: boolean }[];
+};
+
+export type Material = {
+  id: string;
+  opis: string;
+  data: DataPL | null;
+  rodzaj: 'zdjecie' | 'dokument';
+  mime: string;
+  osoby: { id: string; rect: Ramka | null }[];
+  etykiety: string[];
+};
+
+export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[]; materialy: Material[] };

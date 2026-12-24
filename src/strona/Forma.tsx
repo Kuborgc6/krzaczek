@@ -251,7 +251,7 @@ function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onU
         {r.partnerzy(id).map(({ zwiazek: z, osoba: q }) => q && <Pewne key={z.id} przycisk={`Odłącz: ${nazwa(r.osoba(q))}`} tak="Tak, odłącz" onTak={async () => { await odlacz(z.id, q); await onKoniec(); }}
           uwaga={<>{nazwa(r.osoba(q))} zostanie w drzewie, ale już nie w tym związku.{z.dzieci.length > 0 && ` Przestanie też być rodzicem dla: ${z.dzieci.map((x) => r.osoba(x.id).imie).join(', ')}.`}</>} />)}
         <Pewne przycisk="Usuń osobę z drzewa" tak="Tak, usuń" onTak={async () => { await usunOsobe(id); await onUsunieta(); }}
-          uwaga={`${nazwa(o)} zniknie razem z faktami. Zdjęcia i dokumenty zostaną. Możesz to potem cofnąć w Ustawieniach, w „Ostatnich zmianach”.`} />
+          uwaga={`${nazwa(o)} zniknie razem z faktami. Zdjęcia i dokumenty zostaną. Trafi do kosza w Ustawieniach i da się przywrócić.`} />
       </div>
     </>
   );
@@ -309,7 +309,7 @@ function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, onKoniec, onOdNowa,
       {uwaga && !stare
         ? <div class="acts"><button class="g" disabled={czeka}>{czeka ? 'Zapisuję…' : 'Zapisz mimo to'}</button><button type="button" class="g j" onClick={anuluj}>Anuluj</button></div>
         : <Zapisz czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />}
-      {fakt && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Możesz to potem cofnąć w Ustawieniach, w „Ostatnich zmianach”.`}
+      {fakt && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Trafi do kosza w Ustawieniach i da się przywrócić.`}
         onTak={async () => { await usunFakt(fakt.id, u); await onKoniec(); }} /></div>}
     </form>
   );

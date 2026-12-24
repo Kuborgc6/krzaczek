@@ -3,15 +3,16 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Zmiana } from '../wspolne/typy.ts';
-import { BladGrampsa, type Gramps, type Transakcja, type Wpis, type Zbior } from './gramps.ts';
+import { BladGrampsa, ZBIORY, type Gramps, type Transakcja, type Wpis, type Zbior } from './gramps.ts';
+import { przywrocenie } from './kosz.ts';
 import { BladZapisu } from './zapis.ts';
 
-export type Kto = { dostep: string; login: string };
+/** `zmiana` to numer dopisany po udanej czynności, na nim opiera się pasek „Cofnij”. */
+export type Kto = { dostep: string; login: string; zmiana?: string };
 /** Nazywa czynność. Drugi argument mówi, którą zmianę ta czynność cofa. */
 export type Opisz = (co: string, cofa?: string) => void;
 type Pozycja = { id: string; kto: string; kiedy: string; co: string; cofa: string; transakcje: { id: number; timestamp: number }[] };
 
-const ILE = 300;
 const NAJPIERW = 'Późniejsza zmiana dotyczy tych samych wpisów. Najpierw cofnij późniejsze, od najnowszej.';
 const TYPY = ['add', 'update', 'delete'] as const;
 /** Te pola wskazują inne wpisy. Przywracany wpis nie może wskazywać czegoś, czego już nie ma. */
@@ -19,7 +20,6 @@ const ODNOSNIKI: Record<string, Zbior> = {
   media_list: 'media', event_ref_list: 'events', child_ref_list: 'people', person_ref_list: 'people', father_handle: 'people', mother_handle: 'people',
   family_list: 'families', parent_family_list: 'families', place: 'places', tag_list: 'tags', note_list: 'notes', citation_list: 'citations',
 };
-const ZBIORY: Record<string, Zbior> = { Person: 'people', Family: 'families', Event: 'events', Place: 'places', Media: 'media', Tag: 'tags', Note: 'notes' };
 const taSama = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const odnosniki = (o: Record<string, unknown> | null) => Object.entries(ODNOSNIKI).flatMap(([pole, zbior]) =>
   [o?.[pole] ?? []].flat().map((x) => (typeof x === 'string' ? x : (x as { ref: string }).ref)).filter(Boolean).map((id) => `${zbior}/${id}`));
@@ -44,8 +44,17 @@ export class Dziennik {
     }
   }
 
-  lista(): Zmiana[] {
-    return this.#pozycje.map(({ id, kto, kiedy, co }) => ({ id, kto, kiedy, co, cofnieta: this.#cofnieta(id) })).reverse();
+  /** Od najnowszej. */
+  lista(ile: number): Zmiana[] {
+    const cofniete = this.#cofniete();
+    return this.#pozycje.slice(-ile).map((p) => doPokazania(p, cofniete)).reverse();
+  }
+
+  /** Usunięte, których nikt jeszcze nie przywrócił. */
+  kosz(): Zmiana[] {
+    const cofniete = this.#cofniete();
+    // Ponowne usunięcie po przywróceniu wskazuje wpis, który i tak wraca na listę.
+    return this.#pozycje.filter((p) => p.co.startsWith(USUNIETO) && !cofniete.has(p.id)).map((p) => doPokazania(p, cofniete)).reverse();
   }
 
   /** Wykonuje czynność i zapisuje, co po sobie zostawiła, także gdy przerwała się w połowie. Wywołania muszą iść po kolei. */
@@ -63,10 +72,11 @@ export class Dziennik {
     }
   }
 
-  async cofnij(kto: Kto, id: string, opisz: Opisz): Promise<void> {
+  /** Zwraca uwagi, czego nie udało się połączyć. */
+  async cofnij(kto: Kto, id: string, opisz: Opisz): Promise<string[]> {
     const p = this.#pozycje.find((x) => x.id === id);
     if (!p) throw new BladGrampsa('brak');
-    if (this.#cofnieta(id)) throw new BladZapisu(409, 'Ta zmiana jest już cofnięta.');
+    if (this.#cofniete().has(id)) throw new BladZapisu(409, 'Ta zmiana jest już cofnięta.');
     const pierwotna = p.cofa && this.#pozycje.find((x) => x.id === p.cofa);
     opisz(pierwotna ? `Przywrócono: ${bezPrzedrostka(pierwotna.co)}` : `Cofnięto: ${bezPrzedrostka(p.co)}`, id);
 
@@ -76,17 +86,20 @@ export class Dziennik {
     })));
     // Po odtworzeniu bazy z kopii ten sam numer może oznaczać zupełnie inną zmianę.
     if (transakcje.some((t, i) => !t || !zgodna(t, p, i))) throw new BladZapisu(409, 'Tej zmiany nie ma już w historii Grampsa, więc nie da się jej cofnąć.');
-    const wpisy = (transakcje as Transakcja[]).flatMap((t) => t.changes).filter((z) => z.obj_class in ZBIORY)
-      .map((z): Wpis => ({ type: TYPY[z.trans_type], _class: z.obj_class, handle: z.obj_handle, old: z.old_data ?? null, new: z.new_data ?? null }))
-      // Nowe miejsce albo etykieta zostaje, bo mogły już posłużyć innym wpisom.
-      .filter((w) => !(w.type === 'add' && (w._class === 'Place' || w._class === 'Tag')));
-    await this.#pilnujPowiazan(kto.dostep, wpisy);
+    const zmiany = (transakcje as Transakcja[]).flatMap((t) => t.changes).filter((z) => z.obj_class in ZBIORY)
+      .map((z): Wpis => ({ type: TYPY[z.trans_type], _class: z.obj_class, handle: z.obj_handle, old: z.old_data ?? null, new: z.new_data ?? null }));
+    const kosz = bezPrzedrostka((pierwotna || p).co).startsWith(USUNIETO) && !p.co.startsWith('Cofnięto: ');
+    // Nowe miejsce albo etykieta zostaje, bo mogły już posłużyć innym wpisom.
+    const { wpisy, uwagi } = kosz ? await przywrocenie(this.#g, kto.dostep, zmiany)
+      : { wpisy: zmiany.filter((w) => !(w.type === 'add' && (w._class === 'Place' || w._class === 'Tag'))), uwagi: [] };
+    if (!kosz) await this.#pilnujPowiazan(kto.dostep, wpisy);
     try {
       await this.#g.odwroc(kto.dostep, wpisy, 'Krzaczek: cofnięcie zmiany');
     } catch (e) {
-      if (e instanceof BladGrampsa && e.rodzaj === 'zmieniono') throw new BladZapisu(409, NAJPIERW);
+      if (e instanceof BladGrampsa && e.rodzaj === 'zmieniono') throw new BladZapisu(409, kosz ? 'Ktoś zmienił drzewo w tym samym czasie. Spróbuj jeszcze raz.' : NAJPIERW);
       throw e;
     }
+    return uwagi;
   }
 
   /** Gramps przy cofaniu nie pilnuje odnośników, więc sprawdzamy je sami, zanim cokolwiek się zmieni. */
@@ -114,8 +127,11 @@ export class Dziennik {
     }
   }
 
-  #cofnieta(id: string): boolean {
-    return this.#pozycje.some((x) => x.cofa === id && !this.#cofnieta(x.id));
+  /** Cofnięcie jest zawsze nowsze od tego, co cofa, więc wystarczy jedno przejście od końca. */
+  #cofniete(): Set<string> {
+    const w = new Set<string>();
+    for (const p of this.#pozycje.toReversed()) if (p.cofa && !w.has(p.id)) w.add(p.cofa);
+    return w;
   }
 
   async #dopisz(kto: Kto, przed: number, co: string, cofa: string): Promise<void> {
@@ -126,12 +142,14 @@ export class Dziennik {
       id: randomBytes(9).toString('base64url'), kto: kto.login, kiedy: new Date().toISOString(), co, cofa,
       transakcje: moje.map(({ id, timestamp }) => ({ id, timestamp })),
     });
-    this.#pozycje = this.#pozycje.slice(-ILE);
+    kto.zmiana = this.#pozycje.at(-1)!.id;
     const tymczasowy = `${this.#plik}.nowy`;
     await writeFile(tymczasowy, JSON.stringify(this.#pozycje), { mode: 0o600 });
     await rename(tymczasowy, this.#plik);
   }
 }
 
+const USUNIETO = 'Usunięto ';
+const doPokazania = ({ id, kto, kiedy, co }: Pozycja, cofniete: Set<string>): Zmiana => ({ id, kto, kiedy, co, cofnieta: cofniete.has(id) });
 const bezPrzedrostka = (co: string) => co.replace(/^(Cofnięto|Przywrócono): /, '');
 const zgodna = (t: Transakcja, p: Pozycja, i: number) => Math.abs(t.timestamp - p.transakcje[i]!.timestamp) < 0.001 && taSama(t.connection.user?.name ?? '', p.kto);

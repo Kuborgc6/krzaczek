@@ -375,7 +375,7 @@ function naKonflikt(e: unknown): never {
 }
 
 /** Czy któryś z rodziców jest dzieckiem albo dalszym potomkiem któregoś z dzieci. */
-function petla(rodziny: GrampsRodzina[], rodzice: string[], dzieci: string[]): boolean {
+export function petla(rodziny: GrampsRodzina[], rodzice: string[], dzieci: string[]): boolean {
   const potomni = new Set(dzieci);
   for (const id of potomni)
     for (const f of rodziny) if (f.father_handle === id || f.mother_handle === id) for (const c of f.child_ref_list) potomni.add(c.ref);

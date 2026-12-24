@@ -4,7 +4,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
-import { Dziennik } from './dziennik.ts';
+import { Dziennik, type Kto } from './dziennik.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
 import { HASLO_MIN } from '../wspolne/haslo.ts';
@@ -14,7 +14,7 @@ import { Zapas } from './zapas.ts';
 import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zapis.ts';
 
 export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean; katalog: string };
-type Srodowisko = { Variables: { login: string; konto: Konto } };
+type Srodowisko = { Variables: { login: string; konto: Konto ; kto?: Kto } };
 
 const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
 const CIASTKO = 'krzaczek';
@@ -23,6 +23,8 @@ const WYSWIETLANE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif
 const PROB = 5;
 const BLOKADA = 15 * 60_000;
 
+/** Tyle zmian oddajemy, gdy strona nie powie, ile chce. */
+const NA_RAZ = 20;
 const wydajCiastko = (c: Context, id: string) =>
   setCookie(c, CIASTKO, id, { prefix: 'host', httpOnly: true, secure: true, sameSite: 'Lax', path: '/', maxAge: DNI_SESJI * 86400 });
 
@@ -62,6 +64,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
 
   app.use(async (c, next) => {
     await next();
+    if (c.var.kto?.zmiana) c.header('X-Zmiana', c.var.kto.zmiana);
     if (!c.res.headers.has('Content-Security-Policy')) c.header('Content-Security-Policy', CSP);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
@@ -191,7 +194,11 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   };
   const tylkoAdmin: MiddlewareHandler<Srodowisko> = async (c, next) =>
     c.var.konto.admin ? next() : c.json({ blad: 'Osoby i fakty zmienia administrator. Możesz zgłosić poprawkę.' }, 403);
-  const kto = (c: Context<Srodowisko>) => ({ dostep: c.var.konto.dostep, login: c.var.login });
+  const kto = (c: Context<Srodowisko>): Kto => {
+    const k: Kto = { dostep: c.var.konto.dostep, login: c.var.login };
+    c.set('kto', k);
+    return k;
+  };
   const cialo = (c: Context) => c.req.json().catch(() => null) as Promise<unknown>;
 
   app.post('/api/skany', pisze, async (c) => {
@@ -250,11 +257,10 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
 
   app.get('/api/zmiany', pisze, tylkoAdmin, (c) => {
     c.header('Cache-Control', 'no-store');
-    return c.json(dziennik.lista());
+    return c.json(c.req.query('kosz') !== undefined ? dziennik.kosz() : dziennik.lista(Math.max(1, Math.trunc(Number(c.req.query('ile'))) || NA_RAZ)));
   });
   app.post('/api/zmiany/:id/cofnij', pisze, tylkoAdmin, async (c) => {
-    await zapis.cofnij(kto(c), c.req.param('id'));
-    return c.json({ ok: true });
+    return c.json({ ok: true, uwagi: await zapis.cofnij(kto(c), c.req.param('id')) });
   });
 
   app.all('/api/*', (c) => c.json({ blad: 'Nie ma takiej strony.' }, 404));

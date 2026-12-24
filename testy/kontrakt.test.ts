@@ -202,12 +202,22 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
 
     expect((await wyslij('DELETE', `/api/osoby/${o.id}`)).status).toBe(200);
     expect((await wyslij('DELETE', `/api/skany/${skan.id}`)).status).toBe(200);
-    const [zSkanu, zOsoby] = await zmiany();
-    const bez = bezCzasu(await drzewo());
-    expect((await cofnij(zOsoby!.id))[0]).toBe(409);
-    expect(bezCzasu(await drzewo())).toEqual(bez);
+    const kosz = async () => (await (await owner('/api/zmiany?kosz')).json()) as Zmiana[];
+    const [zSkanu, zOsoby] = await kosz();
+    // Osoba była podpisana na skanie, więc skan musi wrócić przed nią.
     expect(await cofnij(zSkanu!.id)).toEqual([200, undefined]);
+    // Późniejsza zmiana w związku nie blokuje powrotu osoby i zostaje.
+    const z = d.zwiazki.find((x) => x.id === o.rodzice)!;
+    const rodzic = [z.a, z.b].find((x) => x)!;
+    const dopisana = await wyslij('POST', '/api/osoby', { klucz: `${start}d`, przy: rodzic, jako: 'dziecko', zwiazek: z.id, slub: 'nie wiadomo', slubData: '', osoba: { imie: 'Dopisana', nazwisko: '', poMezu: '', plec: 'k', ur: '', urMiejsce: '', nieZyje: true, zm: '' }, istniejaca: '' });
+    expect(dopisana.status).toBe(201);
     expect(await cofnij(zOsoby!.id)).toEqual([200, undefined]);
+    expect((await kosz()).map((x) => x.id)).not.toContain(zOsoby!.id);
+    const wrocil = bezCzasu(await drzewo());
+    expect(wrocil.osoby.find((x: { id: string }) => x.id === o.id)).toEqual(przed.osoby.find((x: { id: string }) => x.id === o.id));
+    expect(wrocil.zwiazki.find((x: { id: string }) => x.id === z.id).dzieci).toHaveLength(z.dzieci.length + 1);
+    const { id: ona } = (await dopisana.json()) as { id: string };
+    expect((await wyslij('DELETE', `/api/osoby/${ona}`)).status).toBe(200);
     expect(bezCzasu(await drzewo())).toEqual(przed);
     expect((await owner(`/api/plik/${skan.id}/oryginal`)).status).toBe(200);
 

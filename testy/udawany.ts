@@ -120,6 +120,8 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       const q = url.searchParams;
       if (r.method === 'GET' && prawa.includes('ViewPrivate')) {
         if (jedna) { const t = stan.historia.find((x) => x.id === Number(jedna)); return t ? json(200, t) : json(404, {}); }
+        const o = /^\/api\/transactions\/history\/objects\/(\w+)\/([\w-]+)$/.exec(url.pathname);
+        if (o) return json(200, stan.historia.flatMap((t) => t.changes).filter((z) => z.obj_class === o[1] && z.obj_handle === o[2]).toReversed().slice(0, 1));
         let l = stan.historia.filter((t) => t.id > Number(q.get('after_id') ?? 0));
         if (q.get('sort') === '-id') l = l.toReversed();
         if (q.has('page')) l = l.slice(0, Number(q.get('pagesize') ?? 20));

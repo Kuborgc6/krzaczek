@@ -115,7 +115,7 @@ export class Zapis {
     return moja;
   };
 
-  cofnij(kto: Kto, id: string): Promise<void> {
+  cofnij(kto: Kto, id: string): Promise<string[]> {
     return this.poKolei(kto, (opisz) => this.#dziennik.cofnij(kto, id, opisz));
   }
 

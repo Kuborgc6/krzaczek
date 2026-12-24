@@ -40,6 +40,7 @@ export type Transakcja = {
   id: number; timestamp: number; connection: { user: { name: string } | null };
   changes: { obj_class: string; trans_type: 0 | 1 | 2; obj_handle: string; old_data?: Dane; new_data?: Dane }[];
 };
+export const ZBIORY: Record<string, Zbior> = { Person: 'people', Family: 'families', Event: 'events', Place: 'places', Media: 'media', Tag: 'tags', Note: 'notes' };
 export type Wpis = { type: 'add' | 'update' | 'delete'; _class: string; handle: string; old: Dane; new: Dane };
 const NA_WYSYLKE = 5 * 60_000;
 
@@ -148,6 +149,12 @@ export class Gramps {
   }
   async transakcja(dostep: string, id: number): Promise<Transakcja> {
     return (await this.#czytaj(`/api/transactions/history/${id}?old=1&new=1`, dostep)).json() as Promise<Transakcja>;
+  }
+
+  /** Obecna postać wpisu tak, jak trzyma ją historia. Null, gdy go nie ma. */
+  async surowy(dostep: string, klasa: string, id: string): Promise<Dane> {
+    const [z] = (await (await this.#czytaj(`/api/transactions/history/objects/${klasa}/${id}?new=1&sort=-id&page=1&pagesize=1`, dostep)).json()) as Transakcja['changes'];
+    return z && z.trans_type !== 2 ? (z.new_data ?? null) : null;
   }
 
   /** Odwraca podane wpisy jako jedną zmianę. Gramps odmawia, gdy któryś zmienił się od tamtej pory. */

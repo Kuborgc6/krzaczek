@@ -34,8 +34,17 @@ export const zaloguj = (login: string, haslo: string) =>
   zapytaj('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo }) });
 export const zmienHaslo = async (obecne: string, nowe: string) =>
   (await zapytaj('/api/haslo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ obecne, nowe }) })).json() as Promise<{ zalogowany: boolean }>;
-const wyslijJson = (metoda: string, sciezka: string, x?: unknown) =>
-  zapytaj(sciezka, { method: metoda, ...(x !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }) });
+type NowaZmiana = { id: string; uwagi?: string[] };
+const sluchacze = new Set<(z: NowaZmiana) => void>();
+/** Woła po każdej zmianie w drzewie, którą da się cofnąć. `uwagi` ma tylko samo cofnięcie. */
+export const naZmiane = (f: (z: NowaZmiana) => void) => { sluchacze.add(f); return () => void sluchacze.delete(f); };
+const wyslijJson = async (metoda: string, sciezka: string, x?: unknown, cofniecie = false) => {
+  const r = await zapytaj(sciezka, { method: metoda, ...(x !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }) });
+  const id = r.headers.get('X-Zmiana');
+  const uwagi = cofniecie ? ((await r.json()) as { uwagi: string[] }).uwagi : undefined;
+  if (id) for (const f of sluchacze) f({ id, ...(uwagi && { uwagi }) });
+  return r;
+};
 
 export const wyslijSkan = async (p: File, osoba: string) =>
   (await zapytaj(`/api/skany?${new URLSearchParams({ osoba })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: p })).json() as Promise<{ id: string; byl: boolean }>;
@@ -60,8 +69,9 @@ export const odlacz = (zwiazek: string, osoba: string) => wyslijJson('DELETE', `
 export const dodajFakt = (x: { u: Komu; klucz: string; typ: string; data: string; miejsce: string; opis: string }) => wyslijJson('POST', '/api/fakty', x);
 export const poprawFakt = (id: string, x: { u: Komu; zmiana: number; data: string | null; miejsce: string; opis: string }) => wyslijJson('PUT', `/api/fakty/${id}`, x);
 export const usunFakt = (id: string, u: Komu) => wyslijJson('DELETE', `/api/fakty/${id}?${new URLSearchParams(u)}`);
-export const pobierzZmiany = async () => (await zapytaj('/api/zmiany')).json() as Promise<Zmiana[]>;
-export const cofnijZmiane = (id: string) => wyslijJson('POST', `/api/zmiany/${id}/cofnij`, {});
+export const pobierzZmiany = async (ile: number) => (await zapytaj(`/api/zmiany?ile=${ile}`)).json() as Promise<Zmiana[]>;
+export const pobierzKosz = async () => (await zapytaj('/api/zmiany?kosz')).json() as Promise<Zmiana[]>;
+export const cofnijZmiane = (id: string) => wyslijJson('POST', `/api/zmiany/${id}/cofnij`, {}, true);
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
 /** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
 export async function powodBraku(adres: string): Promise<string> {

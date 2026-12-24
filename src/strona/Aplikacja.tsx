@@ -8,6 +8,7 @@ import { Drzewo, type Typ } from './Drzewo.tsx';
 import { Forma } from './Forma.tsx';
 import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
+import { Pasek } from './Pasek.tsx';
 import { ostatnia, otworzNaStart } from './pamiec.ts';
 import { Rodzina } from './rodzina.ts';
 import { Dokumenty, Podglad } from './Skany.tsx';
@@ -118,6 +119,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
       {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
       {forma && !material && zmiany?.admin && r.jest(osoba) && <Forma key={`${osoba}/${forma}`} r={r} id={osoba} forma={forma} nav={nav} odswiez={onOdswiez} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
+      {zmiany?.admin && <Pasek odswiez={onOdswiez} />}
     </>
   );
 }

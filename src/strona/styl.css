@@ -122,6 +122,9 @@ h3{font-size:1.125rem}span.f{display:block;font-weight:600;margin:.875rem 0 6px}
 .g.dodaj{display:inline-flex;align-items:center;gap:.4rem;flex:none;min-height:max(40px,3rem);padding:0 1.1rem 0 .85rem}
 .czeka{background:#ffecc2;color:#7c4a05;border-radius:1.5rem;padding:.8rem 1.125rem;text-align:left;min-height:var(--przycisk);line-height:1.3}.czeka b,.czeka span{display:block}
 .zgl{padding:.8rem 0}.zgl+.zgl{border-top:1px solid #f1e3db}.karta .zgl .acts{margin-top:.5rem}.cytat{white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0}
+.pasek{position:fixed;inset:auto 0 calc(var(--dol) + var(--przycisk) + .9rem);z-index:20;padding:0 .75rem;pointer-events:none}
+.pasek>div{pointer-events:auto;max-width:32.5rem;max-height:50vh;overflow:auto;margin:0 auto;background:var(--tekst);color:var(--karta);border-radius:1.5rem;padding:.6rem .6rem .6rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;box-shadow:0 6px 24px #4b304744}
+.pasek p{flex:1 1 7rem;margin:0;font-weight:600;overflow-wrap:anywhere}.pasek .g{margin:0;flex:none}.pasek .zamknij{background:none;color:inherit;padding-inline:.6rem}
 .zmiana{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .8rem}.zmiana>div{flex:1 1 12rem;overflow-wrap:anywhere}.zmiana .g{flex:none;margin:0}
 .zolta .acts{margin-top:.7rem}.g.zle{background:var(--cz)}.g.ciemny{color:var(--tekst)}.zolta{overflow-wrap:anywhere}
 .licznik{background:var(--cz);color:#fff;border-radius:1rem;min-width:1.35rem;padding:0 .35rem;font-size:.85em;line-height:1.35rem}

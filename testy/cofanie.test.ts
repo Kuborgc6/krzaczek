@@ -71,15 +71,129 @@ test('starszej zmiany tej samej osoby nie cofnie, dopóki jest nowsza', async ()
   expect((await cofnij(starsza!.id)).kod).toBe(200);
   expect((await drzewo()).osoby.find((o) => o.id === 'mic')!.fakty).toEqual([]);
 });
-test('usuniętej osoby nie przywróci ze skanem, którego już nie ma', async () => {
-  await zapytaj('DELETE', '/api/osoby/zyg');
-  await zapytaj('DELETE', '/api/skany/m1');
-  const [skan, osoba] = await zmiany();
-  expect(skan!.co).toBe('Usunięto skan: Ślub Zygmunta i Ireny');
-  const r = await cofnij(osoba!.id);
-  expect([r.kod, r.d.blad]).toEqual([409, expect.stringContaining('Najpierw cofnij późniejsze')]);
-  expect((await cofnij(skan!.id)).d).toEqual({ ok: true });
-  expect((await cofnij(osoba!.id)).kod).toBe(200);
+describe('kosz: usunięte wraca mimo późniejszych zmian', () => {
+  const zw = async (id: string) => (await drzewo()).zwiazki.find((z) => z.id === id);
+  const os = async (id: string) => (await drzewo()).osoby.find((o) => o.id === id);
+  const skan = async (id: string) => (await drzewo()).materialy.find((m) => m.id === id);
+  const usunieta = async (co: string) => (await zmiany()).find((z) => z.co.startsWith(`Usunięto ${co}`) && !z.cofnieta)!.id;
+
+  test('osoba na swoje miejsce w obu rodzinach, a dopisane w międzyczasie dzieci zostają', async () => {
+    const przed = bezCzasu((await os('ewa')) as never);
+    await zapytaj('DELETE', '/api/osoby/ewa');
+    const a = (await dodaj({ klucz: 'k1', przy: 'zyg', zwiazek: 'r4' })).d.id;
+    const b = (await dodaj({ klucz: 'k2', przy: 'mrk', zwiazek: 'r7', osoba: { ...nowa, imie: 'Iga' } })).d.id;
+    expect(await cofnij(await usunieta('osobę'))).toEqual({ kod: 200, d: { ok: true, uwagi: [] } });
+    expect(bezCzasu((await os('ewa')) as never)).toEqual(przed);
+    expect((await zw('r4'))!.dzieci.map((d) => d.id)).toEqual(['and', 'ewa', a]);
+    expect(await zw('r7')).toMatchObject({ a: 'mrk', b: 'ewa', dzieci: [{ id: 'ola' }, { id: b }] });
+    expect((await skan('m2'))!.osoby.map((o) => o.id)).toContain('ewa');
+  });
+  test('miejsce zajęte: osoba wraca bez związku, a my mówimy, czego nie połączyliśmy', async () => {
+    await zapytaj('DELETE', '/api/osoby/joa');
+    const nowaMama = (await dodaj({ przy: 'mic', jako: 'matka', zwiazek: '' })).d.id;
+    const r = await cofnij(await usunieta('osobę'));
+    expect(r.kod).toBe(200);
+    expect(r.d.uwagi).toEqual([expect.stringMatching(/Joanna Maliszewska.*Andrzej Maliszewski/)]);
+    expect(await os('joa')).toMatchObject({ zwiazki: [], ur: { data: { rok: '1961' } } });
+    expect(await zw('r6')).toMatchObject({ a: 'and', b: nowaMama, dzieci: [{ id: 'mic' }] });
+  });
+  test('związek, który zniknął razem z osobą, wraca ze ślubem', async () => {
+    await zapytaj('DELETE', '/api/zwiazki/r6/osoby/mic');
+    const przed = await zw('r6');
+    await zapytaj('DELETE', '/api/osoby/joa');
+    await zawod('and', 'p1');
+    expect((await cofnij(await usunieta('osobę'))).d).toEqual({ ok: true, uwagi: [] });
+    expect((await zw('r6'))!.slub!.data).toEqual(przed!.slub!.data);
+    expect((await os('and'))!.zwiazki).toContain('r6');
+    expect((await os('and'))!.fakty).toHaveLength(1);
+  });
+  test('gdy drugiej osoby też już nie ma, związek nie wraca', async () => {
+    await zapytaj('DELETE', '/api/zwiazki/r9/osoby/tym');
+    await zapytaj('DELETE', '/api/osoby/kar');
+    const kar = await usunieta('osobę');
+    await zapytaj('DELETE', '/api/osoby/mic');
+    const r = await cofnij(kar);
+    expect(r.kod).toBe(200);
+    expect(await zw('r9')).toBeUndefined();
+    expect((await os('kar'))!.zwiazki).toEqual([]);
+  });
+  test('dziecko, które ma już innych rodziców, zostaje przy nich', async () => {
+    // Łucja jest jedynym znanym rodzicem Karoliny, więc jej usunięcie kasuje związek.
+    await zapytaj('DELETE', '/api/osoby/luc');
+    const nowy = (await dodaj({ klucz: 'x9', przy: 'kar', jako: 'matka', zwiazek: '' })).d.id;
+    const r = await cofnij(await usunieta('osobę'));
+    expect([r.kod, r.d.uwagi]).toEqual([200, [expect.stringContaining('Karolina Wilk')]]);
+    const kar = (await os('kar'))!;
+    expect((await zw(kar.rodzice!))!.b).toBe(nowy);
+    expect((await os('luc'))!.zwiazki).toEqual([]);
+  });
+  test('skan z podpisami, choć osoby ze zdjęcia zmieniły się później', async () => {
+    const przed = await skan('m1');
+    await zapytaj('DELETE', '/api/skany/m1');
+    await zawod('zyg', 'p2');
+    await zapytaj('DELETE', '/api/osoby/ire');
+    expect((await cofnij(await usunieta('skan'))).d).toEqual({ ok: true, uwagi: [] });
+    expect(await skan('m1')).toMatchObject({ opis: przed!.opis, etykiety: ['Śluby'], osoby: [{ id: 'zyg', rect: [20, 20, 40, 50] }] });
+    expect((await os('zyg'))!.fakty).toHaveLength(3);
+  });
+  test('osoba wraca bez skanu, który usunięto później', async () => {
+    await zapytaj('DELETE', '/api/osoby/zyg');
+    await zapytaj('DELETE', '/api/skany/m1');
+    const r = await cofnij(await usunieta('osobę'));
+    expect([r.kod, r.d.uwagi]).toEqual([200, [expect.stringContaining('skan')]]);
+    expect((await os('zyg'))!.zwiazki).toEqual(['r4']);
+    expect(p.gramps.stan.listy.people.find((o) => o.handle === 'zyg')!.media_list.map((m) => m.ref)).not.toContain('m1');
+  });
+  test('fakt i data urodzenia, ale nie drugi raz to samo urodzenie', async () => {
+    const ur = (await os('mic'))!.ur!;
+    await zapytaj('DELETE', `/api/fakty/${ur.id}?osoba=mic`);
+    await zawod('mic', 'p3');
+    const id = await usunieta('fakt');
+    expect((await cofnij(id)).kod).toBe(200);
+    expect(await os('mic')).toMatchObject({ ur: { data: { rok: '1995' } }, fakty: [{ typ: 'Zawód' }] });
+    const surowa = p.gramps.stan.listy.people.find((o) => o.handle === 'mic')!;
+    expect(surowa.event_ref_list[surowa.birth_ref_index!]!.ref).toBe(ur.id);
+    await zapytaj('DELETE', `/api/fakty/${ur.id}?osoba=mic`);
+    const drugi = await usunieta('fakt');
+    await zapytaj('POST', '/api/fakty', { u: { osoba: 'mic' }, klucz: 'nowe', typ: 'Birth', data: '1996', miejsce: '', opis: '' });
+    const r = await cofnij(drugi);
+    expect([r.kod, r.d.blad]).toEqual([409, expect.stringContaining('na nowo')]);
+    expect((await os('mic'))!.ur!.data!.rok).toBe('1996');
+  });
+  test('fakt osoby, której już nie ma, czeka na nią w koszu', async () => {
+    await zawod('luc', 'p5');
+    await zapytaj('DELETE', '/api/fakty/krzp5?osoba=luc');
+    const fakt = await usunieta('fakt');
+    await zapytaj('DELETE', '/api/osoby/luc');
+    const r = await cofnij(fakt);
+    expect([r.kod, r.d.blad]).toEqual([409, expect.stringContaining('Najpierw przywróć osobę')]);
+    await cofnij(await usunieta('osobę'));
+    expect((await cofnij(fakt)).kod).toBe(200);
+    expect((await os('luc'))!.fakty).toMatchObject([{ typ: 'Zawód' }]);
+  });
+  test('nikt nie zostaje własnym przodkiem', async () => {
+    // Michał znika spomiędzy dziadka i Tymona, a potem Tymon zostaje ojcem dziadka.
+    await zapytaj('DELETE', '/api/zwiazki/r4/osoby/and');
+    await zapytaj('DELETE', '/api/osoby/mic');
+    expect((await dodaj({ przy: 'and', jako: 'ojciec', zwiazek: '', osoba: null, istniejaca: 'tym' })).kod).toBe(201);
+    const bez = bezCzasu(await drzewo());
+    const r = await cofnij(await usunieta('osobę'));
+    expect([r.kod, r.d.blad]).toEqual([409, expect.stringContaining('własnym przodkiem')]);
+    expect(bezCzasu(await drzewo())).toEqual(bez);
+  });
+  test('przywrócenie też da się cofnąć', async () => {
+    await zapytaj('DELETE', '/api/osoby/ewa');
+    await dodaj({ przy: 'zyg', zwiazek: 'r4' });
+    const bez = bezCzasu(await drzewo());
+    await cofnij(await usunieta('osobę'));
+    expect((await cofnij((await zmiany())[0]!.id)).kod).toBe(200);
+    expect(bezCzasu(await drzewo())).toEqual(bez);
+  });
+  test('zwykłej zmiany nadal nie cofa ponad nowszą', async () => {
+    await zapytaj('DELETE', '/api/zwiazki/r6/osoby/mic');
+    await zawod('mic', 'p4');
+    expect((await cofnij((await zmiany())[1]!.id)).kod).toBe(409);
+  });
 });
 test('miejsce z cofniętego wpisu zostaje, bo może już służyć innym', async () => {
   await dodaj();
@@ -144,6 +258,21 @@ describe('dziennik', () => {
     jj = await ciastko('jj', 'krzaczek-test');
     const [z] = await zmiany();
     expect((await cofnij(z!.id)).kod).toBe(200);
+  });
+  test('lista jest bez limitu, oddawana po kawałku, a kosz osobno', async () => {
+    for (let i = 0; i < 25; i++) await zawod('mic', `w${i}`);
+    await zapytaj('DELETE', '/api/osoby/luc');
+    expect(await zmiany()).toHaveLength(20);
+    expect((await zapytaj('GET', '/api/zmiany?ile=100')).d).toHaveLength(26);
+    const kosz = async () => (await zapytaj('GET', '/api/zmiany?kosz')).d as Zmiana[];
+    expect((await kosz()).map((z) => z.co)).toEqual(['Usunięto osobę: Łucja Wilk']);
+    await cofnij((await kosz())[0]!.id);
+    expect(await kosz()).toEqual([]);
+  });
+  test('odpowiedź po zapisie podaje numer zmiany do paska „Cofnij”', async () => {
+    const r = await p.pytaj('/api/fakty', jj, { method: 'POST', body: JSON.stringify({ u: { osoba: 'mic' }, klucz: 'h', typ: 'Occupation', data: '', miejsce: '', opis: 'x' }) });
+    expect(r.headers.get('X-Zmiana')).toBe((await zmiany())[0]!.id);
+    expect((await p.pytaj('/api/zmiany', jj)).headers.has('X-Zmiana')).toBe(false);
   });
   test('tylko administrator widzi i cofa', async () => {
     await zawod('mic', 'z1');

@@ -118,7 +118,7 @@ function Czynnosci({ m, zmiany: z, onPopraw, onUsuniete }: { m: Material; zmiany
       {moja && <p class="zolta"><b>Zgłoszone do usunięcia.</b> Administrator zdecyduje.</p>}
       {pyta
         ? <div class="zolta">
-            <p>Skan zniknie z drzewa razem z podpisami. Możesz to potem cofnąć w Ustawieniach, w „Ostatnich zmianach”.</p>
+            <p>Skan zniknie z drzewa razem z podpisami. Trafi do kosza w Ustawieniach i da się przywrócić.</p>
             <div class="acts">
               <button class="g zle" disabled={czeka} onClick={() => void zrob(async () => { await usunSkan(m.id); onUsuniete(); await z.odswiez().catch(() => {}); await z.pobierz(); })}>{czeka ? 'Usuwam…' : 'Tak, usuń'}</button>
               <button class="g bialy ciemny" onClick={() => ustawPyta(false)}>Zostaw</button>

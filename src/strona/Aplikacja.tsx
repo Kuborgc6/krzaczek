@@ -8,6 +8,7 @@ import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
 import { Rodzina } from './rodzina.ts';
 import { Dokumenty, Podglad } from './Skany.tsx';
+import { Ustawienia } from './Ustawienia.tsx';
 
 const OSTATNIA = 'krzaczek:osoba';
 const ODSWIEZ_PO = 60_000;
@@ -15,7 +16,7 @@ const pamiec = {
   wez: () => { try { return localStorage.getItem(OSTATNIA); } catch { return null; } },
   daj: (id: string) => { try { localStorage.setItem(OSTATNIA, id); } catch { /* tryb prywatny */ } },
 };
-type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; drzewo: Dane };
+type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; admin: boolean; drzewo: Dane };
 
 export function Aplikacja() {
   const [stan, ustaw] = useState<Stan>({ co: 'laduje' });
@@ -28,12 +29,12 @@ export function Aplikacja() {
       // Pobieramy naraz, ale najpierw pytamy, czy ktoś jest zalogowany.
       const pobieranie = pobierzDrzewo();
       pobieranie.catch(() => {});
-      const { login } = await ja();
+      const { login, admin } = await ja();
       const d = await pobieranie;
       pobrano.current = Date.now();
       if (wTle && d.znak === znak.current) return;
       znak.current = d.znak;
-      ustaw({ co: 'gotowe', login, drzewo: d.drzewo });
+      ustaw({ co: 'gotowe', login, admin, drzewo: d.drzewo });
     } catch (e) {
       if (e instanceof BladApi && e.kod === 401) return ustaw({ co: 'logowanie' });
       if (e instanceof BladApi && e.kod === WEJSCIE_WYGASLO) return ustaw({ co: 'wygaslo', tekst: e.message });
@@ -60,10 +61,10 @@ export function Aplikacja() {
   if (stan.co === 'blad') {
     return <Komunikat tytul="Drzewo jest chwilowo niedostępne"><p>{stan.tekst}</p><button class="g" onClick={() => location.reload()}>Spróbuj ponownie</button></Komunikat>;
   }
-  return <Srodek drzewo={stan.drzewo} login={stan.login} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
+  return <Srodek drzewo={stan.drzewo} login={stan.login} admin={stan.admin} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
 }
 
-function Srodek({ drzewo, login, onWyloguj }: { drzewo: Dane; login: string; onWyloguj: () => void }) {
+function Srodek({ drzewo, login, admin, onWyloguj }: { drzewo: Dane; login: string; admin: boolean; onWyloguj: () => void }) {
   const r = useMemo(() => new Rodzina(drzewo), [drzewo]);
   const nav = useAdres();
   const { ekran, co, osoba, skan } = nav.adres;
@@ -84,11 +85,12 @@ function Srodek({ drzewo, login, onWyloguj }: { drzewo: Dane; login: string; onW
   return (
     <>
       {ekran === 'dokumenty'
-        ? <Dokumenty key={co} r={r} folder={co} nav={nav} login={login} onWyloguj={onWyloguj} />
+        ? <Dokumenty key={co} r={r} folder={co} nav={nav} />
+        : ekran === 'ustawienia' ? <Ustawienia login={login} admin={admin} onWyloguj={onWyloguj} />
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
-      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}</nav>
+      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
       {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} />}
     </>

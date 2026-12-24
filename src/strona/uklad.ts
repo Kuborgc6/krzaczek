@@ -20,6 +20,8 @@ export type Widok = {
   strona: '' | 'm' | 'k';
   rodzenstwoRozwiniete: boolean;
   waski: boolean;
+  /** Oddalone drzewo: także pradziadkowie i całe rodzeństwo, swoje i rodziców. */
+  szeroki: boolean;
 };
 export type Uklad = {
   karty: { id: string; x: number; y: number; ukryci: number; strona: '' | 'm' | 'k' }[];
@@ -46,7 +48,16 @@ export function ulozDrzewo(r: Rodzina, w: Widok): Uklad {
     const m = (y1 + y2) / 2;
     kreska(`M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}`, kolor, przerywana);
   };
-  const luk = (x: number) => kreska(`M${x} ${-POL}C${x} -96 0 -96 0 ${-POL}`, RODZINA);
+  const luk = (x: number, doX = 0, y = 0) => kreska(`M${x} ${y - POL}C${x} ${y - 96} ${doX} ${y - 96} ${doX} ${y - POL}`, RODZINA);
+
+  const obok = (kto: ReturnType<Rodzina['rodzenstwo']>, doX: number, y: number, od: number, krok: number, strona: '' | 'm' | 'k' = '') =>
+    kto.forEach((x, i) => {
+      const gdzie = od + i * krok;
+      poloz(x.id, gdzie, y, strona);
+      const rodzic = x.przyrodnie && x.wspolny ? karty.get(x.wspolny) : null;
+      if (rodzic) linia(gdzie, y - POL, rodzic.x, rodzic.y + POL, PRZYRODNIE, true);
+      else luk(gdzie, doX, y);
+    });
 
   poloz(w.srodek, 0, 0);
 
@@ -69,7 +80,7 @@ export function ulozDrzewo(r: Rodzina, w: Widok): Uklad {
       if (nowa) wGore(q, n, cel.x, cel.y, st, false);
     }
   };
-  wGore(w.srodek, klep ? (w.strona ? 4 : 3) - Number(w.waski) : 2, 0, 0, '', true);
+  wGore(w.srodek, klep ? (w.strona ? 4 : 3) - Number(w.waski) : w.szeroki ? 3 : 2, 0, 0, '', true);
 
   /* potomkowie */
   const szerDol = (id: string, d: number): number => (d <= 0 ? 1 : Math.max(1, r.dzieci(id).reduce((n, c) => n + szerDol(c, d - 1), 0)));
@@ -132,17 +143,18 @@ export function ulozDrzewo(r: Rodzina, w: Widok): Uklad {
   /* rodzeństwo: najpierw jako stos, żeby nie rozpychało ekranu */
   if (!klep) {
     const s = r.rodzenstwo(w.srodek).filter((x) => !karty.has(x.id));
-    if (s.length > 1 && !w.rodzenstwoRozwiniete) {
+    if (s.length > 1 && !w.rodzenstwoRozwiniete && !w.szeroki) {
       u.stos = { x: lewo, y: 0, ile: s.length };
       luk(lewo);
     } else {
-      s.reverse().forEach((x, i) => {
-        const gdzie = lewo - i * KROK;
-        poloz(x.id, gdzie, 0);
-        const rodzic = x.przyrodnie && x.wspolny ? karty.get(x.wspolny) : null;
-        if (rodzic) linia(gdzie, -POL, rodzic.x, rodzic.y + POL, PRZYRODNIE, true);
-        else luk(gdzie);
-      });
+      obok(s.reverse(), 0, 0, lewo, -KROK);
+    }
+    // Rodzeństwo ojca idzie w lewo, matki w prawo, więc nigdy się nie spotkają.
+    if (w.szeroki) for (const { q, s: strona } of rodzice(w.srodek)) {
+      const k = karty.get(q);
+      if (k?.y !== -wiersz) continue;
+      const krok = strona === 'm' ? -KROK : KROK;
+      obok(r.rodzenstwo(q).filter((x) => !karty.has(x.id)), k.x, k.y, k.x + krok, krok, strona);
     }
   }
 

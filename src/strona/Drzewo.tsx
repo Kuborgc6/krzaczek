@@ -16,14 +16,16 @@ const osob = (n: number) => `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 
 export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: string; nav: Nawigacja; typ: Typ; ustawTyp: (t: Typ) => void }) {
   const [strona, ustawStrone] = useState<Strona>('');
   const [rozwiniete, ustawRozwiniete] = useState('');
+  const [oddalone, ustawOddalone] = useState('');
+  const szeroki = typ === 'drzewo' && oddalone === srodek;
   const waski = innerWidth < 700;
   const o = r.osoba(srodek);
   const karta = (id: string) => nav.idz({ osoba: id });
   const stuk = (id: string) => (id === srodek ? karta(id) : nav.idz({ co: id }));
 
   const uklad = useMemo(
-    () => (typ === 'wachlarz' ? null : ulozDrzewo(r, { typ, srodek, strona, rodzenstwoRozwiniete: rozwiniete === srodek, waski })),
-    [r, typ, srodek, strona, rozwiniete, waski],
+    () => (typ === 'wachlarz' ? null : ulozDrzewo(r, { typ, srodek, strona, rodzenstwoRozwiniete: rozwiniete === srodek, waski, szeroki })),
+    [r, typ, srodek, strona, rozwiniete, waski, szeroki],
   );
   const wachlarz = useMemo(() => (typ === 'wachlarz' ? ulozWachlarz(r, srodek, waski) : null), [r, typ, srodek, waski]);
 
@@ -38,7 +40,7 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
 
   return (
     <>
-      <Plotno pudlo={pudlo} klucz={`${typ}|${srodek}|${strona}`} tryb={typ} onStuk={stuk} onStos={() => ustawRozwiniete(srodek)}>
+      <Plotno pudlo={pudlo} klucz={`${typ}|${srodek}|${strona}`} tryb={typ} onStuk={stuk} onStos={() => ustawRozwiniete(srodek)} onOddal={() => ustawOddalone(srodek)}>
         {uklad && (
           <>
             <svg class="linie" aria-hidden="true">
@@ -52,7 +54,7 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
                 <div key={k.id} class={`os ${wybrana ? 'on' : ''}`} data-p={k.id} tabIndex={0} role="button" style={{ transform: `translate(${k.x}px,${k.y}px)` }}
                   aria-label={`${nazwa(p)}, ${lata(p)}${wybrana ? ', otwórz kartę' : k.ukryci ? `, ukryci bliscy: ${k.ukryci}` : ''}`}>
                   <Awatar o={p} strona={k.strona} />
-                  <b>{p.imie}</b><span>{p.nazwisko}</span><small>{lata(p)}</small>
+                  <b>{p.imie}</b><span class={p.nazwisko.length > 14 ? 'dlugie' : ''}>{p.nazwisko}</span><small>{lata(p)}</small>
                   {!wybrana && k.ukryci > 0 && <i>+{k.ukryci}</i>}
                 </div>
               );

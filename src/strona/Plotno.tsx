@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Ikona } from './drobne.tsx';
+import { skala } from './tekst.ts';
 
 export type Pudlo = { x0: number; x1: number; y0: number; y1: number };
 type Props = {
@@ -10,6 +11,8 @@ type Props = {
   tryb: 'drzewo' | 'klepsydra' | 'wachlarz';
   onStuk: (id: string) => void;
   onStos: () => void;
+  /** Ktoś oddalił widok, więc jest miejsce na dalszą rodzinę. */
+  onOddal: () => void;
   children: ComponentChildren;
 };
 /** Telefon trzymany bokiem. Ta sama granica jest w styl.css. */
@@ -17,13 +20,15 @@ const niski = () => innerHeight <= 500;
 type Polozenie = { x: number; y: number; k: number };
 
 /** Przesuwanie palcem i myszą, szczypanie, kółko. Stuknięcie rozpoznaje po tym, że palec się nie ruszył. */
-export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) {
+export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }: Props) {
   const ekran = useRef<HTMLElement>(null);
   const scena = useRef<HTMLDivElement>(null);
   const v = useRef<Polozenie>({ x: innerWidth / 2, y: innerHeight / 2, k: 1 });
-  const teraz = useRef({ pudlo, tryb, onStuk, onStos });
-  teraz.current = { pudlo, tryb, onStuk, onStos };
+  const teraz = useRef({ pudlo, tryb, onStuk, onStos, onOddal });
+  teraz.current = { pudlo, tryb, onStuk, onStos, onOddal };
   const anim = useRef(0);
+  const startowe = useRef(1);
+  const dopasuj = useRef(false);
 
   const pokaz = () => {
     const { pudlo: b } = teraz.current;
@@ -47,10 +52,9 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
     anim.current = requestAnimationFrame(krok);
   };
   const okno = () => {
-    const waski = innerWidth < 861;
-    const strony = teraz.current.tryb === 'klepsydra' ? 52 : 0;
-    if (niski()) return { gora: 74 + strony, dol: innerHeight - 78, szer: innerWidth };
-    return { gora: (waski ? 138 : 84) + strony, dol: innerHeight - (innerWidth > 1199 ? 100 : 196), szer: innerWidth };
+    // Paski rosną z wielkością tekstu, więc mierzymy je zamiast zgadywać.
+    const pasek = (s: string) => document.querySelector(s)?.getBoundingClientRect();
+    return { gora: (pasek('.gora')?.bottom ?? 0) + 12, dol: Math.min(pasek('.mini')?.top ?? innerHeight, pasek('.nav')?.top ?? innerHeight) - 12, szer: innerWidth };
   };
   const calosc = () => {
     const o = okno();
@@ -59,14 +63,15 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
     jedz(o.szer / 2 - ((b.x0 + b.x1) / 2) * k, (o.gora + o.dol) / 2 - ((b.y0 + b.y1) / 2) * k, k);
   };
   const srodkuj = () => {
+    dopasuj.current = false;
     const o = okno();
     const { pudlo: b, tryb: t } = teraz.current;
-    if (niski()) return jedz(innerWidth / 2, t === 'wachlarz' ? o.dol - 60 : (o.gora + o.dol) / 2, t === 'klepsydra' ? 0.62 : 0.74);
+    if (niski()) return jedz(innerWidth / 2, t === 'wachlarz' ? o.dol - 60 : (o.gora + o.dol) / 2, startowe.current = t === 'klepsydra' ? 0.62 : 0.74);
     const telefon = innerWidth < 700;
     if (t === 'wachlarz') return telefon ? jedz(innerWidth / 2, o.dol - 90, 0.82) : calosc();
     const miejsce = o.dol - o.gora;
     const wys = b.y1 - b.y0;
-    const k = telefon ? 0.86 : Math.min(1, Math.max(0.64, miejsce / wys));
+    const k = startowe.current = telefon ? Math.min(1, 0.86 * skala()) : Math.min(1, Math.max(0.64, miejsce / wys));
     const y = telefon
       ? Math.min(o.gora + (t === 'klepsydra' ? 242 : miejsce * 0.56), o.dol - 80)
       : Math.max(o.gora, o.gora + (miejsce - wys * k) / 2) - b.y0 * k;
@@ -78,9 +83,21 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
     const k = Math.min(2.4, Math.max(0.2, p.k * f));
     v.current = { x: cx - ((cx - p.x) * k) / p.k, y: cy - ((cy - p.y) * k) / p.k, k };
     pokaz();
+    if (f < 1 && k < 0.8 * startowe.current) teraz.current.onOddal();
+  };
+
+  const pokazCalosc = () => {
+    dopasuj.current = true;
+    teraz.current.onOddal();
+    calosc();
   };
 
   useLayoutEffect(srodkuj, [klucz]);
+  // Po dołożeniu dalszej rodziny całość jest większa, więc dopasowujemy jeszcze raz.
+  useLayoutEffect(() => {
+    if (dopasuj.current) calosc();
+    dopasuj.current = false;
+  }, [pudlo.x0, pudlo.x1, pudlo.y0, pudlo.y1]);
   useEffect(() => {
     const el = ekran.current!;
     const palce = new Map<number, [number, number]>();
@@ -142,7 +159,7 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, children }: Props) 
       <div class="zoom">
         <button class="pm" aria-label="Powiększ" onClick={() => przybliz(1.3, innerWidth / 2, innerHeight / 2)}><Ikona co="plus" /></button>
         <button class="pm" aria-label="Pomniejsz" onClick={() => przybliz(0.77, innerWidth / 2, innerHeight / 2)}><Ikona co="minus" /></button>
-        <button class={tryb === 'drzewo' ? 'pm' : ''} aria-label="Pokaż całość" onClick={calosc}><Ikona co="calosc" /></button>
+        <button aria-label="Pokaż całość" onClick={pokazCalosc}><Ikona co="calosc" /></button>
       </div>
     </section>
   );

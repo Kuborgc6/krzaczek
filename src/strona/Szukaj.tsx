@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { WierszOsoby } from './drobne.tsx';
+import { PoleSzukania, WierszOsoby } from './drobne.tsx';
 import type { Rodzina } from './rodzina.ts';
 
 export function Szukaj({ r, onWybor }: { r: Rodzina; onWybor: (id: string) => void }) {
@@ -7,8 +7,7 @@ export function Szukaj({ r, onWybor }: { r: Rodzina; onWybor: (id: string) => vo
   const wyniki = r.szukaj(q);
   return (
     <div class="find" onKeyDown={(e) => { if (e.key === 'Escape') ustaw(''); }}>
-      <input class="pole" type="search" autocomplete="off" placeholder="Szukaj osoby" aria-label="Szukaj po imieniu, nazwisku, także z domu, miejscu lub roku"
-        value={q} onInput={(e) => ustaw(e.currentTarget.value)} />
+      <PoleSzukania q={q} podpowiedz="Szukaj osoby" opis="Szukaj po imieniu, nazwisku, także z domu, miejscu lub roku" onZmiana={ustaw} />
       {q.trim() && (
         <div class="hits">
           {wyniki.length

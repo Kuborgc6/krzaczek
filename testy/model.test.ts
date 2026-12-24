@@ -126,3 +126,12 @@ test('5000 osób poniżej sekundy', () => {
   zbudujDrzewo(b.l, null);
   expect(performance.now() - t).toBeLessThan(1000);
 });
+test('techniczne znaczniki z importu i puste fakty nie trafiają na kartę', () => {
+  const b = new Budowa();
+  b.os('x', 'Jan', 'X', 'm', { ur: 1950, zdarzenia: [
+    { type: '_UPD', opis: '6 NOV 2023 10:01:05 GMT -0600' }, { type: 'Residence' }, { type: 'Residence', kiedy: 1980 },
+    { type: 'Occupation', opis: 'Stolarz' }, { type: 'Burial' }] });
+  const o = zbudujDrzewo(b.l, null).osoby[0]!;
+  expect(o.fakty.map((f) => f.typ)).toEqual(['Zamieszkanie', 'Zawód']);
+  expect(o.nieZyje).toBe(true);
+});

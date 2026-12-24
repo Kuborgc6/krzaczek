@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Material } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { plik, wyloguj } from './api.ts';
-import { Awatar, Ikona, Obraz, WierszOsoby, Zakladki } from './drobne.tsx';
+import { plik } from './api.ts';
+import { Awatar, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
 import { foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
 import { pasuje, rdzen, slowa, type Rodzina } from './rodzina.ts';
 
@@ -17,10 +17,9 @@ export const Kafel = ({ m, onClick }: { m: Material; onClick: () => void }) => (
   </button>
 );
 
-export function Dokumenty({ r, folder, nav, login, onWyloguj }: { r: Rodzina; folder: string; nav: Nawigacja; login: string; onWyloguj: () => void }) {
+export function Dokumenty({ r, folder, nav }: { r: Rodzina; folder: string; nav: Nawigacja }) {
   const [q, ustawQ] = useState('');
   const [filtr, ustawFiltr] = useState<Filtr>('wszystko');
-  const [blad, ustawBlad] = useState('');
   const [ile, ustawIle] = useState(PORCJA);
   const wszystkie = r.drzewo.materialy;
   const znalezione = szukajSkanow(r, folder ? wFolderze(wszystkie, folder) : wszystkie, q)
@@ -35,8 +34,8 @@ export function Dokumenty({ r, folder, nav, login, onWyloguj }: { r: Rodzina; fo
         {folder
           ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1></div>
           : <h1>Dokumenty</h1>}
-        <input class="pole" type="search" autocomplete="off" value={q} placeholder={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'}
-          aria-label="Szukaj po opisie, osobie, roku lub rodzaju" onInput={(e) => { ustawQ(e.currentTarget.value); ustawIle(PORCJA); }} />
+        <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
+          onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
         {katalogi.length > 0 && (
           <>
             <h2>Foldery</h2>
@@ -50,8 +49,6 @@ export function Dokumenty({ r, folder, nav, login, onWyloguj }: { r: Rodzina; fo
           ? <div class="pics">{znalezione.slice(0, ile).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ skan: m.id })} />)}</div>
           : <p>{szuka ? 'Nic nie pasuje. Spróbuj imienia, roku albo jednego słowa z opisu.' : 'Nic tu jeszcze nie ma.'}</p>}
         {znalezione.length > ile && <button class="g j bialy" onClick={() => ustawIle(ile + PORCJA)}>Pokaż kolejne ({znalezione.length - ile})</button>}
-        {!folder && <p class="stopka">Wchodzisz jako {login}. <button class="tekstowy" onClick={() => void wyloguj().then(onWyloguj, () => ustawBlad('Nie udało się wylogować. Sprawdź internet i spróbuj jeszcze raz.'))}>Wyloguj</button></p>}
-        <div role="alert">{blad && <p class="zolta">{blad}</p>}</div>
       </div>
     </section>
   );

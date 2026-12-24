@@ -11,6 +11,8 @@ const IKONY = {
   minus: <path d="M5 12h14" />,
   wstecz: <path d="m14.5 5-7 7 7 7" />,
   zamknij: <path d="M6 6l12 12M18 6 6 18" />,
+  ustawienia: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>,
+  szukaj: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
   calosc: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
 };
 export const Ikona = ({ co }: { co: keyof typeof IKONY }) => <svg class="ik" viewBox="0 0 24 24" aria-hidden="true">{IKONY[co]}</svg>;
@@ -59,6 +61,13 @@ export function Obraz({ id, rodzaj, opis }: { id: string; rodzaj: 'miniatura' | 
   if (brak) return <span class="brak">{brak}</span>;
   return <img src={plik(id, rodzaj)} alt={opis || 'Skan bez opisu'} loading={rodzaj === 'miniatura' ? 'lazy' : 'eager'} onError={() => void powodBraku(plik(id, rodzaj)).then(ustaw)} />;
 }
+
+export const PoleSzukania = ({ q, podpowiedz, opis, onZmiana }: { q: string; podpowiedz: string; opis: string; onZmiana: (q: string) => void }) => (
+  <div class="lupa">
+    <Ikona co="szukaj" />
+    <input class="pole" type="search" autocomplete="off" placeholder={podpowiedz} aria-label={opis} value={q} onInput={(e) => onZmiana(e.currentTarget.value)} />
+  </div>
+);
 
 export const Zakladki = <T extends string>({ nazwa, wybrana, opcje, onWybor }: { nazwa: string; wybrana: T; opcje: [T, string][]; onWybor: (t: T) => void }) => (
   <div class="tabs" role="group" aria-label={nazwa}>

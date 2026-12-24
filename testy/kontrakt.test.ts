@@ -48,7 +48,7 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     const r = new Rodzina(d);
     for (const { id } of d.osoby) {
       for (const typ of ['drzewo', 'klepsydra'] as const) {
-        const k = ulozDrzewo(r, { typ, srodek: id, strona: '', rodzenstwoRozwiniete: true, waski: false }).karty;
+        const k = ulozDrzewo(r, { typ, srodek: id, strona: '', rodzenstwoRozwiniete: true, waski: false, szeroki: true }).karty;
         if (k.some((a, i) => k.slice(i + 1).some((b) => Math.abs(a.x - b.x) < KARTA.w && Math.abs(a.y - b.y) < KARTA.h))) expect.fail(`${typ} ${id}`);
       }
       ulozWachlarz(r, id, false);

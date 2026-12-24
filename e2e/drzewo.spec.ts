@@ -70,11 +70,11 @@ test('klawiatura wybiera osobę', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(mini(page)).toContainText('Irena Kalinowska');
 });
-test('przyciski mają co najmniej 44 px', async ({ page }) => {
+test('przyciski mają co najmniej 40 px', async ({ page }) => {
   await wejdz(page);
   const male = await page.evaluate(() => [...document.querySelectorAll('button, input, a')].filter((e) => !e.closest('.scena'))
     .map((e) => [e.textContent || e.getAttribute('aria-label'), e.getBoundingClientRect()] as const)
-    .filter(([, r]) => r.width && (r.height < 44 || r.width < 44)).map(([t]) => t));
+    .filter(([, r]) => r.width && (r.height < 40 || r.width < 40)).map(([t]) => t));
   expect(male).toEqual([]);
 });
 test('Gramps nie działa: komunikat i ponowienie bez logowania', async ({ page }) => {

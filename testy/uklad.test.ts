@@ -8,7 +8,7 @@ import { Budowa, maliszewscy } from './zmyslone.ts';
 
 const mala = new Rodzina(zbudujDrzewo(maliszewscy(), 'and'));
 const duza = new Rodzina(zbudujDrzewo(duzaRodzina(), 'and'));
-const w = (srodek: string, o: Partial<Widok> = {}): Widok => ({ typ: 'drzewo', srodek, strona: '', rodzenstwoRozwiniete: false, waski: false, ...o });
+const w = (srodek: string, o: Partial<Widok> = {}): Widok => ({ typ: 'drzewo', srodek, strona: '', rodzenstwoRozwiniete: false, waski: false, szeroki: false, ...o });
 const nachodzi = (u: Uklad) => {
   const k = [...u.karty, ...(u.stos ? [{ ...u.stos, id: 'stos' }] : [])];
   return k.some((a, i) => k.slice(i + 1).some((b) => Math.abs(a.x - b.x) < KARTA.w && Math.abs(a.y - b.y) < KARTA.h));
@@ -37,6 +37,10 @@ test('400 osób: w żadnym widoku karty się nie nakładają ani nie powtarzają
             if (u.karty[0]!.id !== id || u.karty[0]!.x || u.karty[0]!.y) expect.fail(`środek ${id}`);
             najwiecej = Math.max(najwiecej, u.karty.length);
           }
+  for (const { id } of ludzie) {
+    const u = ulozDrzewo(duza, w(id, { szeroki: true }));
+    if (nachodzi(u) || new Set(u.karty.map((k) => k.id)).size !== u.karty.length || u.stos) expect.fail(`szeroki ${id}`);
+  }
   expect(najwiecej).toBeLessThanOrEqual(60);
 });
 test('dwa śluby Andrzeja, dzieci pod właściwym', () => {
@@ -92,4 +96,20 @@ test('pętla w danych i osoba samotna', () => {
   ulozWachlarz(r, 'a', true);
   expect(performance.now() - t).toBeLessThan(100);
   expect(ulozDrzewo(r, w('c'))).toMatchObject({ karty: [{ id: 'c' }], linie: [], stos: null });
+});
+test('szeroki widok: pradziadkowie, rodzeństwo rodziców i swoje', () => {
+  const id = (u: Uklad) => u.karty.map((k) => k.id);
+  const bliskie = id(ulozDrzewo(mala, w('mic')));
+  const u = ulozDrzewo(mala, w('mic', { szeroki: true }));
+  for (const x of ['ant', 'ste', 'fra', 'hel', 'ewa']) {
+    expect(bliskie).not.toContain(x);
+    expect(id(u)).toContain(x);
+  }
+  const k = Object.fromEntries(u.karty.map((x) => [x.id, x]));
+  expect(k.ewa!.y).toBe(k.and!.y);
+  expect(k.ewa!.x).toBeLessThan(k.and!.x);
+  expect(k.ant!.y).toBeLessThan(k.zyg!.y);
+  const a = ulozDrzewo(mala, w('and', { szeroki: true }));
+  expect(id(a)).toEqual(expect.arrayContaining(['joz', 'wan', 'ewa']));
+  expect(a.linie.filter((l) => l.przerywana)).toHaveLength(1);
 });

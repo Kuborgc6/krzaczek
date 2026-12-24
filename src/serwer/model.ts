@@ -124,7 +124,9 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
       ur: wskazane(p.birth_ref_index, 'Birth'),
       zm: wskazane(p.death_ref_index, 'Death'),
       nieZyje: swoje.some((z) => PO_SMIERCI.has(z.type)),
-      fakty: swoje.filter((z) => z.type !== 'Birth' && z.type !== 'Death').map((z) => fakt(z)!).sort((a, b) => poDacie(a.data, b.data)),
+      // Typy z podkreślnikiem to znaczniki programu, z którego importowano drzewo (np. _UPD z MyHeritage).
+      fakty: swoje.filter((z) => z.type !== 'Birth' && z.type !== 'Death' && !z.type.startsWith('_')).map((z) => fakt(z)!)
+        .filter((f) => f.data || f.miejsce || f.opis.trim()).sort((a, b) => poDacie(a.data, b.data)),
       rodzice: (rodzona ?? rodzicielskie[0])?.handle ?? null,
       zwiazki: p.family_list.filter((id) => zw.has(id)).sort((a, b) => poDacie(zw.get(a)!.slub?.data, zw.get(b)!.slub?.data)),
       foto,

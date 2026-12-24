@@ -66,7 +66,7 @@ test('miniatury ładują się dopiero przy przewijaniu', async ({ page }) => {
   await expect(page.getByTestId('skan')).toHaveCount(90);
 });
 test('wylogowanie', async ({ page }) => {
-  await wejdz(page, '/#/dokumenty');
+  await wejdz(page, '/#/ustawienia');
   await page.getByRole('button', { name: 'Wyloguj' }).click();
   await expect(page.getByLabel('Login')).toBeVisible();
   await page.reload();
@@ -83,9 +83,9 @@ test('chwilowy błąd to nie „Nie ma pliku”', async ({ page }) => {
   await expect(page.getByRole('dialog').locator('.photo img')).toBeVisible();
 });
 test('nieudane wylogowanie mówi o tym wprost', async ({ page }) => {
-  await wejdz(page, '/#/dokumenty');
+  await wejdz(page, '/#/ustawienia');
   await page.route('**/api/wylogowanie', (r) => r.abort());
   await page.getByRole('button', { name: 'Wyloguj' }).click();
   await expect(page.getByRole('alert')).toContainText('Nie udało się wylogować');
-  await expect(page.getByRole('heading', { name: 'Dokumenty', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeVisible();
 });

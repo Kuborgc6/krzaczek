@@ -161,7 +161,7 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 2. **Świeża kopia** bazy i zdjęć oraz próba jej odtworzenia obok.
 3. **Wersja Grampsa.** Zrobione 24.12.2026: na serwerze jest Gramps 6.0.8 i Web API 3.27.2, test kontraktu na tym zestawie przechodzi. Po każdej aktualizacji Grampsa powtórzyć.
 4. **Konta.** Każdy domownik ma własne, rola Editor. Administratorzy: Owner. Adres samego Grampsa tylko dla administratorów.
-5. **Numer wersji obrazu** zamiast `latest`, żeby aktualizacje przychodziły wtedy, gdy ktoś na nie patrzy.
+5. **Obraz `latest` zostaje** (decyzja JJ, 24.12.2026), bo brat rzadko ma dostęp do serwera. Nowa wersja wchodzi sama, więc na `main` trafia tylko to, co przeszło wszystkie testy, a zmiany w sposobie zapisu dopiero po zgodzie JJ i świeżej kopii. Do starej wersji wraca się, wpisując jej numer przy `image`.
 6. **Włączenie zapisu** na końcu, gdy punkty 1–5 są odhaczone: `docs/uruchomienie.md`, punkt 6.
 
 ## Kolejność

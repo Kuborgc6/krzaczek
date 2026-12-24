@@ -147,3 +147,16 @@ test('ponowne stuknięcie w menu nie zapycha przycisku wstecz', async ({ page })
   await page.goBack();
   await expect(mini(page)).toContainText('Andrzej');
 });
+
+// Odczyt pamięci w tej samej chwili, w której ekran pokazuje nową osobę.
+test('oglądana osoba zapisuje się razem z ekranem, nie chwilę po nim', async ({ page }) => {
+  await wejdz(page, '/#/drzewo/and');
+  await osoba(page, 'zyg').focus();
+  const wynik = page.evaluate(() => new Promise<string>((ok) => {
+    new MutationObserver((_, o) => { if (document.querySelector('.mini b')!.textContent!.includes('Zygmunt')) { o.disconnect(); ok(JSON.stringify(Object.values(localStorage))); } })
+      .observe(document.querySelector('.mini')!, { subtree: true, characterData: true, childList: true });
+  }));
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Enter');
+  expect(await wynik).toContain('zyg');
+});

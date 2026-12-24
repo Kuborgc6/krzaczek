@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Drzewo as Dane } from '../wspolne/typy.ts';
 import { BladApi, ja, pobierzDrzewo, WEJSCIE_WYGASLO } from './api.ts';
 import { useAdres } from './adres.ts';
@@ -71,7 +71,7 @@ function Srodek({ drzewo, login, admin, onWyloguj }: { drzewo: Dane; login: stri
   const [typ, ustawTyp] = useState<Typ>('drzewo');
   const zapamietana = pamiec.wez();
   const srodek = [ekran === 'drzewo' ? co : '', zapamietana, drzewo.start].find((x) => r.jest(x)) ?? null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!srodek || ekran !== 'drzewo') return;
     pamiec.daj(srodek);
     // Pierwszy ekran też musi mieć osobę w adresie, inaczej „wstecz” trafiłoby do ostatnio oglądanej.

@@ -32,12 +32,14 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
   const szuka = t.length > 0;
   const czeka = zmiany && !folder && !szuka ? wFolderze(wszystkie, DO_OPISANIA).length : 0;
 
+  const dodaj = zmiany && <button class="g dodaj" onClick={() => nav.idz({ ekran: 'dodaj', co: folder.startsWith('p:') ? folder : '' })}><Ikona co="plus" />Dodaj</button>;
+
   return (
     <section class="view">
       <div class="wrap">
         {folder
-          ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1><Dom nav={nav} /></div>
-          : <div class="gl"><h1>Dokumenty</h1><Dom nav={nav} /></div>}
+          ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1>{dodaj}<Dom nav={nav} /></div>
+          : <div class="gl"><h1>Dokumenty</h1>{dodaj}<Dom nav={nav} /></div>}
         <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
           onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
         {czeka > 0 && <button class="czeka" onClick={() => nav.idz({ co: DO_OPISANIA })}><b>Do opisania: {czeka}</b><span>Kto i kiedy? Dopisz, póki ktoś pamięta.</span></button>}

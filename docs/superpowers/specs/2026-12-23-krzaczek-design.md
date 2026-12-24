@@ -25,7 +25,7 @@ Miarą prostoty jest senior bez pomocy przy komputerze i telefonie.
 
 ## Ekrany
 
-Menu ma pozycje: Drzewo, Dokumenty, Ustawienia, a od etapu 3 także Dodaj. Zgłoszenia administrator otwiera z Ustawień. Kolory, krój pisma (Figtree) i kształty pochodzą z planera posiłków: ciepłe różowe tło, śliwka, koral, pastelowe kafle.
+Menu ma pozycje: Drzewo, Dokumenty, Ustawienia. Przycisk „Dodaj” jest w Dokumentach i na karcie osoby. Zgłoszenia administrator otwiera z Ustawień. Kolory, krój pisma (Figtree) i kształty pochodzą z planera posiłków: ciepłe różowe tło, śliwka, koral, pastelowe kafle.
 
 ### Drzewo i 400 osób
 
@@ -159,7 +159,7 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 
 1. **Stałe miejsce na sesje.** Dopisać w compose wolumen `/data` według `docs/uruchomienie.md`, punkt „Koniec z wylogowywaniem”. Bez tego każda aktualizacja wylogowuje całą rodzinę.
 2. **Świeża kopia** bazy i zdjęć oraz próba jej odtworzenia obok.
-3. **Wersja Grampsa.** Sprawdzić, czy to 3.27.3 lub nowsza. Jeśli starsza, powtórzyć na niej test kontraktu.
+3. **Wersja Grampsa.** Zrobione 24.12.2026: na serwerze jest Gramps 6.0.8 i Web API 3.27.2, test kontraktu na tym zestawie przechodzi. Po każdej aktualizacji Grampsa powtórzyć.
 4. **Konta.** Każdy domownik ma własne, rola Editor. Administratorzy: Owner. Adres samego Grampsa tylko dla administratorów.
 5. **Numer wersji obrazu** zamiast `latest`, żeby aktualizacje przychodziły wtedy, gdy ktoś na nie patrzy.
 6. **Włączenie zapisu** na końcu, gdy punkty 1–5 są odhaczone: `docs/uruchomienie.md`, punkt 6.

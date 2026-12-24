@@ -11,7 +11,7 @@ mkdir -p "$KAT/dom"
 cd "$KAT"
 if [ ! -x sr/bin/gramps ]; then
   /usr/bin/python3.12 -m venv --system-site-packages sr
-  sr/bin/pip install -q gramps-webapi==3.27.3
+  sr/bin/pip install -q gramps-webapi==3.27.2 gramps==6.0.8   # tak jak na serwerze
 fi
 PRZYKLAD="$KAT/sr/share/doc/gramps/example/gramps"
 export GRAMPSHOME="$KAT/dom" GRAMPS_RESOURCES="$KAT/sr/share" LANG=C.UTF-8 PATH="$KAT/sr/bin:$PATH"

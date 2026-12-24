@@ -17,7 +17,7 @@ export function Dodaj({ r, nav, osoba, wysylka: w }: { r: Rodzina; nav: Nawigacj
   return (
     <section class="view">
       <div class="wrap">
-        <div class="gl"><h1>Dodaj</h1><Dom nav={nav} /></div>
+        <div class="gl"><button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ ekran: 'dokumenty', co: osoba })}><Ikona co="wstecz" /></button><h1>Dodaj</h1><Dom nav={nav} /></div>
         <div class="karta wybor">
           <h2>Zdjęcia i dokumenty</h2>
           {kto && <p>Od razu podpiszę: <b>{nazwa(r.osoba(kto))}</b></p>}

@@ -99,8 +99,10 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
   }, [srodek, ekran, co]);
   const material = skan ? drzewo.materialy.find((m) => m.id === skan) : null;
 
-  const menu = (k: typeof ekran, t: string) => (
-    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => (k === 'drzewo' ? nav.doDrzewa(srodek ?? '') : nav.idz({ ekran: k, co: '' }))}><Ikona co={k} />{t}{k === 'ustawienia' && admin && zgl.zgloszenia.length > 0 && <span class="licznik" aria-label={`zgłoszenia: ${zgl.zgloszenia.length}`}>{zgl.zgloszenia.length}</span>}</button>
+  // „Dodaj” otwiera się z Dokumentów i do nich należy.
+  const wMenu = ekran === 'dodaj' ? 'dokumenty' : ekran;
+  const menu = (k: 'drzewo' | 'dokumenty' | 'ustawienia', t: string) => (
+    <button class={wMenu === k ? 'on' : ''} aria-current={wMenu === k ? 'page' : undefined} onClick={() => (k === 'drzewo' ? nav.doDrzewa(srodek ?? '') : nav.idz({ ekran: k, co: '' }))}><Ikona co={k} />{t}{k === 'ustawienia' && admin && zgl.zgloszenia.length > 0 && <span class="licznik" aria-label={`zgłoszenia: ${zgl.zgloszenia.length}`}>{zgl.zgloszenia.length}</span>}</button>
   );
   return (
     <>
@@ -111,7 +113,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
-      <nav class={`nav ${zapis ? 'cztery' : ''}`} aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{zapis && menu('dodaj', 'Dodaj')}{menu('ustawienia', 'Ustawienia')}</nav>
+      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
       {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
     </>

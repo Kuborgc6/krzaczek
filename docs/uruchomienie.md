@@ -21,7 +21,7 @@ Reszta tej strony opisuje pełne ustawienie, z wersją wpisaną na stałe.
 
 Najpierw osobny Gramps z przykładowym drzewem, własnymi wolumenami i własnym `SECRET_KEY`. Żadnego wspólnego wolumenu z prawdziwym drzewem. Przykładowe drzewo `example.gramps` jest w paczce Grampsa. W Gramps Web załóż konta próbne: właściciel (Owner) i redaktor (Editor).
 
-Sprawdzone z Gramps Web API 3.27.3.
+Sprawdzone z Gramps Web API 3.27.2 (ta wersja działa na serwerze) i 3.27.3.
 
 ## 2. Cloudflare Access
 
@@ -100,7 +100,7 @@ Potem `docker compose up -d frontend`. Ten jeden raz wszyscy zalogują się jesz
 ## 5. Przełączenie na prawdziwe drzewo
 
 1. Zrób świeżą kopię bazy i zdjęć, i sprawdź, że da się ją odtworzyć obok.
-2. Każdy domownik ma własne konto w Grampsie. Domownicy: rola Editor. Administratorzy: Owner.
+2. Każdy domownik ma własne konto w Grampsie. Domownicy: rola Editor. Administratorzy (JJ i brat): Owner. Jeden z nich może mieć rolę Admin, wtedy ustawi drugiemu nowe hasło; dwóch Ownerów tego sobie nawzajem nie zrobi.
 3. Zmień `GRAMPS_URL` na prawdziwego Grampsa i wykonaj `docker compose up -d krzaczek`.
 
 Rola Editor pozwala też usuwać w samym Grampsie, dlatego punkt o jego adresie w kroku 4 jest ważny.

@@ -18,7 +18,10 @@ const media = (s: Serwer, desc: string) => s.stan.listy.media.find((m) => m.desc
 
 test('kilka plików naraz, opis po kolei, osoba na twarzy, folder', async ({ page, serwer }) => {
   const bledy = await wejdz(page);
-  await page.getByRole('navigation').getByRole('button', { name: 'Dodaj' }).click();
+  await expect(page.getByRole('navigation').getByRole('button')).toHaveText(['Drzewo', 'Dokumenty', 'Ustawienia']);
+  await page.getByRole('navigation').getByRole('button', { name: 'Dokumenty' }).click();
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.getByRole('navigation').getByRole('button', { name: 'Dokumenty' })).toHaveAttribute('aria-current', 'page');
   await wybierz(page, [jpg('a.jpg'), jpg('b.jpg')]);
   await expect(page.getByText('Zapisane: 2')).toBeVisible();
   await bezPrzewijania(page);
@@ -44,6 +47,13 @@ test('kilka plików naraz, opis po kolei, osoba na twarzy, folder', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Do opisania');
   await expect(page.getByTestId('skan').filter({ hasText: 'Bez opisu' }).first()).toBeVisible();
   expect(bledy).toEqual([]);
+});
+test('„Dodaj” w folderze osoby od razu ją podpisuje, wstecz wraca do folderu', async ({ page }) => {
+  await wejdz(page, '/#/dokumenty/p:zyg');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.getByText('Od razu podpiszę: Zygmunt')).toBeVisible();
+  await page.getByRole('button', { name: 'Wróć', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zygmunt Maliszewski');
 });
 test('nieudany plik: wiadomo który, ponowienie bez dubla', async ({ page, serwer }) => {
   await wejdz(page, '/#/dodaj');
@@ -131,7 +141,7 @@ test('zgłoszenie: domownik zgłasza i cofa, administrator ogląda i usuwa', asy
   expect(serwer.stan.listy.media.some((m) => m.handle === 'm1')).toBe(false);
   await drugi.close();
 });
-test('menu z „Dodaj” mieści się i przyciski są duże, także przy największym tekście', async ({ page, serwer }) => {
+test('menu mieści się i przyciski są duże, także przy największym tekście', async ({ page, serwer }) => {
   await wejdz(page, '/#/ustawienia');
   await page.getByRole('button', { name: 'Największy' }).click();
   for (const adres of ['/#/dodaj', '/#/dokumenty', '/#/dokumenty/-/skan/m1', '/#/ustawienia', '/#/drzewo/and/osoba/ire']) {

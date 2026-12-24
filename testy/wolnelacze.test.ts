@@ -4,7 +4,8 @@ import { expect, test } from 'vitest';
 
 /** Node przed 22.24 wywracał cały serwer, gdy odbiorca czytał wolniej, niż Gramps wysyłał, a Gramps zamknął połączenie. */
 test('wolny odbiorca dostaje całość i nie wywraca serwera', async () => {
-  const ile = [65, 70, 80, 100, 128].map((kb) => kb * 1024);
+  // Dokładnie tyle mieści bufor, więc ostatni kawałek wstrzymuje odbiór tuż przed końcem połączenia.
+  const ile = [64, 64, 64, 256].map((kb) => kb * 1024);
   const s = createServer((c) => {
     c.on('error', () => {});
     c.once('data', (d) => {

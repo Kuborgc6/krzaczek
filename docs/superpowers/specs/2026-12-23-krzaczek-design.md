@@ -25,11 +25,11 @@ Miarą prostoty jest senior bez pomocy przy komputerze i telefonie.
 
 ## Ekrany
 
-Menu ma trzy pozycje: Drzewo, Dodaj, Dokumenty. Administrator widzi też Zgłoszenia. Kolory, krój pisma (Figtree) i kształty pochodzą z planera posiłków: ciepłe różowe tło, śliwka, koral, pastelowe kafle.
+Menu ma pozycje: Drzewo, Dokumenty, Ustawienia, a od etapu 3 także Dodaj. Zgłoszenia administrator otwiera z Ustawień. Kolory, krój pisma (Figtree) i kształty pochodzą z planera posiłków: ciepłe różowe tło, śliwka, koral, pastelowe kafle.
 
 ### Drzewo i 400 osób
 
-Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknięcie w kogoś stawia go na środku: jego bliscy się rozwijają, a osoby z drugiego końca zwijają. Znaczek „+3” mówi, ile bliskich osób jest jeszcze schowanych. Przycisk wstecz wraca do poprzedniej osoby. Ponowne stuknięcie w osobę na środku otwiera jej kartę.
+Na ekranie nigdy nie ma całej rodziny, tylko otoczenie wybranej osoby. Stuknięcie w kogoś stawia go na środku: jego bliscy się rozwijają, a osoby z drugiego końca zwijają. Znaczek „+3” mówi, ile bliskich osób jest jeszcze schowanych. Przycisk wstecz zamyka ekran i nie cofa po kolejnych osobach. Domek wraca do drzewa. Ponowne stuknięcie w osobę na środku otwiera jej kartę.
 
 | Widok | Co pokazuje |
 |---|---|
@@ -66,7 +66,31 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ
 - Folder to widok, nie miejsce: ten sam skan może być w kilku, a pliki nigdzie się nie przenoszą.
 - Etykiety są zapisane w Grampsie jako tagi. Foldery osób wynikają z podpisów, więc nie wymagają zapisu.
 
-Tekst podstawowy ma 18 px, główne przyciski 52 px, a każda ikona w menu ma podpis.
+### Ustawienia
+
+Jest: wielkość tekstu (osobno na każdym urządzeniu), login i rola, wylogowanie. Dochodzi:
+
+| Część | Co robi | Kto widzi | Kiedy |
+|---|---|---|---|
+| Zmień hasło | obecne hasło, nowe dwa razy, przycisk „Pokaż hasło” | każdy | 2a |
+| Osoba na start | po wejściu drzewo otwiera się na wybranej osobie zamiast na ostatnio oglądanej | każdy | 2a |
+| O aplikacji | numer wersji, godzina pobrania danych, „Odśwież dane” | każdy | 2a |
+| Zgłoszenia | lista spraw do załatwienia z licznikiem przy Ustawieniach | administrator | 3 |
+| Domownicy | lista kont z rolami i „Ustaw nowe hasło” dla kogoś, kto zapomniał | administrator | 3 |
+
+Zmiana hasła, sprawdzona na uruchomionym Grampsie 3.27.3 (`POST /api/users/-/password/change`):
+
+- Działa w każdej roli i wymaga obecnego hasła. Błędne obecne hasło daje 403.
+- Zwraca nowe tokeny. Pośrednik podmienia je w bieżącej sesji, więc osoba zostaje zalogowana. Bez podmiany wyleciałaby z aplikacji.
+- Pozostałe urządzenia tracą sesję: odświeżenie daje 403, a wydany wcześniej krótki token działa do swojego końca. Pośrednik usuwa więc od razu także swoje pozostałe sesje tego loginu. Ekran uprzedza o tym przed zapisem.
+- Gramps przyjmuje nawet hasło z jednej litery. Pośrednik wymaga co najmniej 8 znaków, bez wymuszania cyfr i znaków specjalnych.
+- Próby z błędnym hasłem liczą się do tego samego limitu co logowanie. Haseł nie zapisujemy w dziennikach.
+- Zmienia się tylko konto, nie drzewo. To jest też hasło do samego Grampsa.
+- Starsza wersja Grampsa może nie zwrócić tokenów. Wtedy aplikacja prosi o ponowne zalogowanie.
+
+Zapomniane hasło: link z Grampsa wymaga skonfigurowanej poczty na serwerze i maila przy koncie, dlatego zamiast niego jest „Ustaw nowe hasło” u administratora. Gramps pozwala na to tylko wobec niższej roli, więc jeden właściciel nie zmieni hasła drugiemu.
+
+Tekst domyślnie jest średni, a w Ustawieniach można go zmniejszyć lub powiększyć. Przyciski mają co najmniej 40 px, a każda ikona w menu ma podpis.
 
 ## Dodawanie i poprawianie osób
 
@@ -133,8 +157,9 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 
 1. Zatwierdzenie makiety, najwyżej dwie rundy uwag.
 2. Wersja do oglądania: logowanie, drzewo, wyszukiwarka, karta, zdjęcia. Na testowym Grampsie.
-3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia. Na testowym Grampsie.
-4. Przełączenie na właściwe drzewo po świeżej kopii zapasowej.
+   - 2a. Ustawienia: zmiana hasła, osoba na start, odświeżanie danych. Nie zapisuje niczego w drzewie.
+3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia, konta domowników. Na testowym Grampsie.
+4. Włączenie zapisu we właściwym drzewie po świeżej kopii zapasowej. Oglądanie działa na nim już od etapu 2.
 5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
 
 Testy automatyczne sprawdzają przede wszystkim, że domownik nie usunie niczego żadną drogą przez pośrednika, oraz że wgrany opis widać w Grampsie. Praca odbywa się wyłącznie na zmyślonych danych.

@@ -37,7 +37,7 @@ Krzaczek sam sprawdza podpis Cloudflare przy każdym wejściu, więc wejście z 
 ```yaml
 services:
   krzaczek:
-    image: ghcr.io/kuborgc6/krzaczek:0.2.1-SKROT   # konkretna wersja, nie latest
+    image: ghcr.io/kuborgc6/krzaczek:0.3.0-SKROT   # konkretna wersja, nie latest
     restart: unless-stopped
     environment:
       GRAMPS_URL: http://grampsweb-test:5000       # najpierw testowy Gramps
@@ -69,6 +69,24 @@ networks:
 Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 
 Wolumen `/data` trzyma tylko zaszyfrowane sesje. Jego utrata oznacza ponowne logowanie, nic więcej.
+
+### Koniec z wylogowywaniem
+
+Gdy usługa nie ma wolumenu, każda aktualizacja kasuje sesje i wszyscy logują się od nowa. Wystarczy raz dopisać dwie rzeczy. W usłudze Krzaczka (na serwerze nazywa się `frontend`):
+
+```yaml
+    volumes:
+      - krzaczek-dane:/data
+```
+
+Na końcu pliku, na tym samym poziomie co `services:`. Jeśli jest tam już `volumes:`, dopisz do niego samą drugą linię:
+
+```yaml
+volumes:
+  krzaczek-dane:
+```
+
+Potem `docker compose up -d frontend`. Ten jeden raz wszyscy zalogują się jeszcze od nowa. `SESSION_SECRET` nie jest potrzebny, sekret zapisuje się w tym samym miejscu.
 
 ## 4. Sprawdzenie
 

@@ -98,3 +98,23 @@ test('plik, z którego Gramps nie robi podglądu, to nie jest brak pliku', async
   expect([r.status, await r.json()]).toEqual([415, { blad: 'Brak podglądu' }]);
   expect((await p.pytaj('/api/plik/m1/oryginal', tata)).status).toBe(200);
 });
+test('odświeżenie na życzenie pomija zapas i podaje godzinę pobrania', async () => {
+  const pobrano = async (s: string) => { const r = await p.pytaj(s, tata); return [r.status, r.headers.get('x-pobrano')]; };
+  const [, przed] = await pobrano('/api/drzewo');
+  expect(Math.abs(Date.now() - Date.parse(przed as string))).toBeLessThan(5000);
+  przesun(20_000);
+  expect(await pobrano('/api/drzewo')).toEqual([200, przed]);
+  p.gramps.stan.listy.people.find((o) => o.handle === 'and')!.primary_name.first_name = 'Jędrzej';
+  const [, po] = await pobrano('/api/drzewo?swieze');
+  expect(Date.parse(po as string)).toBeGreaterThan(Date.parse(przed as string));
+  expect((await drzewo(tata)).osoby.find((o) => o.id === 'and')!.imie).toBe('Jędrzej');
+  // Przy awarii nie udajemy, że dane są nowe.
+  przesun(10_000);
+  p.gramps.stan.awaria = true;
+  expect((await pobrano('/api/drzewo?swieze'))[0]).toBe(503);
+  expect((await pobrano('/api/drzewo'))[0]).toBe(200);
+});
+test('szybkie powtórki odświeżania nie męczą Grampsa', async () => {
+  for (let i = 0; i < 4; i++) await p.pytaj('/api/drzewo?swieze', tata);
+  expect(listPeople()).toBe(1);
+});

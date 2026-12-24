@@ -86,6 +86,6 @@ test('nieudane wylogowanie mówi o tym wprost', async ({ page }) => {
   await wejdz(page, '/#/ustawienia');
   await page.route('**/api/wylogowanie', (r) => r.abort());
   await page.getByRole('button', { name: 'Wyloguj' }).click();
-  await expect(page.getByRole('alert')).toContainText('Nie udało się wylogować');
+  await expect(page.getByRole('alert').filter({ hasText: /./ })).toContainText('Nie udało się wylogować');
   await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeVisible();
 });

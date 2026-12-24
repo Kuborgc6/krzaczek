@@ -1,12 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function wejdz(page: Page, adres = '/') {
+export async function wejdz(page: Page, adres = '/', login = 'tata', haslo = 'ogrod-test') {
   const bledy: string[] = [];
   page.on('pageerror', (e) => bledy.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) bledy.push(m.text()); });
   await page.goto(adres);
-  await page.getByLabel('Login').fill('tata');
-  await page.getByLabel('Hasło').fill('ogrod-test');
+  await page.getByLabel('Login').fill(login);
+  await page.getByLabel('Hasło').fill(haslo);
   await page.getByRole('button', { name: 'Wejdź' }).click();
   await expect(page.getByRole('navigation')).toBeVisible();
   return bledy;

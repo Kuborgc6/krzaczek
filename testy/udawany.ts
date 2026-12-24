@@ -6,7 +6,7 @@ import type { SuroweListy } from '../src/serwer/model.ts';
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
 const EDYTOR = ['ViewPrivate', 'AddObject', 'EditObject', 'DeleteObject'];
-export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?: boolean }> = {
+export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?: boolean; zmian?: number }> = {
   jj: { haslo: 'krzaczek-test', prawa: [...EDYTOR, 'EditOtherUser'] },
   tata: { haslo: 'ogrod-test', prawa: EDYTOR },
   gosc: { haslo: 'gosc-test', prawa: [] },
@@ -17,11 +17,11 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
   const stan = {
     listy, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(), bezPodgladu: new Set<string>(),
     zapytania: [] as string[], nieznane: [] as string[], tokenyO: [] as number[], odmowy429: 0,
-    svg: new Set<string>(), konta: structuredClone(KONTA),
+    svg: new Set<string>(), bezTokenow: false, konta: structuredClone(KONTA),
   };
   let ostatni = -Infinity;
   const token = (kto: string, typ: string) =>
-    `${b64({ alg: 'none' })}.${b64({ sub: kto, type: typ, permissions: stan.konta[kto]!.prawa, exp: Math.floor(Date.now() / 1000) + (o.zycieS ?? 900) })}.podpis`;
+    `${b64({ alg: 'none' })}.${b64({ sub: kto, type: typ, zmian: stan.konta[kto]!.zmian ?? 0, permissions: stan.konta[kto]!.prawa, exp: Math.floor(Date.now() / 1000) + (o.zycieS ?? 900) })}.podpis`;
   const czyj = (r: IncomingMessage, typ: string) => {
     try {
       const p = JSON.parse(Buffer.from(r.headers.authorization!.replace('Bearer ', '').split('.')[1]!, 'base64url').toString());
@@ -45,6 +45,8 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       if (url.pathname.endsWith('refresh/')) {
         const kto = czyj(r, 'refresh');
         if (!kto) return json(422, {});
+        const stary = JSON.parse(Buffer.from(r.headers.authorization!.split('.')[1]!, 'base64url').toString()).zmian !== (stan.konta[kto]!.zmian ?? 0);
+        if (stary) return blad(403, 'session_expired');
         if (stan.konta[kto]!.wylaczone) return blad(403, 'account_disabled');
         return json(200, { access_token: token(kto, 'access') });
       }
@@ -53,6 +55,16 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       if (!k || k.haslo !== password) return blad(403, 'invalid_credentials');
       if (k.wylaczone) return blad(403, 'account_disabled');
       return json(200, { access_token: token(username, 'access'), refresh_token: token(username, 'refresh') });
+    }
+    if (r.method === 'POST' && url.pathname === '/api/users/-/password/change') {
+      const kto = czyj(r, 'access');
+      if (!kto) return json(401, {});
+      const { old_password, new_password } = JSON.parse(dane);
+      const k = stan.konta[kto]!;
+      if (k.haslo !== old_password) return json(403, { error: { code: 403, message: 'Old password incorrect' } });
+      k.haslo = new_password;
+      k.zmian = (k.zmian ?? 0) + 1;
+      return json(201, stan.bezTokenow ? {} : { access_token: token(kto, 'access'), refresh_token: token(kto, 'refresh') });
     }
     const lista = /^\/api\/(people|families|events|places|media|tags|metadata)\/$/.exec(url.pathname)?.[1];
     const plik = /^\/api\/media\/([\w-]+)\/(file|thumbnail\/(400|1600))$/.exec(url.pathname);

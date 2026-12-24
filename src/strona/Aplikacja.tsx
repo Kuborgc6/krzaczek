@@ -6,38 +6,52 @@ import { Ikona, Komunikat } from './drobne.tsx';
 import { Drzewo, type Typ } from './Drzewo.tsx';
 import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
+import { ostatnia, otworzNaStart } from './pamiec.ts';
 import { Rodzina } from './rodzina.ts';
 import { Dokumenty, Podglad } from './Skany.tsx';
 import { Ustawienia } from './Ustawienia.tsx';
 
-const OSTATNIA = 'krzaczek:osoba';
 const ODSWIEZ_PO = 60_000;
-const pamiec = {
-  wez: () => { try { return localStorage.getItem(OSTATNIA); } catch { return null; } },
-  daj: (id: string) => { try { localStorage.setItem(OSTATNIA, id); } catch { /* tryb prywatny */ } },
-};
-type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe'; login: string; admin: boolean; drzewo: Dane };
+type Gotowe = { login: string; admin: boolean; wersja: string; drzewo: Dane; pobrano: number };
+type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe' } & Gotowe;
 
 export function Aplikacja() {
   const [stan, ustaw] = useState<Stan>({ co: 'laduje' });
   const znak = useRef('');
   const pobrano = useRef(0);
 
+  const koniecWejscia = (e: unknown) => {
+    if (!(e instanceof BladApi) || (e.kod !== 401 && e.kod !== WEJSCIE_WYGASLO)) return false;
+    ustaw(e.kod === 401 ? { co: 'logowanie' } : { co: 'wygaslo', tekst: e.message });
+    return true;
+  };
+  /** Na życzenie z Ustawień. Błąd pokazuje ten, kto prosił, a dotychczasowe drzewo zostaje. */
+  const odswiez = async () => {
+    try {
+      const d = await pobierzDrzewo(true);
+      pobrano.current = Date.now();
+      const inne = d.znak !== znak.current;
+      znak.current = d.znak;
+      ustaw((s) => (s.co === 'gotowe' ? { ...s, pobrano: d.pobrano, drzewo: inne ? d.drzewo : s.drzewo } : s));
+    } catch (e) {
+      if (!koniecWejscia(e)) throw e;
+    }
+  };
   const wczytaj = async (wTle = false) => {
     if (!wTle) ustaw({ co: 'laduje' });
     try {
       // Pobieramy naraz, ale najpierw pytamy, czy ktoś jest zalogowany.
       const pobieranie = pobierzDrzewo();
       pobieranie.catch(() => {});
-      const { login, admin } = await ja();
+      const kto = await ja();
       const d = await pobieranie;
       pobrano.current = Date.now();
-      if (wTle && d.znak === znak.current) return;
+      if (wTle && d.znak === znak.current) return ustaw((s) => (s.co === 'gotowe' ? { ...s, pobrano: d.pobrano } : s));
       znak.current = d.znak;
-      ustaw({ co: 'gotowe', login, admin, drzewo: d.drzewo });
+      if (!wTle) otworzNaStart();
+      ustaw({ co: 'gotowe', ...kto, drzewo: d.drzewo, pobrano: d.pobrano });
     } catch (e) {
-      if (e instanceof BladApi && e.kod === 401) return ustaw({ co: 'logowanie' });
-      if (e instanceof BladApi && e.kod === WEJSCIE_WYGASLO) return ustaw({ co: 'wygaslo', tekst: e.message });
+      if (koniecWejscia(e)) return;
       if (wTle) return;
       const tekst = e instanceof BladApi && e.kod !== 503 ? e.message : 'Dane są bezpieczne. Spróbuj za kilka minut.';
       ustaw({ co: 'blad', tekst });
@@ -61,19 +75,18 @@ export function Aplikacja() {
   if (stan.co === 'blad') {
     return <Komunikat tytul="Drzewo jest chwilowo niedostępne"><p>{stan.tekst}</p><button class="g" onClick={() => location.reload()}>Spróbuj ponownie</button></Komunikat>;
   }
-  return <Srodek drzewo={stan.drzewo} login={stan.login} admin={stan.admin} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
+  return <Srodek {...stan} onOdswiez={odswiez} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
 }
 
-function Srodek({ drzewo, login, admin, onWyloguj }: { drzewo: Dane; login: string; admin: boolean; onWyloguj: () => void }) {
+function Srodek({ drzewo, login, admin, wersja, pobrano, onOdswiez, onWyloguj }: Gotowe & { onOdswiez: () => Promise<void>; onWyloguj: () => void }) {
   const r = useMemo(() => new Rodzina(drzewo), [drzewo]);
   const nav = useAdres();
   const { ekran, co, osoba, skan } = nav.adres;
   const [typ, ustawTyp] = useState<Typ>('drzewo');
-  const zapamietana = pamiec.wez();
-  const srodek = [ekran === 'drzewo' ? co : '', zapamietana, drzewo.start].find((x) => r.jest(x)) ?? null;
+  const srodek = [ekran === 'drzewo' ? co : '', ostatnia.wez(), drzewo.start].find((x) => r.jest(x)) ?? null;
   useLayoutEffect(() => {
     if (!srodek || ekran !== 'drzewo') return;
-    pamiec.daj(srodek);
+    ostatnia.daj(srodek);
     // Pierwszy ekran też musi mieć osobę w adresie, inaczej „wstecz” trafiłoby do ostatnio oglądanej.
     if (co !== srodek) nav.podmien({ co: srodek });
   }, [srodek, ekran, co]);
@@ -86,7 +99,7 @@ function Srodek({ drzewo, login, admin, onWyloguj }: { drzewo: Dane; login: stri
     <>
       {ekran === 'dokumenty'
         ? <Dokumenty key={co} r={r} folder={co} nav={nav} />
-        : ekran === 'ustawienia' ? <Ustawienia nav={nav} login={login} admin={admin} onWyloguj={onWyloguj} />
+        : ekran === 'ustawienia' ? <Ustawienia r={r} nav={nav} login={login} admin={admin} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} onWyloguj={onWyloguj} />
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}

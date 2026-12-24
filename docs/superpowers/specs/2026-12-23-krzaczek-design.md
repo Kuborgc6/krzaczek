@@ -73,7 +73,7 @@ Jest: wielkość tekstu (osobno na każdym urządzeniu), login i rola, wylogowan
 | Część | Co robi | Kto widzi | Kiedy |
 |---|---|---|---|
 | Zmień hasło | obecne hasło, nowe dwa razy, przycisk „Pokaż hasło” | każdy | 2a |
-| Osoba na start | po wejściu drzewo otwiera się na wybranej osobie zamiast na ostatnio oglądanej | każdy | 2a |
+| Osoba na start | po wejściu drzewo otwiera się na wybranej osobie zamiast na ostatnio oglądanej. Zapamiętana na urządzeniu | każdy | 2a |
 | O aplikacji | numer wersji, godzina pobrania danych, „Odśwież dane” | każdy | 2a |
 | Zgłoszenia | lista spraw do załatwienia z licznikiem przy Ustawieniach | administrator | 3 |
 | Domownicy | lista kont z rolami i „Ustaw nowe hasło” dla kogoś, kto zapomniał | administrator | 3 |
@@ -153,13 +153,23 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 - Uprawnienia sprawdza pośrednik przy każdym zapisie, nie tylko formularz w przeglądarce.
 - Obrazy dostają numer wersji obok `latest`, żeby dało się wrócić do poprzedniej.
 
+## Przed wersją live
+
+„Live” to moment, w którym Krzaczek zaczyna zapisywać w prawdziwym drzewie. Wcześniej, jednorazowo na serwerze:
+
+1. **Stałe miejsce na sesje.** Dopisać w compose wolumen `/data` według `docs/uruchomienie.md`, punkt „Koniec z wylogowywaniem”. Bez tego każda aktualizacja wylogowuje całą rodzinę.
+2. **Świeża kopia** bazy i zdjęć oraz próba jej odtworzenia obok.
+3. **Wersja Grampsa.** Sprawdzić, czy to 3.27.3 lub nowsza. Jeśli starsza, powtórzyć na niej test kontraktu.
+4. **Konta.** Każdy domownik ma własne, rola Editor. Administratorzy: Owner. Adres samego Grampsa tylko dla administratorów.
+5. **Numer wersji obrazu** zamiast `latest`, żeby aktualizacje przychodziły wtedy, gdy ktoś na nie patrzy.
+
 ## Kolejność
 
 1. Zatwierdzenie makiety, najwyżej dwie rundy uwag.
 2. Wersja do oglądania: logowanie, drzewo, wyszukiwarka, karta, zdjęcia. Na testowym Grampsie.
-   - 2a. Ustawienia: zmiana hasła, osoba na start, odświeżanie danych. Nie zapisuje niczego w drzewie.
+   - 2a. Ustawienia: zmiana hasła, osoba na start, odświeżanie danych. Nie zapisuje niczego w drzewie. Zrobione w 0.3.0.
 3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia, konta domowników. Na testowym Grampsie.
-4. Włączenie zapisu we właściwym drzewie po świeżej kopii zapasowej. Oglądanie działa na nim już od etapu 2.
+4. Lista „Przed wersją live”, a po niej włączenie zapisu we właściwym drzewie. Oglądanie działa na nim już od etapu 2.
 5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
 
 Testy automatyczne sprawdzają przede wszystkim, że domownik nie usunie niczego żadną drogą przez pośrednika, oraz że wgrany opis widać w Grampsie. Praca odbywa się wyłącznie na zmyślonych danych.

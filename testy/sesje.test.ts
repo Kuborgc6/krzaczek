@@ -67,3 +67,14 @@ test('wylogowanie', async () => {
   await s.usun(id);
   expect(await new Sesje(kat, SEKRET).konto(id, g)).toBeNull();
 });
+test('odświeżenie zaczęte przed zmianą hasła nie psuje nowej sesji', async () => {
+  const s = new Sesje(kat, SEKRET);
+  const id = await zaloz(s, konto(1000));
+  let koniec!: () => void;
+  const wolny = { odswiez: async (t: string) => { if (t !== 'jawne-odswiezanie') return konto(); await new Promise<void>((ok) => { koniec = ok; }); throw new BladGrampsa('konto'); } } as unknown as Gramps;
+  const pytanie = s.konto(id, wolny);
+  await s.wymien(id, { login: 'tata', odswiezanie: 'nowe', konto: konto() });
+  koniec();
+  expect(await pytanie).toMatchObject({ login: 'tata' });
+  expect(await s.konto(id, wolny)).toMatchObject({ login: 'tata' });
+});

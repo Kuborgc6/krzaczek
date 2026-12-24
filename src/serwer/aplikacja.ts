@@ -6,6 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
+import { HASLO_MIN } from '../wspolne/haslo.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
 import { Zapas } from './zapas.ts';
 
@@ -26,6 +27,18 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
   const zapas = new Zapas(z.gramps);
   const proby = new Map<string, { ile: number; do: number }>();
+
+  /** Liczy próbę z góry, żeby wiele naraz nie obeszło limitu. Zwraca sposób na jej cofnięcie albo null, gdy limit wyczerpany. */
+  const proba = (login: string) => {
+    const klucz = login.toLowerCase();
+    const teraz = Date.now();
+    for (const [k, p] of proby) if (p.do < teraz) proby.delete(k);
+    const p = proby.get(klucz) ?? { ile: 0, do: 0 };
+    if (p.ile >= PROB) return null;
+    proby.set(klucz, { ile: p.ile + 1, do: teraz + BLOKADA });
+    return { udana: () => void proby.delete(klucz), cofnij: () => { const w = proby.get(klucz); if (w) w.ile--; } };
+  };
+  const ZA_DUZO = 'Za dużo prób. Spróbuj za 15 minut.';
 
   app.onError((e, c) => {
     if (e instanceof BladGrampsa) {
@@ -67,24 +80,18 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     if (typeof login !== 'string' || typeof haslo !== 'string' || !login.trim() || !haslo || login.length + haslo.length > 1000)
       return c.json({ blad: 'Wpisz login i hasło.' }, 400);
     const kto = login.trim();
-    const klucz = kto.toLowerCase();
-    const teraz = Date.now();
-    for (const [k, p] of proby) if (p.do < teraz) proby.delete(k);
-    const p = proby.get(klucz) ?? { ile: 0, do: 0 };
-    if (p.ile >= PROB) return c.json({ blad: 'Za dużo prób. Spróbuj za 15 minut.' }, 429);
-    // Liczymy przed zapytaniem, żeby wiele prób naraz nie obeszło limitu.
-    proby.set(klucz, { ile: p.ile + 1, do: teraz + BLOKADA });
+    const p = proba(kto);
+    if (!p) return c.json({ blad: ZA_DUZO }, 429);
     try {
       const wynik = await z.gramps.zaloguj(kto, haslo);
-      proby.delete(klucz);
+      p.udana();
       const id = await z.sesje.zaloz({ login: kto, ...wynik });
       wydajCiastko(c, id);
       return c.body(null, 204);
     } catch (e) {
       if (!(e instanceof BladGrampsa)) throw e;
       if (e.rodzaj === 'haslo') return c.json({ blad: 'Zły login lub hasło. Sprawdź, czy nie jest włączony Caps Lock.' }, 401);
-      const w = proby.get(klucz);
-      if (w) w.ile--;
+      p.cofnij();
       if (e.rodzaj === 'konto') return c.json({ blad: 'To konto jest wyłączone. Odezwij się do administratora.' }, 403);
       throw e;
     }
@@ -109,11 +116,39 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   app.get('/api/ja', (c) => {
     // Strona pyta o to przy każdym otwarciu, więc 90 dni liczy się od ostatniego wejścia.
     wydajCiastko(c, getCookie(c, CIASTKO, 'host')!);
-    return c.json({ login: c.var.login, admin: c.var.konto.admin });
+    return c.json({ login: c.var.login, admin: c.var.konto.admin, wersja: z.wersja });
+  });
+
+  app.post('/api/haslo', async (c) => {
+    const d = (await c.req.json().catch(() => null)) as { obecne?: unknown; nowe?: unknown } | null;
+    const { obecne, nowe } = d ?? {};
+    if (typeof obecne !== 'string' || typeof nowe !== 'string' || !obecne || obecne.length > 1000) return c.json({ blad: 'Wpisz obecne i nowe hasło.' }, 400);
+    if (nowe.length < HASLO_MIN) return c.json({ blad: `Nowe hasło musi mieć co najmniej ${HASLO_MIN} znaków.` }, 400);
+    if (nowe.length > 200) return c.json({ blad: 'Nowe hasło jest za długie.' }, 400);
+    if (nowe === obecne) return c.json({ blad: 'Nowe hasło jest takie samo jak obecne.' }, 400);
+    const { login, konto } = c.var;
+    const p = proba(login);
+    if (!p) return c.json({ blad: ZA_DUZO }, 429);
+    const id = getCookie(c, CIASTKO, 'host')!;
+    try {
+      const nowa = await z.gramps.zmienHaslo(konto.dostep, obecne, nowe);
+      p.udana();
+      await z.sesje.wymien(id, { login, ...nowa });
+      if (!nowa) deleteCookie(c, CIASTKO, { prefix: 'host', secure: true, path: '/' });
+      return c.json({ zalogowany: !!nowa });
+    } catch (e) {
+      if (!(e instanceof BladGrampsa)) throw e;
+      if (e.rodzaj === 'haslo') return c.json({ blad: 'Obecne hasło się nie zgadza.' }, 400);
+      p.cofnij();
+      if (e.rodzaj === 'konto') return c.json({ blad: 'Gramps nie pozwala zmienić hasła tego konta. Odezwij się do administratora.' }, 403);
+      if (e.rodzaj === 'niedostepny') return c.json({ blad: 'Nie wiadomo, czy hasło się zmieniło, bo Gramps nie odpowiedział. Przy następnym logowaniu spróbuj nowego, a potem starego.' }, 503);
+      throw e;
+    }
   });
 
   app.get('/api/drzewo', async (c) => {
-    const d = await zapas.pobierz(c.var.konto);
+    const d = await zapas.pobierz(c.var.konto, c.req.query('swieze') !== undefined);
+    c.header('X-Pobrano', new Date(d.pobrano).toISOString());
     c.header('ETag', d.etag);
     c.header('Cache-Control', 'private, no-cache');
     c.header('Vary', 'Accept-Encoding, Cookie');

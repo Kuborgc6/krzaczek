@@ -12,7 +12,7 @@ test('logowanie ustawia bezpieczne ciasteczko, wylogowanie kończy sesję', asyn
   expect(c).toMatch(/^__Host-krzaczek=[\w-]{43};/);
   for (const x of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/', 'Max-Age=7776000']) expect(c).toContain(x);
   const ciastko = c.split(';')[0]!;
-  expect(await (await p.pytaj('/api/ja', ciastko)).json()).toEqual({ login: 'tata', admin: false });
+  expect(await (await p.pytaj('/api/ja', ciastko)).json()).toEqual({ login: 'tata', admin: false, wersja: 'test' });
   expect((await p.pytaj('/api/wylogowanie', ciastko, { method: 'POST' })).status).toBe(204);
   expect((await p.pytaj('/api/ja', ciastko)).status).toBe(401);
 });

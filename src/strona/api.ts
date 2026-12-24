@@ -23,14 +23,16 @@ async function zapytaj(sciezka: string, o?: RequestInit): Promise<Response> {
   throw new BladApi(r.status, d?.blad ?? 'Coś poszło nie tak. Spróbuj jeszcze raz.');
 }
 
-export const ja = async () => (await zapytaj('/api/ja')).json() as Promise<{ login: string; admin: boolean }>;
-export async function pobierzDrzewo(): Promise<{ drzewo: Drzewo; znak: string }> {
-  const r = await zapytaj('/api/drzewo');
+export const ja = async () => (await zapytaj('/api/ja')).json() as Promise<{ login: string; admin: boolean; wersja: string }>;
+export async function pobierzDrzewo(swieze = false): Promise<{ drzewo: Drzewo; znak: string; pobrano: number }> {
+  const r = await zapytaj(`/api/drzewo${swieze ? '?swieze' : ''}`);
   const drzewo = (await r.json().catch(() => { throw new BladApi(502, 'Drzewo nie dotarło w całości. Spróbuj ponownie.'); })) as Drzewo;
-  return { drzewo, znak: r.headers.get('ETag') ?? '' };
+  return { drzewo, znak: r.headers.get('ETag') ?? '', pobrano: Date.parse(r.headers.get('X-Pobrano') ?? '') || Date.now() };
 }
 export const zaloguj = (login: string, haslo: string) =>
   zapytaj('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo }) });
+export const zmienHaslo = async (obecne: string, nowe: string) =>
+  (await zapytaj('/api/haslo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ obecne, nowe }) })).json() as Promise<{ zalogowany: boolean }>;
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
 /** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
 export async function powodBraku(adres: string): Promise<string> {

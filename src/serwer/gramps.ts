@@ -26,7 +26,7 @@ function konto(token: string): Konto {
   };
 }
 
-/** Jedyne miejsce, które rozmawia z Grampsem. Poza logowaniem wyłącznie czyta. */
+/** Jedyne miejsce, które rozmawia z Grampsem. Poza logowaniem i zmianą własnego hasła wyłącznie czyta. */
 export class Gramps {
   #url: string;
   #odstep: number;
@@ -53,6 +53,19 @@ export class Gramps {
 
   async odswiez(odswiezanie: string): Promise<Konto> {
     return konto((await this.#token('/api/token/refresh/', { Authorization: `Bearer ${odswiezanie}` })).access_token);
+  }
+
+  /** Zmienia hasło właściciela tokenu. Gramps kończy przy tym jego pozostałe sesje, a tej daje nowe tokeny. */
+  async zmienHaslo(dostep: string, obecne: string, nowe: string): Promise<{ konto: Konto; odswiezanie: string } | null> {
+    const r = await this.#zapytaj('/api/users/-/password/change', {
+      method: 'POST', headers: { Authorization: `Bearer ${dostep}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ old_password: obecne, new_password: nowe }),
+    });
+    const d = (await r.json().catch(() => null)) as { access_token?: string; refresh_token?: string; error?: { message?: string } } | null;
+    // Starsze wersje zmieniają hasło, ale nie oddają tokenów.
+    if (r.ok) return d?.access_token && d.refresh_token ? { konto: konto(d.access_token), odswiezanie: d.refresh_token } : null;
+    if (r.status === 401 || r.status === 422) throw new BladGrampsa('sesja');
+    if (r.status === 403) throw new BladGrampsa(/password/i.test(d?.error?.message ?? '') ? 'haslo' : 'konto');
+    throw new BladGrampsa(r.status === 405 ? 'konto' : 'niedostepny');
   }
 
   async listy(dostep: string): Promise<{ listy: SuroweListy; startowa: string | null }> {

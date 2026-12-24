@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { Nawigacja } from './adres.ts';
-import { Awatar, Ikona, Zakladki } from './drobne.tsx';
+import { Awatar, Zakladki } from './drobne.tsx';
 import { Plotno, type Pudlo } from './Plotno.tsx';
 import { lata, nazwa, type Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
@@ -36,7 +36,6 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
     const ys = uklad!.karty.map((k) => k.y);
     pudlo = { x0: Math.min(...xs) - 70, x1: Math.max(...xs) + 70, y0: Math.min(...ys) - 76, y1: Math.max(...ys) + 86 };
   }
-  const poprzedni = nav.krok > 0;
 
   return (
     <>
@@ -101,7 +100,7 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
 
       <header class="gora">
         <div class="pas">
-          <Szukaj r={r} onWybor={(id) => nav.idz({ co: id, osoba: id })} />
+          <Szukaj r={r} onWybor={(id) => { nav.podmien({ co: id }); karta(id); }} />
           <Zakladki<Typ> nazwa="Widok drzewa" wybrana={typ} onWybor={ustawTyp} opcje={[['drzewo', 'Drzewo'], ['klepsydra', 'Klepsydra'], ['wachlarz', 'Wachlarz']]} />
         </div>
         {typ === 'klepsydra' && (
@@ -114,7 +113,6 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
       </header>
 
       <div class="mini" data-testid="mini">
-        {poprzedni && <button class="kolko" aria-label="Wróć do poprzedniego widoku" onClick={() => nav.wstecz({})}><Ikona co="wstecz" /></button>}
         <div class="t"><b>{nazwa(o)}</b><small>{[r.dopisek(srodek), lata(o)].filter(Boolean).join(', ')}</small></div>
         <button class="g" onClick={() => karta(srodek)}>Otwórz</button>
       </div>

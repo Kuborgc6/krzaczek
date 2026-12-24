@@ -37,7 +37,7 @@ Krzaczek sam sprawdza podpis Cloudflare przy każdym wejściu, więc wejście z 
 ```yaml
 services:
   krzaczek:
-    image: ghcr.io/kuborgc6/krzaczek:0.2.0-SKROT   # konkretna wersja, nie latest
+    image: ghcr.io/kuborgc6/krzaczek:0.2.1-SKROT   # konkretna wersja, nie latest
     restart: unless-stopped
     environment:
       GRAMPS_URL: http://grampsweb-test:5000       # najpierw testowy Gramps

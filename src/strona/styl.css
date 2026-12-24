@@ -54,7 +54,7 @@ svg.ik{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.9
 .chip.on{background:var(--sliwka);color:#fff}.chip.miecz.on{background:var(--miecz);color:var(--miecz2)}.chip.kadz.on{background:var(--kadz);color:var(--kadz2)}
 .chipy{display:flex;flex-wrap:wrap;gap:0.5rem}
 .mini{position:fixed;left:50%;bottom:calc(var(--dol) + var(--przycisk) + .45rem + 6px);transform:translateX(-50%);width:min(32.5rem,calc(100% - 1.5rem));background:var(--karta);border-radius:1.75rem;padding:4px 4px 4px 1rem;display:flex;align-items:center;gap:0.625rem;box-shadow:0 4px 18px #4b304724;z-index:3}
-.mini .t{flex:1}.mini b,.mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .kolko{margin-left:-.7rem}.mini .g,.mini .kolko{min-height:var(--przycisk);height:var(--przycisk)}.mini .kolko{width:var(--przycisk)}.mini b{display:block;font-size:1.125rem;line-height:1.2}.mini small{font-size:.94rem;color:var(--szary);display:block;line-height:1.25}
+.mini .t{flex:1}.mini b,.mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .g{min-height:var(--przycisk);height:var(--przycisk)}.mini b{display:block;font-size:1.125rem;line-height:1.2}.mini small{font-size:.94rem;color:var(--szary);display:block;line-height:1.25}
 /* przyciski */
 .g{min-height:max(42px,3rem);border-radius:1.625rem;background:var(--sliwka);color:#fff;font-weight:600;padding:0 1.375rem}
 .kolko{width:max(40px,3rem);height:max(40px,3rem);border-radius:1.5rem;background:var(--jasny);display:grid;place-items:center;flex:none}

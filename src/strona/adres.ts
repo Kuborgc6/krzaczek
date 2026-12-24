@@ -11,6 +11,9 @@ export function czytaj(hash: string): Adres {
 export const zapisz = (a: Adres) =>
   `#/${a.ekran}/${encodeURIComponent(a.co || '-')}${a.osoba ? `/osoba/${encodeURIComponent(a.osoba)}` : ''}${a.skan ? `/skan/${encodeURIComponent(a.skan)}` : ''}`;
 
+/** Kolejna osoba na tym samym ekranie to nadal ten sam ekran, więc „wstecz” jej nie liczy. */
+const ekranu = (a: Adres) => [a.ekran, a.ekran === 'dokumenty' ? a.co : '', !!a.osoba, !!a.skan].join('|');
+
 const krok = () => (history.state as { krok?: number } | null)?.krok ?? 0;
 
 export function useAdres() {
@@ -21,8 +24,10 @@ export function useAdres() {
     return () => removeEventListener('popstate', zmiana);
   }, []);
   const idz = (zmiany: Partial<Adres>) => {
-    const adres = { ...czytaj(location.hash), osoba: '', skan: '', ...zmiany };
+    const teraz = czytaj(location.hash);
+    const adres = { ...teraz, osoba: '', skan: '', ...zmiany };
     if (zapisz(adres) === location.hash) return;
+    if (ekranu(adres) === ekranu(teraz)) return podmien(adres);
     history.pushState({ krok: krok() + 1 }, '', zapisz(adres));
     ustaw({ adres, krok: krok() });
   };
@@ -36,6 +41,14 @@ export function useAdres() {
     if (krok() > 0) return history.back();
     podmien(zapasowy);
   };
-  return { ...stan, idz, podmien, wstecz };
+  /** Drzewo leży na samym dole: powrót do niego kasuje przebytą drogę. */
+  const doDrzewa = (co?: string) => {
+    const a = czytaj(location.hash);
+    const cel: Adres = { ekran: 'drzewo', co: co ?? (a.ekran === 'drzewo' ? a.co : ''), osoba: '', skan: '' };
+    if (!krok()) return podmien(cel);
+    addEventListener('popstate', () => podmien(cel), { once: true });
+    history.go(-krok());
+  };
+  return { ...stan, idz, podmien, wstecz, doDrzewa };
 }
 export type Nawigacja = ReturnType<typeof useAdres>;

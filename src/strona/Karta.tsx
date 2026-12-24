@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { Fakt } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { Awatar, Ikona, WierszOsoby } from './drobne.tsx';
+import { Awatar, Dom, Ikona, WierszOsoby } from './drobne.tsx';
 import { Kafel } from './Skany.tsx';
 import { PROG } from './foldery.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
@@ -29,8 +29,11 @@ export function Karta({ r, id, nav }: { r: Rodzina; id: string; nav: Nawigacja }
   return (
     <aside class="panel" aria-label="Karta osoby" ref={panel} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') nav.wstecz({ osoba: '' }); }}>
       <div class="acts rozstrzel">
-        <button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ osoba: '' })}><Ikona co="wstecz" /></button>
-        <button class="g j bialy" onClick={() => nav.idz({ ekran: 'drzewo', co: id })}>Pokaż w drzewie</button>
+        <div class="acts">
+          <button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ osoba: '' })}><Ikona co="wstecz" /></button>
+          <Dom nav={nav} />
+        </div>
+        <button class="g j bialy" onClick={() => nav.doDrzewa(id)}>Pokaż w drzewie</button>
       </div>
       <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
       <div class="karta">

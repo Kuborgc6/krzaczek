@@ -1,15 +1,16 @@
 import { useState } from 'preact/hooks';
 import { wyloguj } from './api.ts';
-import { Zakladki } from './drobne.tsx';
+import type { Nawigacja } from './adres.ts';
+import { Dom, Zakladki } from './drobne.tsx';
 import { ROZMIARY, rozmiar, zapamietaj, type Rozmiar } from './tekst.ts';
 
-export function Ustawienia({ login, admin, onWyloguj }: { login: string; admin: boolean; onWyloguj: () => void }) {
+export function Ustawienia({ nav, login, admin, onWyloguj }: { nav: Nawigacja; login: string; admin: boolean; onWyloguj: () => void }) {
   const [r, ustaw] = useState(rozmiar);
   const [blad, ustawBlad] = useState('');
   return (
     <section class="view">
       <div class="wrap">
-        <h1>Ustawienia</h1>
+        <div class="gl"><h1>Ustawienia</h1><Dom nav={nav} /></div>
         <div class="karta">
           <h2>Wielkość tekstu</h2>
           <Zakladki<Rozmiar> nazwa="Wielkość tekstu" wybrana={r} onWybor={(x) => { zapamietaj(x); ustaw(x); }}

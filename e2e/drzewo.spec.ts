@@ -17,16 +17,11 @@ test('chodzenie po drzewie, wstecz i karta', async ({ page }) => {
   await expect(mini(page)).toContainText('Andrzej Maliszewski');
   await stuknij(page, 'zyg');
   await expect(mini(page)).toContainText('Zygmunt Maliszewski');
-  await page.goBack();
-  await expect(mini(page)).toContainText('Andrzej Maliszewski');
   await stuknij(page, 'zyg');
-  await expect(mini(page)).toContainText('Zygmunt');
-  await page.getByRole('button', { name: /Wróć do/ }).click();
-  await expect(mini(page)).toContainText('Andrzej');
-  await stuknij(page, 'and');
   await expect(karta(page)).toBeVisible();
   await page.goBack();
   await expect(karta(page)).toBeHidden();
+  await expect(mini(page)).toContainText('Zygmunt Maliszewski');
   await bezPrzewijania(page);
   expect(bledy).toEqual([]);
 });

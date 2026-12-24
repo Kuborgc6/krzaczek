@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Material } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
 import { plik } from './api.ts';
-import { Awatar, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
+import { Awatar, Dom, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
 import { foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
 import { pasuje, rdzen, slowa, type Rodzina } from './rodzina.ts';
 
@@ -32,8 +32,8 @@ export function Dokumenty({ r, folder, nav }: { r: Rodzina; folder: string; nav:
     <section class="view">
       <div class="wrap">
         {folder
-          ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1></div>
-          : <h1>Dokumenty</h1>}
+          ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1><Dom nav={nav} /></div>
+          : <div class="gl"><h1>Dokumenty</h1><Dom nav={nav} /></div>}
         <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
           onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
         {katalogi.length > 0 && (
@@ -71,7 +71,7 @@ export function Podglad({ r, m, nav }: { r: Rodzina; m: Material; nav: Nawigacja
   return (
     <dialog ref={okno} onCancel={(e) => { e.preventDefault(); zamknij(); }} onClick={(e) => { if (e.target === okno.current) zamknij(); }}>
       <div>
-        <div class="gl"><h2>{m.opis || 'Bez opisu'}</h2><button class="kolko" aria-label="Zamknij" onClick={zamknij}><Ikona co="zamknij" /></button></div>
+        <div class="gl"><h2>{m.opis || 'Bez opisu'}</h2><Dom nav={nav} jasny /><button class="kolko" aria-label="Zamknij" onClick={zamknij}><Ikona co="zamknij" /></button></div>
         <div class="two">
           <div class="photo">
             <Obraz key={m.id} id={m.id} rodzaj="duza" opis={m.opis} />

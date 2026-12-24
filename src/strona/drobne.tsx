@@ -1,3 +1,4 @@
+import type { Nawigacja } from './adres.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Kadr, Osoba } from '../wspolne/typy.ts';
@@ -9,6 +10,7 @@ const IKONY = {
   dokumenty: <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  dom: <path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5V14h3v5.5H18V10" />,
   wstecz: <path d="m14.5 5-7 7 7 7" />,
   zamknij: <path d="M6 6l12 12M18 6 6 18" />,
   ustawienia: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>,
@@ -61,6 +63,10 @@ export function Obraz({ id, rodzaj, opis }: { id: string; rodzaj: 'miniatura' | 
   if (brak) return <span class="brak">{brak}</span>;
   return <img src={plik(id, rodzaj)} alt={opis || 'Skan bez opisu'} loading={rodzaj === 'miniatura' ? 'lazy' : 'eager'} onError={() => void powodBraku(plik(id, rodzaj)).then(ustaw)} />;
 }
+
+export const Dom = ({ nav, jasny }: { nav: Nawigacja; jasny?: boolean }) => (
+  <button class={`kolko ${jasny ? '' : 'bialy'}`} aria-label="Wróć do drzewa" onClick={() => nav.doDrzewa()}><Ikona co="dom" /></button>
+);
 
 export const PoleSzukania = ({ q, podpowiedz, opis, onZmiana }: { q: string; podpowiedz: string; opis: string; onZmiana: (q: string) => void }) => (
   <div class="lupa">

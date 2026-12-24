@@ -80,13 +80,13 @@ function Srodek({ drzewo, login, admin, onWyloguj }: { drzewo: Dane; login: stri
   const material = skan ? drzewo.materialy.find((m) => m.id === skan) : null;
 
   const menu = (k: typeof ekran, t: string) => (
-    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => nav.idz({ ekran: k, co: k === 'drzewo' ? (srodek ?? '') : '' })}><Ikona co={k} />{t}</button>
+    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => (k === 'drzewo' ? nav.doDrzewa(srodek ?? '') : nav.idz({ ekran: k, co: '' }))}><Ikona co={k} />{t}</button>
   );
   return (
     <>
       {ekran === 'dokumenty'
         ? <Dokumenty key={co} r={r} folder={co} nav={nav} />
-        : ekran === 'ustawienia' ? <Ustawienia login={login} admin={admin} onWyloguj={onWyloguj} />
+        : ekran === 'ustawienia' ? <Ustawienia nav={nav} login={login} admin={admin} onWyloguj={onWyloguj} />
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}

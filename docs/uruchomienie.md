@@ -10,7 +10,8 @@ Każda zmiana na `main` buduje obraz `latest`, a Watchtower wdraża go sam w kil
 
 - Grampsa szuka pod `http://grampsweb:5000` we wspólnej sieci,
 - sekret sesji losuje sam i trzyma w `/data`,
-- bez ustawień Cloudflare jest zamknięty: zamiast drzewa pokazuje, czego brakuje, i nikt się nie zaloguje.
+- ustawienia Cloudflare Access (zespół i AUD) ma wpisane w obrazie, zmienne w compose je nadpisują,
+- bez podpisu Cloudflare odmawia wejścia, a gdy ustawienia są puste, pokazuje tylko, czego brakuje.
 
 Bez nazwanego wolumenu `/data` każda aktualizacja wyloguje domowników. Nic poza tym nie ginie.
 
@@ -65,7 +66,7 @@ networks:
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
 
-Bez zmiennych Cloudflare strona jest zamknięta i pokazuje, czego brakuje. Bez `SESSION_SECRET` sekret losuje się sam.
+Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 
 Wolumen `/data` trzyma tylko zaszyfrowane sesje. Jego utrata oznacza ponowne logowanie, nic więcej.
 

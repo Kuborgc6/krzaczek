@@ -58,6 +58,12 @@ jobs:
           docker run -d --name krzaczek -p 8080:80 -e CF_ACCESS=wylaczone -e SESSION_SECRET="$(openssl rand -hex 32)" krzaczek:proba
           curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/zdrowie
           docker rm -f krzaczek
-          docker run -d --name bez-ustawien -p 8080:80 krzaczek:proba
+          docker run -d --name domyslny -p 8080:80 krzaczek:proba
+          curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/zdrowie
+          for s in / /api/drzewo /api/logowanie; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Cf-Access-Jwt-Assertion: a.b.c' "http://localhost:8080$s")" = 403
+          done
+          docker rm -f domyslny
+          docker run -d --name bez-ustawien -p 8080:80 -e CF_ACCESS_TEAM= -e CF_ACCESS_AUD= krzaczek:proba
           curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/zdrowie
           curl -s http://localhost:8080/ | grep 'jest zamknięty'

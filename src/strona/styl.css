@@ -53,6 +53,7 @@ svg.ik{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.9
 .chip{min-height:var(--przycisk);border-radius:1.375rem;background:var(--karta);padding:0 1rem;font-size:1rem;font-weight:600;white-space:nowrap}
 .chip.on{background:var(--sliwka);color:#fff}.chip.miecz.on{background:var(--miecz);color:var(--miecz2)}.chip.kadz.on{background:var(--kadz);color:var(--kadz2)}
 .chipy{display:flex;flex-wrap:wrap;gap:0.5rem}
+.chip.lamany{white-space:normal;text-align:left;line-height:1.2;padding-block:.4rem}
 .mini{position:fixed;left:50%;bottom:calc(var(--dol) + var(--przycisk) + .45rem + 6px);transform:translateX(-50%);width:min(32.5rem,calc(100% - 1.5rem));background:var(--karta);border-radius:1.75rem;padding:4px 4px 4px 1rem;display:flex;align-items:center;gap:0.625rem;box-shadow:0 4px 18px #4b304724;z-index:3}
 .mini .t{flex:1}.mini b,.mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .g{min-height:var(--przycisk);height:var(--przycisk)}.mini b{display:block;font-size:1.125rem;line-height:1.2}.mini small{font-size:.94rem;color:var(--szary);display:block;line-height:1.25}
 /* przyciski */
@@ -123,6 +124,11 @@ h3{font-size:1.125rem}span.f{display:block;font-weight:600;margin:.875rem 0 6px}
 .zgl{padding:.8rem 0}.zgl+.zgl{border-top:1px solid #f1e3db}.karta .zgl .acts{margin-top:.5rem}.cytat{white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0}
 .zolta .acts{margin-top:.7rem}.g.zle{background:var(--cz)}.g.ciemny{color:var(--tekst)}.zolta{overflow-wrap:anywhere}
 .licznik{background:var(--cz);color:#fff;border-radius:1rem;min-width:1.35rem;padding:0 .35rem;font-size:.85em;line-height:1.35rem}
+dialog.waski{width:min(34rem,calc(100% - 1.25rem))}.formularz>.f:first-child,.formularz>label.f:first-child{margin-top:0}
+.fk:has(.maly){grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.kolko.maly{width:max(40px,2.75rem);height:max(40px,2.75rem);margin:-.3rem 0;color:var(--szary)}.kolko.maly .ik{width:1.25rem;height:1.25rem}
+.kafelki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.6rem}.kafelki .g{background:var(--jasny);color:var(--tekst);min-height:3.75rem;margin:0}
+.formularz .ktoto{margin-top:.9rem}.formularz .ktoto .sz{margin:0}.formularz .sz+.rz{margin-top:.3rem}
+.powiazania{border-top:1px solid #f1e3db;margin-top:1.4rem;padding-top:1rem;display:grid;gap:.6rem;justify-items:start}
 @media(min-width:861px){.pas{grid-template-columns:minmax(0,1fr) 25rem}.wrap{max-width:56.25rem}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.zoom{top:auto;right:.75rem;bottom:calc(var(--dol) + 2*var(--przycisk) + 2rem);transform:none}.zoom .pm{display:none}}
 @media(min-width:1200px){.mini{left:1rem;bottom:var(--dol);transform:none;width:calc(50% - 18rem);max-width:25rem}}

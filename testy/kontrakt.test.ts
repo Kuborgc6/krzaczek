@@ -15,6 +15,8 @@ import type { Drzewo } from '../src/wspolne/typy.ts';
 const url = process.env.GRAMPS_TEST_URL;
 if (!url) console.warn('Test kontraktu pominięty: brak GRAMPS_TEST_URL.');
 
+const bezCzasu = (x: Drzewo) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'zmiana' ? 0 : v)));
+
 describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
   const gramps = new Gramps(url ?? '');
   const app = zbuduj({ wersja: 'k', strona: 'dist/strona', access: null, zapis: true, gramps, sesje: new Sesje(mkdtempSync(join(tmpdir(), 'krz-k-')), 'k'.repeat(32)) });
@@ -121,8 +123,65 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     }
     expect(await (await owner('/api/zgloszenia')).json()).toEqual([]);
     const po = await drzewo();
-    expect(po.materialy).toEqual(przed.materialy);
-    expect(po.osoby).toEqual(przed.osoby);
+    expect(bezCzasu(po)).toEqual(bezCzasu(przed));
     expect({ ...(await gramps.wez<object>(konto.dostep, 'people', b)).obiekt, change: 0 }).toEqual({ ...wpis, change: 0 });
+  });
+
+  test('osoby i fakty: rodzina powstaje, poprawia się i znika bez śladu', async () => {
+    const owner = await wejdz('owner');
+    const { konto } = await gramps.zaloguj('owner', 'owner-test');
+    const drzewo = async () => (await (await owner('/api/drzewo')).json()) as Drzewo;
+    const wyslij = async (method: string, sciezka: string, x?: unknown) => {
+      const r = await owner(sciezka, { method, ...(x !== undefined && { body: JSON.stringify(x) }) });
+      const d = (await r.json()) as { id: string; blad?: string };
+      expect([method, sciezka, r.status, d.blad]).toEqual([method, sciezka, method === 'POST' ? 201 : 200, undefined]);
+      return d.id;
+    };
+    const przed = await drzewo();
+    const start = Date.now().toString(36);
+    let nr = 0;
+    const osoba = (imie: string, plec: string, o = {}) => ({ imie, nazwisko: 'Próbna', poMezu: '', plec, ur: '', urMiejsce: '', nieZyje: false, zm: '', ...o });
+    const dodaj = (przy: string, jako: string, o: object) => wyslij('POST', '/api/osoby', { klucz: `${start}${++nr}`, przy, jako, zwiazek: '', slub: 'nie wiadomo', slubData: '', ...o });
+    const samotna = przed.osoby.find((o) => !o.zwiazki.length)!;
+    const nowe: string[] = [];
+    try {
+      const zona = await dodaj(samotna.id, 'partner', { slub: 'tak', slubData: '1950', osoba: osoba('Żona', 'k', { poMezu: 'Mężowska', ur: 'ok. 1925', urMiejsce: `Miejsce ${start}`, zm: '1999' }) });
+      nowe.push(zona);
+      let d = await drzewo();
+      const os = (id: string) => d.osoby.find((o) => o.id === id)!;
+      const zw = () => d.zwiazki.find((z) => z.id === os(zona).zwiazki[0])!;
+      expect(os(zona)).toMatchObject({ imie: 'Żona', nazwisko: 'Mężowska', panienskie: 'Próbna', plec: 'k', nieZyje: true, ur: { data: { tekst: 'ok. 1925' }, miejsce: `Miejsce ${start}` }, zm: { data: { tekst: '1999' } } });
+      expect(zw()).toMatchObject({ malzenstwo: true, slub: { data: { tekst: '1950' } } });
+      const surowa = (await gramps.wez<{ birth_ref_index: number; death_ref_index: number }>(konto.dostep, 'people', zona)).obiekt;
+      expect([surowa.birth_ref_index, surowa.death_ref_index]).toEqual([0, 1]);
+
+      nowe.push(await dodaj(zona, 'dziecko', { zwiazek: zw().id, osoba: osoba('Dziecko', '?') }));
+      nowe.push(await dodaj(nowe[1]!, 'rodzenstwo', { osoba: osoba('Brat', 'm') }));
+      nowe.push(await dodaj(zona, 'ojciec', { osoba: osoba('Teść', 'm') }));
+      nowe.push(await dodaj(zona, 'matka', { osoba: osoba('Teściowa', 'k') }));
+      d = await drzewo();
+      expect(zw().dzieci.map((x) => x.id)).toEqual([nowe[1], nowe[2]]);
+      expect(d.zwiazki.find((z) => z.id === os(zona).rodzice)).toMatchObject({ a: nowe[3], b: nowe[4] });
+
+      await wyslij('PUT', `/api/osoby/${zona}`, { zmiana: os(zona).zmiana, imie: 'Żona Maria', nazwisko: 'Rodowa', poMezu: '', plec: 'k' });
+      await wyslij('POST', '/api/fakty', { u: { osoba: zona }, klucz: `${start}f`, typ: 'Przeprowadzka', data: '1960–1970', miejsce: `miejsce ${start}`, opis: 'Do miasta' });
+      await wyslij('POST', '/api/fakty', { u: { zwiazek: zw().id }, klucz: `${start}r`, typ: 'Divorce', data: '1980', miejsce: '', opis: '' });
+      d = await drzewo();
+      expect(os(zona)).toMatchObject({ imie: 'Żona Maria', nazwisko: 'Rodowa', panienskie: '', fakty: [{ typ: 'Przeprowadzka', data: { tekst: '1960–1970' }, miejsce: `Miejsce ${start}`, opis: 'Do miasta' }] });
+      expect(zw().koniec).toBe('rozwód w 1980');
+      const f = os(zona).fakty[0]!;
+      await wyslij('PUT', `/api/fakty/${f.id}`, { u: { osoba: zona }, zmiana: f.zmiana, data: '', miejsce: '', opis: 'Poprawione' });
+      d = await drzewo();
+      expect(os(zona).fakty).toMatchObject([{ data: null, miejsce: '', opis: 'Poprawione' }]);
+      const zdarzenia = [f.id, os(zona).ur!.id, zw().slub!.id, zw().rozwod!.id];
+      await wyslij('DELETE', `/api/fakty/${f.id}?osoba=${zona}`);
+      for (const id of [nowe[2]!, nowe[1]!]) await wyslij('DELETE', `/api/zwiazki/${zw().id}/osoby/${id}`);
+      while (nowe.length) await wyslij('DELETE', `/api/osoby/${nowe.pop()}`);
+      for (const id of zdarzenia) await expect(gramps.wez(konto.dostep, 'events', id)).rejects.toMatchObject({ rodzaj: 'brak' });
+    } finally {
+      for (const id of nowe) await owner(`/api/osoby/${id}`, { method: 'DELETE' });
+    }
+    const po = await drzewo();
+    expect(bezCzasu(po)).toEqual(bezCzasu(przed));
   });
 });

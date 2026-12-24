@@ -65,7 +65,7 @@ networks:
 | `CF_ACCESS_TEAM` | nazwa zespołu Cloudflare, sama nazwa bez domeny |
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
-| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów oraz zgłoszenia. Bez tego Krzaczek tylko czyta |
+| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów, zgłoszenia, a administratorowi także dodawanie i poprawianie osób oraz faktów. Bez tego Krzaczek tylko czyta |
 
 Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 

@@ -8,6 +8,7 @@ import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps
 import type { Konfiguracja } from './konfiguracja.ts';
 import { HASLO_MIN } from '../wspolne/haslo.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
+import { komuZAdresu, Osoby, sprawdzDane, sprawdzDodanie, sprawdzFakt, sprawdzNowyFakt } from './osoby.ts';
 import { Zapas } from './zapas.ts';
 import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zapis.ts';
 
@@ -28,6 +29,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
   const zapas = new Zapas(z.gramps);
   const zapis = new Zapis(z.gramps, () => zapas.uniewaznij());
+  const osoby = new Osoby(z.gramps, zapis.poKolei);
   const proby = new Map<string, { ile: number; do: number }>();
 
   /** Liczy próbę z góry, żeby wiele naraz nie obeszło limitu. Zwraca sposób na jej cofnięcie albo null, gdy limit wyczerpany. */
@@ -182,9 +184,11 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const pisze: MiddlewareHandler<Srodowisko> = async (c, next) => {
     if (!z.zapis) return c.json({ blad: 'Dodawanie nie jest jeszcze włączone.' }, 403);
     if (!c.var.konto.edycja) return c.json({ blad: 'Twoje konto może tylko oglądać.' }, 403);
-    if (c.req.param('id') !== undefined && !jestId(c.req.param('id'))) throw new BladGrampsa('brak');
+    if (Object.values(c.req.param()).some((x) => !jestId(x))) throw new BladGrampsa('brak');
     return next();
   };
+  const tylkoAdmin: MiddlewareHandler<Srodowisko> = async (c, next) =>
+    c.var.konto.admin ? next() : c.json({ blad: 'Osoby i fakty zmienia administrator. Możesz zgłosić poprawkę.' }, 403);
   const cialo = (c: Context) => c.req.json().catch(() => null) as Promise<unknown>;
 
   app.post('/api/skany', pisze, async (c) => {
@@ -212,6 +216,32 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   });
   app.delete('/api/zgloszenia/:id', pisze, async (c) => {
     await zapis.zamknijZgloszenie(c.var.konto.dostep, c.req.param('id'), c.var.login, c.var.konto.admin);
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/osoby', pisze, tylkoAdmin, async (c) => c.json({ id: await osoby.dodaj(c.var.konto.dostep, sprawdzDodanie(await cialo(c))) }, 201));
+  app.put('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
+    await osoby.zmienDane(c.var.konto.dostep, c.req.param('id'), sprawdzDane(await cialo(c)));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
+    await osoby.usunOsobe(c.var.konto.dostep, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/zwiazki/:id/osoby/:osoba', pisze, tylkoAdmin, async (c) => {
+    await osoby.odlacz(c.var.konto.dostep, c.req.param('id'), c.req.param('osoba'));
+    return c.json({ ok: true });
+  });
+  app.post('/api/fakty', pisze, tylkoAdmin, async (c) => {
+    await osoby.dodajFakt(c.var.konto.dostep, sprawdzNowyFakt(await cialo(c)));
+    return c.json({ ok: true }, 201);
+  });
+  app.put('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {
+    await osoby.zmienFakt(c.var.konto.dostep, c.req.param('id'), sprawdzFakt(await cialo(c)));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {
+    await osoby.usunFakt(c.var.konto.dostep, c.req.param('id'), komuZAdresu(c.req.query('osoba'), c.req.query('zwiazek')));
     return c.json({ ok: true });
   });
 

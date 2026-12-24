@@ -8,10 +8,12 @@ import { nazwa, type Rodzina } from './rodzina.ts';
 import { KOLORY_ZWIAZKOW } from './uklad.ts';
 import { FormularzZgloszenia, type Zmiany } from './zgloszenia.tsx';
 
-function Wiersz({ typ, f }: { typ: string; f: Fakt | null }) {
+function Wiersz({ typ, f, onPopraw }: { typ: string; f: Fakt | null; onPopraw?: () => void }) {
   const [glowne = 'data nieznana', ...reszta] = [f?.opis, f?.data?.tekst, f?.miejsce].filter(Boolean) as string[];
-  return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b></div>;
+  return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b>{onPopraw && <Popraw co={[typ, f?.opis].filter(Boolean).join(', ')} onClick={onPopraw} />}</div>;
 }
+
+const Popraw = ({ co, onClick }: { co: string; onClick: () => void }) => <button class="kolko maly" aria-label={`Popraw: ${co}`} onClick={onClick}><Ikona co="popraw" /></button>;
 
 export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Nawigacja; zmiany: Zmiany | null }) {
   const panel = useRef<HTMLElement>(null);
@@ -25,6 +27,9 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
   const rodzenstwo = r.rodzenstwo(id);
   const skany = r.skany(id);
   // Opis urodzin i śmierci z importu bywa powtórzeniem nazwiska, więc liczą się tylko data i miejsce.
+  const admin = !!zmiany?.admin;
+  const forma = (co: string) => nav.idz({ osoba: id, forma: co });
+  const popraw = (f: Fakt | null, typ: string) => (admin ? () => forma(f ? `fakt-${f.id}` : `nowy-${typ}`) : undefined);
   const bezOpisu = (f: Fakt | null) => f && { ...f, opis: '' };
 
   return (
@@ -37,11 +42,13 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
         <button class="g j bialy" onClick={() => nav.doDrzewa(id)}>Pokaż w drzewie</button>
       </div>
       <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
+      {admin && <div class="acts"><button class="g" onClick={() => forma('bliski')}>Dodaj bliskiego</button><button class="g j bialy" onClick={() => forma('dane')}>Popraw imię i nazwisko</button></div>}
       <div class="karta">
         <h2>Fakty</h2>
-        <Wiersz typ="Urodziny" f={bezOpisu(o.ur)} />
-        {(o.zm || o.nieZyje) && <Wiersz typ="Śmierć" f={bezOpisu(o.zm)} />}
-        {o.fakty.map((f, i) => <Wiersz key={i} typ={f.typ} f={f} />)}
+        <Wiersz typ="Urodziny" f={bezOpisu(o.ur)} onPopraw={popraw(o.ur, 'Birth')} />
+        {(o.zm || o.nieZyje) && <Wiersz typ="Śmierć" f={bezOpisu(o.zm)} onPopraw={popraw(o.zm, 'Death')} />}
+        {o.fakty.map((f) => <Wiersz key={f.id} typ={f.typ} f={f} onPopraw={popraw(f, '')} />)}
+        {admin && <button class="g j" onClick={() => forma('fakt')}>Dodaj fakt</button>}
       </div>
       {rodzice.length > 0 && (
         <div class="karta">
@@ -63,6 +70,10 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
                     {wiersz(q, z.koniec ? rola(q, 'były mąż', 'była żona', 'były małżonek') : z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
                   : <p class="sz">Drugi rodzic nieznany</p>}
                 {z.dzieci.map((d) => wiersz(d.id, d.adopcja ? rola(d.id, 'syn adoptowany', 'córka adoptowana', 'dziecko adoptowane') : rola(d.id, 'syn', 'córka', 'dziecko')))}
+                {admin && <div class="acts">
+                  {z.slub ? <button class="g j" onClick={() => forma(`fakt-${z.slub!.id}`)}>Popraw ślub</button> : <button class="g j" onClick={() => forma(`zwiazek-${z.id}`)}>Dodaj ślub</button>}
+                  {z.rozwod ? <button class="g j" onClick={() => forma(`fakt-${z.rozwod!.id}`)}>Popraw rozwód</button> : z.slub && !z.koniec && <button class="g j" onClick={() => forma(`zwiazek-${z.id}`)}>Dodaj rozwód</button>}
+                </div>}
               </div>
             );
           })}
@@ -80,7 +91,7 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
         : <p>Nic tu jeszcze nie ma.</p>}
       {skany.length > PROG && <button class="g j bialy" onClick={() => nav.idz({ ekran: 'dokumenty', co: `p:${id}` })}>Otwórz folder ({skany.length})</button>}
       {zmiany && <button class="g j bialy" onClick={() => nav.idz({ ekran: 'dodaj', co: `p:${id}` })}>Dodaj zdjęcie lub dokument</button>}
-      {zmiany && <Poprawka key={id} id={id} zmiany={zmiany} />}
+      {zmiany && !admin && <Poprawka key={id} id={id} zmiany={zmiany} />}
     </aside>
   );
 }

@@ -5,6 +5,22 @@ import type { AddressInfo } from 'node:net';
 import type { SuroweListy } from '../src/serwer/model.ts';
 
 type Rekord = { handle: string; change?: number } & Record<string, unknown>;
+/** Tak jak prawdziwy Gramps: związek zmienia też wpisy swoich osób. */
+function powiaz(l: SuroweListy) {
+  for (const p of l.people) {
+    const [swoje, rodzicow] = [l.families.filter((f) => f.father_handle === p.handle || f.mother_handle === p.handle), l.families.filter((f) => f.child_ref_list.some((c) => c.ref === p.handle))].map((x) => x.map((f) => f.handle)) as [string[], string[]];
+    const ulozone = (stare: string[], nowe: string[]) => [...stare.filter((x) => nowe.includes(x)), ...nowe.filter((x) => !stare.includes(x))];
+    p.family_list = ulozone(p.family_list, swoje);
+    p.parent_family_list = ulozone(p.parent_family_list, rodzicow);
+  }
+}
+/** Przy poprawianiu osoby Gramps sam wskazuje urodziny i śmierć. */
+function numery(l: SuroweListy) {
+  for (const p of l.people) {
+    const nr = (typ: string) => p.event_ref_list.findIndex((e) => e.role === 'Primary' && l.events.find((z) => z.handle === e.ref)?.type === typ);
+    [p.birth_ref_index, p.death_ref_index] = [nr('Birth'), nr('Death')];
+  }
+}
 const znak = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
@@ -72,18 +88,26 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       k.zmian = (k.zmian ?? 0) + 1;
       return json(201, stan.bezTokenow ? {} : { access_token: token(kto, 'access'), refresh_token: token(kto, 'refresh') });
     }
-    const zapis = /^\/api\/(people|media|tags|notes)\/([\w-]*)$/.exec(url.pathname);
+    const zapis = /^\/api\/(people|families|events|places|media|tags|notes|objects)\/([\w-]*)$/.exec(url.pathname);
     if (zapis && (r.method !== 'GET' || zapis[2])) {
       const kto = czyj(r, 'access');
       if (!kto) return json(401, {});
-      const [, co, id] = zapis as unknown as [string, 'people' | 'media' | 'tags' | 'notes', string];
-      const zbior = stan.listy[co] as unknown as Rekord[];
+      const [, co, id] = zapis as unknown as [string, keyof typeof stan.listy | 'objects', string];
+      const zbior = (co === 'objects' ? [] : stan.listy[co]) as unknown as Rekord[];
       const prawo = { GET: 'ViewPrivate', POST: 'AddObject', PUT: 'EditObject', DELETE: 'DeleteObject' }[r.method!]!;
       if (!stan.konta[kto]!.prawa.includes(prawo)) return json(403, { code: 403 });
       if (r.method !== 'GET') {
         stan.przedZapisem?.(`${r.method} ${co}`);
         const i = stan.zepsuj.indexOf(`${r.method} ${co}`);
         if (i >= 0) { stan.zepsuj.splice(i, 1); return json(502, {}); }
+      }
+      if (co === 'objects') {
+        const nowe = JSON.parse(dane) as (Rekord & { _class: string })[];
+        const gdzie = (n: { _class: string }) => stan.listy[({ Person: 'people', Family: 'families', Event: 'events', Place: 'places' } as const)[n._class as 'Person']] as unknown as Rekord[];
+        if (nowe.some((n) => gdzie(n).some((x) => x.handle === n.handle))) return json(400, {});
+        for (const n of nowe) gdzie(n).push({ media_list: [], family_list: [], parent_family_list: [], alternate_names: [], event_ref_list: [], child_ref_list: [], ...n, change: ++stan.zegar });
+        powiaz(stan.listy);
+        return json(201, []);
       }
       if (r.method === 'POST') {
         const handle = `n${++stan.zegar}`;
@@ -97,15 +121,33 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       }
       const i = zbior.findIndex((x) => x.handle === id);
       if (i < 0) return json(404, { code: 404 });
-      if (r.method === 'GET') { w.setHeader('ETag', `"${znak(zbior[i])}"`); return json(200, zbior[i]); }
+      if (r.method === 'GET') {
+        w.setHeader('ETag', `"${znak(zbior[i])}"`);
+        if (!url.searchParams.has('backlinks')) return json(200, zbior[i]);
+        const ma = (l: { handle: string; event_ref_list: { ref: string }[] }[]) => l.filter((x) => x.event_ref_list.some((e) => e.ref === id)).map((x) => x.handle);
+        const [person, family] = [ma(stan.listy.people), ma(stan.listy.families)];
+        return json(200, { ...zbior[i], backlinks: { ...(person.length && { person }), ...(family.length && { family }) } });
+      }
       if (r.method === 'PUT') {
         const e = r.headers['if-match'];
         if (e && e !== `"${znak(zbior[i])}"`) return json(412, { error: { code: 412 } });
         zbior[i] = { ...JSON.parse(dane), handle: id, change: ++stan.zegar };
+        if (co === 'families') powiaz(stan.listy);
+        if (co === 'people') numery(stan.listy);
         return json(200, []);
       }
       zbior.splice(i, 1);
       if (co === 'media') for (const o of [...stan.listy.people, ...stan.listy.families, ...stan.listy.events]) o.media_list = o.media_list.filter((m) => m.ref !== id);
+      if (co === 'events') for (const o of [...stan.listy.people, ...stan.listy.families]) o.event_ref_list = o.event_ref_list.filter((e) => e.ref !== id);
+      if (co === 'people') {
+        for (const f of stan.listy.families) {
+          if (f.father_handle === id) f.father_handle = '';
+          if (f.mother_handle === id) f.mother_handle = '';
+          f.child_ref_list = f.child_ref_list.filter((c) => c.ref !== id);
+        }
+        stan.listy.families = stan.listy.families.filter((f) => f.father_handle || f.mother_handle || f.child_ref_list.length);
+      }
+      powiaz(stan.listy);
       return json(200, []);
     }
     const lista = /^\/api\/(people|families|events|places|media|tags|notes|metadata)\/$/.exec(url.pathname)?.[1];

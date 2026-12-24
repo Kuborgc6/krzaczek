@@ -24,7 +24,7 @@ export class BladZapisu extends Error {
     this.kod = kod;
   }
 }
-const zle = (co = 'Nie rozumiem tej zmiany. Odśwież stronę i spróbuj jeszcze raz.') => new BladZapisu(400, co);
+export const zle = (co = 'Nie rozumiem tej zmiany. Odśwież stronę i spróbuj jeszcze raz.') => new BladZapisu(400, co);
 const ZMIENIONE = 'Ktoś zmienił ten opis w tym samym czasie. Otwórz skan jeszcze raz i sprawdź, co się zmieniło.';
 
 type Rekord = { handle: string; change: number; tag_list: string[]; [pole: string]: unknown };
@@ -35,8 +35,8 @@ export type Opis = {
 };
 
 export const jestId = (x: unknown): x is string => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x);
-const obiekt = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
-const jednaLinia = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const obiekt = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
+export const jednaLinia = (s: string) => s.replace(/\s+/g, ' ').trim();
 const taSama = (a: string, b: string) => a.toLocaleLowerCase('pl') === b.toLocaleLowerCase('pl');
 
 export function sprawdzOpis(x: unknown): Opis {
@@ -106,11 +106,11 @@ export class Zapis {
   }
 
   /** Jedna zmiana naraz, żeby dwie osoby nie założyły dwóch takich samych etykiet ani skanów. */
-  #poKolei<T>(praca: () => Promise<T>): Promise<T> {
+  poKolei = <T>(praca: () => Promise<T>): Promise<T> => {
     const moja = this.#kolejka.then(praca).finally(this.#poZmianie);
     this.#kolejka = moja.catch(() => {});
     return moja;
-  }
+  };
 
   async wyslij(dostep: string, tresc: ReadableStream<Uint8Array> | null, o: { osoba: string; opis: string }): Promise<{ id: string; byl: boolean }> {
     const kat = await mkdtemp(join(tmpdir(), 'krzaczek-'));
@@ -131,7 +131,7 @@ export class Zapis {
       const mime = rodzajPliku(poczatek.subarray(0, bytesRead));
       const skrot = suma.digest('hex');
 
-      return await this.#poKolei(async () => {
+      return await this.poKolei(async () => {
         if (o.osoba) await this.#g.wez(dostep, 'people', o.osoba);
         const stare = (await this.#g.lista<{ handle: string; checksum: string; desc: string; tag_list: string[] }>(dostep, 'media', 'keys=handle,checksum,desc,tag_list')).find((m) => m.checksum === skrot);
         const id = stare?.handle ?? (await this.#g.wyslijPlik(dostep, await openAsBlob(plik, { type: mime }), mime));
@@ -151,7 +151,7 @@ export class Zapis {
   }
 
   opisz(dostep: string, id: string, o: Opis): Promise<void> {
-    return this.#poKolei(async () => {
+    return this.poKolei(async () => {
       const { obiekt: m, wersja } = await this.#g.wez<Rekord>(dostep, 'media', id);
       if (m.change !== o.zmiana) throw new BladZapisu(409, ZMIENIONE);
       for (const x of o.dodane) await this.#g.wez(dostep, 'people', x.id);
@@ -173,7 +173,7 @@ export class Zapis {
   }
 
   usunSkan(dostep: string, id: string): Promise<void> {
-    return this.#poKolei(async () => {
+    return this.poKolei(async () => {
       await this.#g.usun(dostep, 'media', id);
       for (const z of await this.#zgloszenia(dostep)) if (z.rodzaj === 'skan' && z.cel === id) await this.#g.usun(dostep, 'notes', z.id);
     });
@@ -184,7 +184,7 @@ export class Zapis {
   }
 
   zglos(dostep: string, kto: string, z: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>): Promise<void> {
-    return this.#poKolei(async () => {
+    return this.poKolei(async () => {
       await this.#g.wez(dostep, z.rodzaj === 'skan' ? 'media' : 'people', z.cel);
       const juz = (await this.#zgloszenia(dostep)).some((x) => x.kto === kto && x.rodzaj === z.rodzaj && x.cel === z.cel && x.tresc === z.tresc);
       if (juz) return;
@@ -196,7 +196,7 @@ export class Zapis {
   }
 
   zamknijZgloszenie(dostep: string, id: string, login: string, admin: boolean): Promise<void> {
-    return this.#poKolei(async () => {
+    return this.poKolei(async () => {
       const z = (await this.#zgloszenia(dostep)).find((x) => x.id === id);
       if (!z) throw new BladGrampsa('brak');
       if (!admin && z.kto !== login) throw new BladZapisu(403, 'To zgłoszenie może zamknąć jego autor albo administrator.');

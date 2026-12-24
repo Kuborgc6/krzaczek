@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { czytajDate, naPolski } from '../wspolne/daty.ts';
 import type { Material, Ramka } from '../wspolne/typy.ts';
 import { BladApi, opiszSkan } from './api.ts';
-import { Awatar, Ikona, Obraz, Zakladki } from './drobne.tsx';
+import { Awatar, Ikona, Obraz, PoleDaty, Zakladki, ZLA_DATA, zlaData } from './drobne.tsx';
 import { doWyslania, kadrTwarzy, nowySzkic, podpowiedzi, szkice, type Szkic } from './opisywanie.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
@@ -29,8 +28,6 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
   // Po „Wczytaj aktualny opis” przychodzi nowa wersja skanu, a szkicu już nie ma.
   useEffect(() => { if (konflikt && !szkice.has(m.id)) { ustaw(nowySzkic(m)); ustawKonflikt(false); ustawBlad(''); } }, [m]);
 
-  const ruszona = s.data.trim() !== s.dataBylo;
-  const data = s.data.trim() ? naPolski(czytajDate(s.data)) : null;
   const dodajEtykiete = (e: string) => {
     const czysta = e.replace(/\s+/g, ' ').trim();
     if (czysta && !s.etykiety.some((x) => x.toLocaleLowerCase('pl') === czysta.toLocaleLowerCase('pl'))) zmien({ etykiety: [...s.etykiety, czysta] });
@@ -42,7 +39,7 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
     wskaz(null);
   };
   const zapisz = (dalej: boolean) => zrob(async () => {
-    if (ruszona && s.data.trim() && !data) throw new Error('Nie rozumiem tej daty. Wpisz na przykład „12 maja 1920”, „1920” albo „ok. 1920”.');
+    if (s.data.trim() !== s.dataBylo && zlaData(s.data)) throw new Error(ZLA_DATA);
     // Wpisana, ale niedodana etykieta też się liczy.
     const reszta = wlasna.trim();
     try {
@@ -96,9 +93,7 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
       <div class="formularz">
         <label class="f" for="o-opis">Opis</label>
         <textarea class="in" id="o-opis" rows={2} maxLength={500} placeholder="np. Wigilia u babci w Lipnicy" value={s.opis} onInput={(e) => zmien({ opis: e.currentTarget.value })} />
-        <label class="f" for="o-data">Kiedy</label>
-        <input class="in" id="o-data" autocomplete="off" placeholder="np. 1950, ok. 1950, 12 maja 1950" value={s.data} aria-describedby="o-data-jak" onInput={(e) => zmien({ data: e.currentTarget.value })} />
-        <p class="sz" id="o-data-jak">{!ruszona ? 'Nie wiesz dokładnie? Wpisz „ok. 1950” albo „lata 50.”.' : !s.data.trim() ? 'Zapisze się bez daty.' : data ? `Zapisze się: ${data.tekst}` : 'Tej daty jeszcze nie rozumiem.'}</p>
+        <PoleDaty id="o-data" data={s.data} bylo={s.dataBylo} onZmiana={(data) => zmien({ data })} />
         {obraz && <>
           <span class="f">Co to jest</span>
           <Zakladki<Material['rodzaj']> nazwa="Co to jest" wybrana={s.rodzaj} onWybor={(rodzaj) => zmien({ rodzaj })} opcje={[['zdjecie', 'Zdjęcie'], ['dokument', 'Dokument']]} />

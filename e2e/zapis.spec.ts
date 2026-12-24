@@ -164,3 +164,12 @@ baza('bez włączonego zapisu nie ma śladu po dodawaniu', async ({ page }) => {
   await page.goto('/#/drzewo/and/osoba/ire');
   await expect(karta(page).getByRole('button', { name: /Dodaj|Zgłoś/ })).toHaveCount(0);
 });
+
+test('przełącznik zdjęcie lub dokument tylko wybiera, nie zapisuje opisu', async ({ page, serwer }) => {
+  await wejdz(page, '/#/dokumenty/-/skan/m1');
+  await page.getByRole('button', { name: 'Popraw opis' }).click();
+  await page.getByRole('button', { name: 'Dokument', exact: true }).click();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('button', { name: 'Zapisz', exact: true })).toBeVisible();
+  expect(serwer.stan.zapytania.filter((x) => x.startsWith('PUT'))).toEqual([]);
+});

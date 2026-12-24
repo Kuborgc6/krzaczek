@@ -121,7 +121,7 @@ test('porównywanie bez polskich znaków', () => {
 test('5000 osób poniżej sekundy', () => {
   const b = new Budowa();
   for (let i = 0; i < 5000; i++) b.l.people.push({ ...b.os(`o${i}`, 'Jan', 'Lis', 'm'), handle: `q${i}` });
-  for (let i = 0; i < 4000; i += 2) b.l.families.push({ handle: `f${i}`, father_handle: `o${i}`, mother_handle: null, type: 'Married', child_ref_list: [{ ref: `o${i + 1}`, frel: 'Birth', mrel: 'Birth' }], event_ref_list: [], media_list: [] });
+  for (let i = 0; i < 4000; i += 2) b.l.families.push({ handle: `f${i}`, change: 1, father_handle: `o${i}`, mother_handle: null, type: 'Married', child_ref_list: [{ ref: `o${i + 1}`, frel: 'Birth', mrel: 'Birth' }], event_ref_list: [], media_list: [] });
   const t = performance.now();
   zbudujDrzewo(b.l, null);
   expect(performance.now() - t).toBeLessThan(1000);

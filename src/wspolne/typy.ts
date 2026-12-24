@@ -1,11 +1,12 @@
 export type DataPL = { tekst: string; rok: string; r: number; kolejnosc: number };
-export type Fakt = { typ: string; data: DataPL | null; miejsce: string; opis: string };
+export type Fakt = { id: string; zmiana: number; typ: string; data: DataPL | null; miejsce: string; opis: string };
 export type Ramka = [number, number, number, number];
 export type Kadr = { id: string; rect: Ramka | null };
 export type Plec = 'm' | 'k' | '?';
 
 export type Osoba = {
   id: string;
+  zmiana: number;
   imie: string;
   /** Nazwisko do pokazania: po mężu, jeśli jest w Grampsie, inaczej rodowe. */
   nazwisko: string;
@@ -28,6 +29,7 @@ export type Zwiazek = {
   a: string | null;
   b: string | null;
   slub: Fakt | null;
+  rozwod: Fakt | null;
   /** Jest zdarzenie ślubu albo Gramps wprost mówi o małżeństwie. */
   malzenstwo: boolean;
   bezSlubu: boolean;

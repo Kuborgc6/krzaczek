@@ -33,7 +33,7 @@ function konto(token: string): Konto {
   };
 }
 
-type Zbior = 'people' | 'media' | 'tags' | 'notes';
+type Zbior = 'people' | 'families' | 'events' | 'places' | 'media' | 'tags' | 'notes';
 const NA_WYSYLKE = 5 * 60_000;
 
 /** Jedyne miejsce, które rozmawia z Grampsem. Zmian w drzewie używa tylko Zapis. */
@@ -99,8 +99,8 @@ export class Gramps {
     return (await this.#czytaj(`/api/${co}/${pytanie && `?${pytanie}`}`, dostep)).json() as Promise<T[]>;
   }
 
-  async wez<T = unknown>(dostep: string, co: Zbior, id: string): Promise<{ obiekt: T; wersja: string }> {
-    const r = await this.#czytaj(`/api/${co}/${id}`, dostep);
+  async wez<T = unknown>(dostep: string, co: Zbior, id: string, pytanie = ''): Promise<{ obiekt: T; wersja: string }> {
+    const r = await this.#czytaj(`/api/${co}/${id}${pytanie && `?${pytanie}`}`, dostep);
     const wersja = r.headers.get('ETag');
     // Bez znaku wersji nie wiedzielibyśmy, czy nie nadpisujemy cudzej zmiany.
     if (!wersja) throw new BladGrampsa('niedostepny');
@@ -113,6 +113,11 @@ export class Gramps {
 
   async dodaj(dostep: string, co: Zbior, obiekt: object): Promise<string> {
     return nowyUchwyt(await this.#pisz('POST', `/api/${co}/`, dostep, JSON.stringify(obiekt)));
+  }
+
+  /** Wiele nowych wpisów jako jedna zmiana w Grampsie: albo powstaną wszystkie, albo żaden. */
+  async dodajPaczke(dostep: string, obiekty: object[]): Promise<void> {
+    await (await this.#pisz('POST', '/api/objects/', dostep, JSON.stringify(obiekty))).body?.cancel();
   }
 
   async wyslijPlik(dostep: string, plik: Blob, mime: string): Promise<string> {

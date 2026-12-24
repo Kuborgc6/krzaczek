@@ -1,6 +1,7 @@
 import type { Nawigacja } from './adres.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { czytajDate, naPolski } from '../wspolne/daty.ts';
 import type { Kadr, Osoba } from '../wspolne/typy.ts';
 import { NIE_WCZYTANO, plik, powodBraku } from './api.ts';
 import { lata, nazwa, type Rodzina } from './rodzina.ts';
@@ -15,6 +16,7 @@ const IKONY = {
   zamknij: <path d="M6 6l12 12M18 6 6 18" />,
   ustawienia: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>,
   szukaj: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
+  popraw: <path d="M5 19l1-4L16.5 4.5l3 3L9 18z" />,
   calosc: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
 };
 export const Ikona = ({ co }: { co: keyof typeof IKONY }) => <svg class="ik" viewBox="0 0 24 24" aria-hidden="true">{IKONY[co]}</svg>;
@@ -46,7 +48,7 @@ function kadruj(img: HTMLImageElement, r: Kadr['rect']): Record<string, string> 
 export function WierszOsoby({ r, id, rola, onClick }: { r: Rodzina; id: string; rola?: string; onClick: () => void }) {
   const o = r.osoba(id);
   return (
-    <button class="rz" onClick={onClick}>
+    <button type="button" class="rz" onClick={onClick}>
       <Awatar o={o} />
       <span class="t"><b>{nazwa(o)}</b><small>{[rola, r.dopisek(id), lata(o)].filter(Boolean).join(', ')}</small></span>
     </button>
@@ -77,9 +79,24 @@ export const PoleSzukania = ({ q, podpowiedz, opis, onZmiana }: { q: string; pod
 
 export const Zakladki = <T extends string>({ nazwa, wybrana, opcje, onWybor }: { nazwa: string; wybrana: T; opcje: [T, string][]; onWybor: (t: T) => void }) => (
   <div class="tabs" role="group" aria-label={nazwa}>
-    {opcje.map(([k, t]) => <button key={k} class={k === wybrana ? 'on' : ''} aria-pressed={k === wybrana} onClick={() => onWybor(k)}>{t}</button>)}
+    {opcje.map(([k, t]) => <button key={k} type="button" class={k === wybrana ? 'on' : ''} aria-pressed={k === wybrana} onClick={() => onWybor(k)}>{t}</button>)}
   </div>
 );
+
+/** Od razu mówi, jak zrozumieliśmy datę. `bylo` to data, której nikt jeszcze nie ruszył. */
+export function PoleDaty({ id, etykieta = 'Kiedy', data, bylo = '', onZmiana }: { id: string; etykieta?: string; data: string; bylo?: string; onZmiana: (d: string) => void }) {
+  const ruszona = data.trim() !== bylo;
+  const d = data.trim() ? naPolski(czytajDate(data)) : null;
+  return (
+    <>
+      <label class="f" for={id}>{etykieta}</label>
+      <input class="in" id={id} autocomplete="off" placeholder="np. 1950, ok. 1950, 12 maja 1950" value={data} aria-describedby={`${id}-jak`} onInput={(e) => onZmiana(e.currentTarget.value)} />
+      <p class="sz" id={`${id}-jak`}>{!ruszona ? 'Nie wiesz dokładnie? Wpisz „ok. 1950” albo „lata 50.”.' : !data.trim() ? 'Zapisze się bez daty.' : d ? `Zapisze się: ${d.tekst}` : 'Tej daty jeszcze nie rozumiem.'}</p>
+    </>
+  );
+}
+export const ZLA_DATA = 'Nie rozumiem tej daty. Wpisz na przykład „12 maja 1920”, „1920” albo „ok. 1920”.';
+export const zlaData = (d: string) => !!d.trim() && !naPolski(czytajDate(d));
 
 export const Komunikat = ({ tytul, children }: { tytul: string; children?: ComponentChildren }) => (
   <main class="komunikat"><h1>{tytul}</h1>{children}</main>

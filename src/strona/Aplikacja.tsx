@@ -5,6 +5,7 @@ import { useAdres } from './adres.ts';
 import { Ikona, Komunikat } from './drobne.tsx';
 import { Dodaj } from './Dodaj.tsx';
 import { Drzewo, type Typ } from './Drzewo.tsx';
+import { Forma } from './Forma.tsx';
 import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
 import { ostatnia, otworzNaStart } from './pamiec.ts';
@@ -87,7 +88,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
   const zgl = useZgloszenia(zapis, pobrano);
   const zmiany: Zmiany | null = zapis ? { login, admin, odswiez: onOdswiez, ...zgl } : null;
   const wysylka = useWysylka(onOdswiez);
-  const { co, osoba, skan } = nav.adres;
+  const { co, osoba, skan, forma } = nav.adres;
   const ekran = nav.adres.ekran === 'dodaj' && !zapis ? 'drzewo' : nav.adres.ekran;
   const [typ, ustawTyp] = useState<Typ>('drzewo');
   const srodek = [ekran === 'drzewo' ? co : '', ostatnia.wez(), drzewo.start].find((x) => r.jest(x)) ?? null;
@@ -115,6 +116,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
       <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
       {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
+      {forma && !material && zmiany?.admin && r.jest(osoba) && <Forma key={`${osoba}/${forma}`} r={r} id={osoba} forma={forma} nav={nav} odswiez={onOdswiez} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
     </>
   );

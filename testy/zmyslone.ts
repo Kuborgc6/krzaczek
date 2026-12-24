@@ -27,13 +27,13 @@ export class Budowa {
       place = `p-${miejsce}`;
       if (!this.l.places.some((p) => p.handle === place)) this.l.places.push({ handle: place, title: miejsce });
     }
-    this.l.events.push({ handle, type, date: data(kiedy), description: opis, place, media_list: media.map((ref) => ({ ref, rect: [] })) });
+    this.l.events.push({ handle, change: 1000, type, date: data(kiedy), description: opis, place, media_list: media.map((ref) => ({ ref, rect: [] })) });
     return handle;
   }
 
   os(id: string, imie: string, nazwisko: string, plec: 'm' | 'k' | '?', o: OpisOsoby = {}): GrampsOsoba {
     const p: GrampsOsoba = {
-      handle: id, gender: { k: 0, m: 1, '?': 2 }[plec], primary_name: nazwa(imie, nazwisko),
+      handle: id, change: 1000, gender: { k: 0, m: 1, '?': 2 }[plec], primary_name: nazwa(imie, nazwisko),
       alternate_names: o.poMezu ? [nazwa(imie, o.poMezu, 'Married Name')] : [],
       event_ref_list: [], birth_ref_index: -1, death_ref_index: -1,
       family_list: [], parent_family_list: [], media_list: [], private: !!o.prywatna,
@@ -48,7 +48,7 @@ export class Budowa {
 
   rodz(id: string, a: string | null, b: string | null, dzieci: string[], o: OpisRodziny = {}): GrampsRodzina {
     const f: GrampsRodzina = {
-      handle: id, father_handle: a, mother_handle: b, type: o.type ?? 'Married',
+      handle: id, change: 1000, father_handle: a, mother_handle: b, type: o.type ?? 'Married',
       child_ref_list: dzieci.map((ref) => ({ ref, frel: o.relacja ?? 'Birth', mrel: o.relacja ?? 'Birth' })),
       event_ref_list: [], media_list: (o.media ?? []).map((ref) => ({ ref, rect: [] })),
     };

@@ -1,4 +1,5 @@
-import type { Drzewo, Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import type { Relacja } from '../wspolne/fakty.ts';
+import type { Drzewo, Plec, Ramka, Zgloszenie } from '../wspolne/typy.ts';
 
 export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
@@ -47,6 +48,18 @@ export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`)
 export const pobierzZgloszenia = async () => (await zapytaj('/api/zgloszenia')).json() as Promise<Zgloszenie[]>;
 export const wyslijZgloszenie = (x: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>) => wyslijJson('POST', '/api/zgloszenia', x);
 export const zamknijZgloszenie = (id: string) => wyslijJson('DELETE', `/api/zgloszenia/${id}`);
+export type NowaOsoba = { imie: string; nazwisko: string; poMezu: string; plec: Plec; ur: string; urMiejsce: string; nieZyje: boolean; zm: string };
+export type Dodanie = { klucz: string; przy: string; jako: Relacja; zwiazek: string; slub: 'tak' | 'nie' | 'nie wiadomo'; slubData: string; osoba: NowaOsoba | null; istniejaca: string };
+export type DaneOsoby = Pick<NowaOsoba, 'imie' | 'nazwisko' | 'poMezu' | 'plec'> & { zmiana: number };
+/** Czyj jest fakt: osoby albo związku. */
+export type Komu = { osoba: string } | { zwiazek: string };
+export const dodajOsobe = (x: Dodanie) => wyslijJson('POST', '/api/osoby', x);
+export const poprawOsobe = (id: string, x: DaneOsoby) => wyslijJson('PUT', `/api/osoby/${id}`, x);
+export const usunOsobe = (id: string) => wyslijJson('DELETE', `/api/osoby/${id}`);
+export const odlacz = (zwiazek: string, osoba: string) => wyslijJson('DELETE', `/api/zwiazki/${zwiazek}/osoby/${osoba}`);
+export const dodajFakt = (x: { u: Komu; klucz: string; typ: string; data: string; miejsce: string; opis: string }) => wyslijJson('POST', '/api/fakty', x);
+export const poprawFakt = (id: string, x: { u: Komu; zmiana: number; data: string | null; miejsce: string; opis: string }) => wyslijJson('PUT', `/api/fakty/${id}`, x);
+export const usunFakt = (id: string, u: Komu) => wyslijJson('DELETE', `/api/fakty/${id}?${new URLSearchParams(u)}`);
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
 /** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
 export async function powodBraku(adres: string): Promise<string> {

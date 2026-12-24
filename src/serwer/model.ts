@@ -1,5 +1,6 @@
 import type { DataPL, Drzewo, Fakt, Kadr, Material, Osoba, Ramka, Zwiazek } from '../wspolne/typy.ts';
 import { naPolski, type GrampsData } from '../wspolne/daty.ts';
+import { BEZ_IMIENIA, TYPY } from '../wspolne/fakty.ts';
 
 /* Tylko te pola Grampsa, z których korzystamy. Sprawdzone na gramps-webapi 3.27.3. */
 export type GrampsMediaRef = { ref: string; rect: number[] };
@@ -10,39 +11,33 @@ export type GrampsNazwa = {
 };
 type EventRef = { ref: string; role: string };
 export type GrampsOsoba = {
-  handle: string; gender: number; private: boolean;
+  handle: string; change: number; gender: number; private: boolean;
   primary_name: GrampsNazwa; alternate_names: GrampsNazwa[];
   event_ref_list: EventRef[]; birth_ref_index: number; death_ref_index: number;
   family_list: string[]; parent_family_list: string[]; media_list: GrampsMediaRef[];
 };
 export type GrampsRodzina = {
-  handle: string; father_handle: string | null; mother_handle: string | null; type: string;
+  handle: string; change: number; father_handle: string | null; mother_handle: string | null; type: string;
   child_ref_list: { ref: string; frel: string; mrel: string }[];
   event_ref_list: EventRef[]; media_list: GrampsMediaRef[];
 };
 export type GrampsZdarzenie = {
-  handle: string; type: string; date: GrampsData | null; description: string; place: string; media_list: GrampsMediaRef[];
+  handle: string; change: number; type: string; date: GrampsData | null; description: string; place: string; media_list: GrampsMediaRef[];
 };
+export type GrampsMiejsce = { handle: string; title: string };
 export type SuroweListy = {
   people: GrampsOsoba[];
   families: GrampsRodzina[];
   events: GrampsZdarzenie[];
-  places: { handle: string; title: string }[];
+  places: GrampsMiejsce[];
   media: { handle: string; change: number; checksum?: string; desc: string; mime: string; date: GrampsData | null; tag_list: string[] }[];
   tags: { handle: string; name: string }[];
 };
 
-const TYPY: Record<string, string> = {
-  Birth: 'Urodziny', Death: 'Śmierć', Marriage: 'Ślub', Baptism: 'Chrzest', Christening: 'Chrzest',
-  Burial: 'Pogrzeb', Cremation: 'Kremacja', Occupation: 'Zawód', Education: 'Szkoła', Degree: 'Dyplom',
-  Graduation: 'Ukończenie szkoły', 'Military Service': 'Wojsko', Residence: 'Zamieszkanie', Census: 'Spis ludności',
-  Emigration: 'Emigracja', Immigration: 'Imigracja', Naturalization: 'Obywatelstwo', Confirmation: 'Bierzmowanie',
-  'First Communion': 'Pierwsza komunia', Religion: 'Wyznanie', Retirement: 'Emerytura', 'Cause Of Death': 'Przyczyna śmierci',
-};
 const PO_SMIERCI = new Set(['Death', 'Burial', 'Cremation']);
 
 const indeks = <T extends { handle: string }>(a: T[]) => new Map(a.map((x) => [x.handle, x]));
-const nazwisko = (n: GrampsNazwa) =>
+export const nazwisko = (n: GrampsNazwa) =>
   n.surname_list.map((s) => [s.prefix, s.surname, s.connector].filter(Boolean).join(' ')).filter(Boolean).join(' ').trim();
 /** Rekordy bez daty idą na koniec. */
 const poDacie = (a: DataPL | null | undefined, b: DataPL | null | undefined) =>
@@ -59,7 +54,7 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
   const tagi = indeks(s.tags);
 
   const fakt = (z: GrampsZdarzenie | undefined): Fakt | null =>
-    z ? { typ: TYPY[z.type] ?? z.type, data: naPolski(z.date), miejsce: miejsca.get(z.place)?.title ?? '', opis: z.description } : null;
+    z ? { id: z.handle, zmiana: z.change, typ: TYPY[z.type] ?? z.type, data: naPolski(z.date), miejsce: miejsca.get(z.place)?.title ?? '', opis: z.description } : null;
   const widac = (id: string | null) => (id && ludzie.has(id) ? id : null);
   const wezZdarzenia = (refy: EventRef[]) =>
     refy.flatMap((r) => { const z = zdarzenia.get(r.ref); return z ? [{ z, rola: r.role }] : []; });
@@ -84,7 +79,7 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
     const b = widac(f.mother_handle);
     for (const kto of [a, b]) podpisz(kto, [...f.media_list, ...zd.flatMap((z) => z.media_list)]);
     return {
-      id: f.handle, a, b, slub,
+      id: f.handle, a, b, slub, rozwod: fakt(rozwod),
       malzenstwo: !!slub || f.type === 'Married',
       bezSlubu: !slub && (f.type === 'Unmarried' || f.type === 'Civil Union'),
       koniec: rozwod ? (rok ? `rozwód ${/^\d/.test(rok) ? 'w ' : ''}${rok}` : 'rozwód') : '',
@@ -118,7 +113,8 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
 
     return {
       id: p.handle,
-      imie: p.primary_name.first_name.trim() || 'Imię nieznane',
+      zmiana: p.change,
+      imie: p.primary_name.first_name.trim() || BEZ_IMIENIA,
       nazwisko: pokaz,
       panienskie,
       inne: [...new Set(p.alternate_names.map(nazwisko))].filter((n) => n && n !== pokaz && n !== panienskie),

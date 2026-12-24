@@ -10,16 +10,18 @@ import { foldery } from '../src/strona/foldery.ts';
 import { Rodzina } from '../src/strona/rodzina.ts';
 import { KARTA, ulozDrzewo } from '../src/strona/uklad.ts';
 import { ulozWachlarz } from '../src/strona/wachlarz.ts';
-import type { Drzewo } from '../src/wspolne/typy.ts';
+import type { Drzewo, Zmiana } from '../src/wspolne/typy.ts';
 
 const url = process.env.GRAMPS_TEST_URL;
 if (!url) console.warn('Test kontraktu pominięty: brak GRAMPS_TEST_URL.');
 
-const bezCzasu = (x: Drzewo) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'zmiana' ? 0 : v)));
+const poId = (a: { id?: string }, b: { id?: string }) => (a?.id && b?.id ? (a.id < b.id ? -1 : 1) : 0);
+const bezCzasu = (x: Drzewo) => JSON.parse(JSON.stringify(x), (k, v) => (k === 'zmiana' ? 0 : Array.isArray(v) ? v.toSorted(poId) : v));
 
 describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
   const gramps = new Gramps(url ?? '');
-  const app = zbuduj({ wersja: 'k', strona: 'dist/strona', access: null, zapis: true, gramps, sesje: new Sesje(mkdtempSync(join(tmpdir(), 'krz-k-')), 'k'.repeat(32)) });
+  const katalog = mkdtempSync(join(tmpdir(), 'krz-k-'));
+  const app = zbuduj({ katalog, wersja: 'k', strona: 'dist/strona', access: null, zapis: true, gramps, sesje: new Sesje(katalog, 'k'.repeat(32)) });
   const wejdz = async (login: string) => {
     const r = await app.request('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo: `${login}-test` }) });
     expect(r.status, await r.clone().text()).toBe(204);
@@ -183,5 +185,49 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     }
     const po = await drzewo();
     expect(bezCzasu(po)).toEqual(bezCzasu(przed));
+  });
+
+  test('cofanie: usunięta osoba i skan wracają, dodana osoba znika, konflikt niczego nie rusza', async () => {
+    const owner = await wejdz('owner');
+    const drzewo = async () => (await (await owner('/api/drzewo?swieze')).json()) as Drzewo;
+    const zmiany = async () => (await (await owner('/api/zmiany')).json()) as Zmiana[];
+    const wyslij = (method: string, sciezka: string, x?: unknown) => owner(sciezka, { method, ...(x !== undefined && { body: JSON.stringify(x) }) });
+    const cofnij = async (id: string) => { const r = await wyslij('POST', `/api/zmiany/${id}/cofnij`, {}); return [r.status, ((await r.json()) as { blad?: string }).blad]; };
+    const start = Date.now().toString(36);
+    const d = await drzewo();
+    const przed = bezCzasu(d);
+    expect((await wyslij('DELETE', `/api/osoby/${d.start}`)).status).toBe(409);
+    const o = d.osoby.find((x) => x.id !== d.start && x.zwiazki.length && x.rodzice && x.fakty.length && d.materialy.some((m) => m.osoby.some((y) => y.id === x.id && !y.posrednio)))!;
+    const skan = d.materialy.find((m) => m.osoby.some((y) => y.id === o.id && !y.posrednio))!;
+
+    expect((await wyslij('DELETE', `/api/osoby/${o.id}`)).status).toBe(200);
+    expect((await wyslij('DELETE', `/api/skany/${skan.id}`)).status).toBe(200);
+    const [zSkanu, zOsoby] = await zmiany();
+    const bez = bezCzasu(await drzewo());
+    expect((await cofnij(zOsoby!.id))[0]).toBe(409);
+    expect(bezCzasu(await drzewo())).toEqual(bez);
+    expect(await cofnij(zSkanu!.id)).toEqual([200, undefined]);
+    expect(await cofnij(zOsoby!.id)).toEqual([200, undefined]);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
+    expect((await owner(`/api/plik/${skan.id}/oryginal`)).status).toBe(200);
+
+    const nowa = { imie: 'Próba', nazwisko: 'Cofania', poMezu: '', plec: 'k', ur: '1900', urMiejsce: '', nieZyje: true, zm: '' };
+    const r = await wyslij('POST', '/api/osoby', { klucz: start, przy: o.id, jako: 'dziecko', zwiazek: o.zwiazki[0], slub: 'nie wiadomo', slubData: '', osoba: nowa, istniejaca: '' });
+    expect(r.status).toBe(201);
+    const { id } = (await r.json()) as { id: string };
+    expect((await wyslij('POST', '/api/fakty', { u: { osoba: id }, klucz: `${start}f`, typ: 'Occupation', data: '', miejsce: '', opis: 'Próba' })).status).toBe(201);
+    const po = bezCzasu(await drzewo());
+    const [fakt, osoba] = await zmiany();
+    // Pierwszy krok byłby możliwy, drugi nie, więc nie może się wydarzyć żaden.
+    expect((await cofnij(osoba!.id))[0]).toBe(409);
+    expect(bezCzasu(await drzewo())).toEqual(po);
+    expect(await cofnij(fakt!.id)).toEqual([200, undefined]);
+    expect(await cofnij(osoba!.id)).toEqual([200, undefined]);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
+    const [cofniecie] = await zmiany();
+    expect(await cofnij(cofniecie!.id)).toEqual([200, undefined]);
+    expect((await drzewo()).osoby.find((x) => x.id === id)).toMatchObject({ imie: 'Próba', ur: { data: { tekst: '1900' } }, nieZyje: true });
+    expect(await cofnij(osoba!.id)).toEqual([200, undefined]);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
   });
 });

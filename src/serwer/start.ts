@@ -11,6 +11,7 @@ const app = zbuduj({
   wersja: process.env.WERSJA || 'dev',
   access: k.access,
   zapis: k.zapis,
+  katalog: k.katalog,
   gramps: new Gramps(k.grampsUrl),
   sesje: new Sesje(k.katalog, k.sekret || sekretZDysku(k.katalog)),
   strona: fileURLToPath(new URL('../../dist/strona', import.meta.url)),

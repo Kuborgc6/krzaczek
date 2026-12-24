@@ -15,14 +15,15 @@ export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900, a
   gramps.stan.bezLimitu = true;
   const katalog = mkdtempSync(join(tmpdir(), 'krz-'));
   writeFileSync(join(katalog, 'index.html'), '<!doctype html><title>Krzaczek</title>');
-  const app = zbuduj({
-    wersja: 'test', strona: katalog, access, zapis,
+  const uruchom = () => zbuduj({
+    wersja: 'test', strona: katalog, access, zapis, katalog,
     gramps: new Gramps(gramps.url, { odstepMs: 0 }), sesje: new Sesje(katalog, 's'.repeat(32)),
   });
+  let app = uruchom();
   const pytaj = (sciezka: string, ciastko = '', o: RequestInit = {}) =>
     app.request(sciezka, { ...o, headers: { ...(ciastko && { Cookie: ciastko }), ...(o.headers as Record<string, string>) } });
   return {
-    gramps, pytaj,
+    gramps, pytaj, uruchomPonownie: () => { app = uruchom(); },
     zaloguj: (login: string, haslo: string) =>
       pytaj('/api/logowanie', '', { method: 'POST', body: JSON.stringify({ login, haslo }), headers: { 'Content-Type': 'application/json' } }),
     zamknij: async () => { await gramps.zamknij(); rmSync(katalog, { recursive: true, force: true }); },

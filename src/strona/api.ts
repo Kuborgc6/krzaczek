@@ -1,5 +1,5 @@
 import type { Relacja } from '../wspolne/fakty.ts';
-import type { Drzewo, Plec, Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import type { Drzewo, Plec, Ramka, Zgloszenie, Zmiana } from '../wspolne/typy.ts';
 
 export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
@@ -60,6 +60,8 @@ export const odlacz = (zwiazek: string, osoba: string) => wyslijJson('DELETE', `
 export const dodajFakt = (x: { u: Komu; klucz: string; typ: string; data: string; miejsce: string; opis: string }) => wyslijJson('POST', '/api/fakty', x);
 export const poprawFakt = (id: string, x: { u: Komu; zmiana: number; data: string | null; miejsce: string; opis: string }) => wyslijJson('PUT', `/api/fakty/${id}`, x);
 export const usunFakt = (id: string, u: Komu) => wyslijJson('DELETE', `/api/fakty/${id}?${new URLSearchParams(u)}`);
+export const pobierzZmiany = async () => (await zapytaj('/api/zmiany')).json() as Promise<Zmiana[]>;
+export const cofnijZmiane = (id: string) => wyslijJson('POST', `/api/zmiany/${id}/cofnij`, {});
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
 /** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
 export async function powodBraku(adres: string): Promise<string> {

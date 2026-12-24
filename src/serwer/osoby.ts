@@ -1,7 +1,8 @@
 import { czytajDate, naPolski, zapisDaty, type DataGrampsa, type GrampsData } from '../wspolne/daty.ts';
 import { BEZ_IMIENIA, JEDEN_RAZ, RELACJE, smiercPrzedUrodzeniem, TYPY, TYPY_ZWIAZKU, type Relacja } from '../wspolne/fakty.ts';
+import type { Kto, Opisz } from './dziennik.ts';
 import { BladGrampsa, type Gramps } from './gramps.ts';
-import { nazwisko, type GrampsMiejsce, type GrampsNazwa, type GrampsOsoba, type GrampsRodzina, type GrampsZdarzenie } from './model.ts';
+import { nazwisko, pelnaNazwa, type GrampsMiejsce, type GrampsNazwa, type GrampsOsoba, type GrampsRodzina, type GrampsZdarzenie } from './model.ts';
 import { BladZapisu, jednaLinia, jestId, obiekt, zle } from './zapis.ts';
 
 const PROB = 3;
@@ -95,18 +96,20 @@ const maZdarzenie = (o: { event_ref_list: { ref: string }[] }, id: string) => o.
 /** Osoby, związki i fakty. Tylko dla administratora, co sprawdza trasa. */
 export class Osoby {
   #g: Gramps;
-  #poKolei: <T>(praca: () => Promise<T>) => Promise<T>;
+  #poKolei: <T>(kto: Kto, praca: (opisz: Opisz) => Promise<T>) => Promise<T>;
 
-  constructor(gramps: Gramps, poKolei: <T>(praca: () => Promise<T>) => Promise<T>) {
+  constructor(gramps: Gramps, poKolei: <T>(kto: Kto, praca: (opisz: Opisz) => Promise<T>) => Promise<T>) {
     this.#g = gramps;
     this.#poKolei = poKolei;
   }
 
-  dodaj(dostep: string, d: Dodanie): Promise<string> {
-    return this.#poKolei(async () => {
+  dodaj(kto: Kto, d: Dodanie): Promise<string> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
       const { obiekt: x } = await this.#g.wez<GrampsOsoba>(dostep, 'people', d.przy);
       const id = d.istniejaca || `krz${d.klucz}`;
       if (id === d.przy) throw zle('To ta sama osoba.');
+      if (d.osoba) opisz(`Dodano osobę: ${[d.osoba.imie || BEZ_IMIENIA, d.osoba.poMezu || d.osoba.nazwisko].filter(Boolean).join(' ')} (przy: ${pelnaNazwa(x)})`);
       const rodziny = await this.#g.lista<GrampsRodzina>(dostep, 'families');
       const swoje = rodziny.filter((f) => f.father_handle === d.przy || f.mother_handle === d.przy);
       const domX = rodziny.find((f) => f.handle === x.parent_family_list[0]);
@@ -146,6 +149,7 @@ export class Osoby {
 
       if (d.istniejaca) {
         const { obiekt: o } = await this.#g.wez<GrampsOsoba>(dostep, 'people', id);
+        opisz(`Połączono: ${pelnaNazwa(o)} (przy: ${pelnaNazwa(x)})`);
         if (pole === 'dziecko' && o.parent_family_list.length) throw new BladZapisu(409, 'Ta osoba ma już rodziców w drzewie.');
         const [rodzice, dzieci] = pole === 'dziecko'
           ? [[cel?.father_handle, cel?.mother_handle, nowy?.father_handle, nowy?.mother_handle], [id]]
@@ -176,23 +180,32 @@ export class Osoby {
     });
   }
 
-  zmienDane(dostep: string, id: string, n: Nazwiska & { zmiana: number }): Promise<void> {
-    return this.#poKolei(async () => {
+  zmienDane(kto: Kto, id: string, n: Nazwiska & { zmiana: number }): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
       const { obiekt: o, wersja } = await this.#g.wez<GrampsOsoba>(dostep, 'people', id);
       if (o.change !== n.zmiana) throw new BladZapisu(409, ZMIENIONE);
-      await this.#g.zmien(dostep, 'people', id, { ...o, ...noweNazwy(o, n), gender: { m: 1, k: 0, '?': 2 }[n.plec] }, wersja).catch(naKonflikt);
+      const nowe = noweNazwy(o, n);
+      const [stara, nowa] = [pelnaNazwa(o), pelnaNazwa(nowe)];
+      opisz(`Poprawiono dane: ${nowa}${nowa === stara ? '' : ` (było: ${stara})`}`);
+      await this.#g.zmien(dostep, 'people', id, { ...o, ...nowe, gender: { m: 1, k: 0, '?': 2 }[n.plec] }, wersja).catch(naKonflikt);
     });
   }
 
-  dodajFakt(dostep: string, f: Tresc & { u: Komu; klucz: string; typ: string }): Promise<void> {
-    return this.#poKolei(() => this.#nowyFakt(dostep, f));
+  dodajFakt(kto: Kto, f: Tresc & { u: Komu; klucz: string; typ: string }): Promise<void> {
+    return this.#poKolei(kto, async (opisz) => {
+      opisz(`Dodano fakt: ${TYPY[f.typ] ?? f.typ} (${await this.#czyj(kto.dostep, f.u)})`);
+      await this.#nowyFakt(kto.dostep, f);
+    });
   }
 
-  zmienFakt(dostep: string, id: string, f: Tresc & { u: Komu; zmiana: number }): Promise<void> {
-    return this.#poKolei(async () => {
+  zmienFakt(kto: Kto, id: string, f: Tresc & { u: Komu; zmiana: number }): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
       const wlasciciel = await this.#wlasciciel(dostep, f.u);
       if (!maZdarzenie(wlasciciel, id)) throw new BladGrampsa('brak');
       const { obiekt: z, wersja } = await this.#g.wez<GrampsZdarzenie>(dostep, 'events', id);
+      opisz(`Poprawiono fakt: ${TYPY[z.type] ?? z.type} (${await this.#czyj(dostep, f.u)})`);
       if (z.change !== f.zmiana) throw new BladZapisu(409, ZMIENIONE);
       const date = f.data ?? z.date;
       if ('osoba' in f.u) await this.#pilnujZycia(dostep, wlasciciel, z.type, date, id);
@@ -202,17 +215,22 @@ export class Osoby {
     });
   }
 
-  usunFakt(dostep: string, id: string, u: Komu): Promise<void> {
-    return this.#poKolei(async () => {
+  usunFakt(kto: Kto, id: string, u: Komu): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
       if (!maZdarzenie(await this.#wlasciciel(dostep, u), id)) throw new BladGrampsa('brak');
-      const [co, kto] = 'osoba' in u ? (['people', u.osoba] as const) : (['families', u.zwiazek] as const);
-      await this.#popraw<GrampsOsoba>(dostep, co, kto, (o) => ({ ...o, event_ref_list: o.event_ref_list.filter((e) => e.ref !== id) }));
+      const { obiekt: z } = await this.#g.wez<GrampsZdarzenie>(dostep, 'events', id);
+      opisz(`Usunięto fakt: ${TYPY[z.type] ?? z.type} (${await this.#czyj(dostep, u)})`);
+      const [co, czyje] = 'osoba' in u ? (['people', u.osoba] as const) : (['families', u.zwiazek] as const);
+      await this.#popraw<GrampsOsoba>(dostep, co, czyje, (o) => ({ ...o, event_ref_list: o.event_ref_list.filter((e) => e.ref !== id) }));
       await this.#usunNiczyje(dostep, [id]);
     });
   }
 
-  odlacz(dostep: string, zwiazek: string, osoba: string): Promise<void> {
-    return this.#poKolei(async () => {
+  odlacz(kto: Kto, zwiazek: string, osoba: string): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
+      opisz(`Odłączono: ${await this.#czyj(dostep, { osoba })} (związek: ${await this.#czyj(dostep, { zwiazek })})`);
       let zostalo = 0;
       let zdarzenia: string[] = [];
       await this.#popraw<GrampsRodzina>(dostep, 'families', zwiazek, (f) => {
@@ -230,9 +248,13 @@ export class Osoby {
     });
   }
 
-  usunOsobe(dostep: string, id: string): Promise<void> {
-    return this.#poKolei(async () => {
+  usunOsobe(kto: Kto, id: string): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
       const { obiekt: o } = await this.#g.wez<GrampsOsoba>(dostep, 'people', id);
+      opisz(`Usunięto osobę: ${pelnaNazwa(o)}`);
+      // Gramps zapomniałby ten wybór na dobre, a cofnięcie by go nie przywróciło.
+      if ((await this.#g.osobaStartowa(dostep)) === id) throw new BladZapisu(409, 'To osoba startowa drzewa w Grampsie. Najpierw ustaw tam inną, potem usuń tę.');
       const jego = [...new Set([...o.family_list, ...o.parent_family_list])];
       const zwiazki = await Promise.all(jego.map(async (f) => (await this.#g.wez<GrampsRodzina>(dostep, 'families', f)).obiekt));
       await this.#g.usun(dostep, 'people', id);
@@ -277,6 +299,14 @@ export class Osoby {
     }
     const [co, kto, role] = 'osoba' in f.u ? (['people', f.u.osoba, 'Primary'] as const) : (['families', f.u.zwiazek, 'Family'] as const);
     await this.#popraw<GrampsOsoba>(dostep, co, kto, (x) => (maZdarzenie(x, id) ? null : { ...x, event_ref_list: [...x.event_ref_list, { _class: 'EventRef', ref: id, role } as { ref: string; role: string }] }));
+  }
+
+  /** Imiona do „Ostatnich zmian”: osoba albo para. */
+  async #czyj(dostep: string, u: Komu): Promise<string> {
+    const osoba = async (id: string) => pelnaNazwa((await this.#g.wez<GrampsOsoba>(dostep, 'people', id)).obiekt);
+    if ('osoba' in u) return osoba(u.osoba);
+    const { obiekt: f } = await this.#g.wez<GrampsRodzina>(dostep, 'families', u.zwiazek);
+    return (await Promise.all([f.father_handle, f.mother_handle].filter((x) => !!x).map((x) => osoba(x!)))).join(', ') || 'rodzice nieznani';
   }
 
   async #wlasciciel(dostep: string, u: Komu): Promise<{ event_ref_list: { ref: string; role: string }[] }> {

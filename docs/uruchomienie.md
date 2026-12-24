@@ -65,7 +65,7 @@ networks:
 | `CF_ACCESS_TEAM` | nazwa zespołu Cloudflare, sama nazwa bez domeny |
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
-| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów, zgłoszenia, a administratorowi także dodawanie i poprawianie osób oraz faktów. Bez tego Krzaczek tylko czyta |
+| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów, zgłoszenia, a administratorowi także osoby, fakty i „Ostatnie zmiany” z cofaniem. Lista zmian leży w `/data`, więc bez stałego wolumenu znika przy każdej aktualizacji. Bez tego Krzaczek tylko czyta |
 
 Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 
@@ -110,8 +110,9 @@ Rola Editor pozwala też usuwać w samym Grampsie, dlatego punkt o jego adresie 
 Dopiero po odhaczeniu listy „Przed wersją live” z [projektu](superpowers/specs/2026-12-23-krzaczek-design.md), zwłaszcza kopii i wersji Grampsa.
 
 1. Dopisz w usłudze, w `environment`: `ZAPIS: "tak"`.
+   Przed tym zrób świeżą kopię drzewa i sprawdź, czy `/data` jest na stałym wolumenie. Inaczej lista do cofania zniknie przy najbliższej aktualizacji.
 2. `docker compose up -d` dla tej usługi.
-3. Dodaj jeden próbny skan, opisz go i usuń jako administrator.
+3. Jako administrator dopisz komuś próbny fakt, a potem cofnij go w Ustawieniach, w „Ostatnich zmianach”. Tak samo dodaj i usuń jeden skan.
 
 Wyłączenie to usunięcie tej linii i ponowne `up -d`. Dodane skany zostają w Grampsie.
 

@@ -4,6 +4,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
+import { Dziennik } from './dziennik.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
 import { HASLO_MIN } from '../wspolne/haslo.ts';
@@ -12,7 +13,7 @@ import { komuZAdresu, Osoby, sprawdzDane, sprawdzDodanie, sprawdzFakt, sprawdzNo
 import { Zapas } from './zapas.ts';
 import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zapis.ts';
 
-export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean };
+export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean; katalog: string };
 type Srodowisko = { Variables: { login: string; konto: Konto } };
 
 const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
@@ -28,7 +29,8 @@ const wydajCiastko = (c: Context, id: string) =>
 export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
   const zapas = new Zapas(z.gramps);
-  const zapis = new Zapis(z.gramps, () => zapas.uniewaznij());
+  const dziennik = new Dziennik(z.gramps, z.katalog);
+  const zapis = new Zapis(z.gramps, dziennik, () => zapas.uniewaznij());
   const osoby = new Osoby(z.gramps, zapis.poKolei);
   const proby = new Map<string, { ile: number; do: number }>();
 
@@ -189,21 +191,22 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   };
   const tylkoAdmin: MiddlewareHandler<Srodowisko> = async (c, next) =>
     c.var.konto.admin ? next() : c.json({ blad: 'Osoby i fakty zmienia administrator. Możesz zgłosić poprawkę.' }, 403);
+  const kto = (c: Context<Srodowisko>) => ({ dostep: c.var.konto.dostep, login: c.var.login });
   const cialo = (c: Context) => c.req.json().catch(() => null) as Promise<unknown>;
 
   app.post('/api/skany', pisze, async (c) => {
     const osoba = c.req.query('osoba') ?? '';
     if (osoba && !jestId(osoba)) throw new BladGrampsa('brak');
-    const w = await zapis.wyslij(c.var.konto.dostep, c.req.raw.body, { osoba, opis: c.req.query('opis') ?? '' });
+    const w = await zapis.wyslij(kto(c), c.req.raw.body, { osoba, opis: c.req.query('opis') ?? '' });
     return c.json(w, w.byl ? 200 : 201);
   });
   app.put('/api/skany/:id', pisze, async (c) => {
-    await zapis.opisz(c.var.konto.dostep, c.req.param('id'), sprawdzOpis(await cialo(c)));
+    await zapis.opisz(kto(c), c.req.param('id'), sprawdzOpis(await cialo(c)));
     return c.json({ ok: true });
   });
   app.delete('/api/skany/:id', pisze, async (c) => {
     if (!c.var.konto.admin) return c.json({ blad: 'Usuwa tylko administrator. Możesz zgłosić skan do usunięcia.' }, 403);
-    await zapis.usunSkan(c.var.konto.dostep, c.req.param('id'));
+    await zapis.usunSkan(kto(c), c.req.param('id'));
     return c.json({ ok: true });
   });
   app.get('/api/zgloszenia', pisze, async (c) => {
@@ -219,29 +222,38 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return c.json({ ok: true });
   });
 
-  app.post('/api/osoby', pisze, tylkoAdmin, async (c) => c.json({ id: await osoby.dodaj(c.var.konto.dostep, sprawdzDodanie(await cialo(c))) }, 201));
+  app.post('/api/osoby', pisze, tylkoAdmin, async (c) => c.json({ id: await osoby.dodaj(kto(c), sprawdzDodanie(await cialo(c))) }, 201));
   app.put('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.zmienDane(c.var.konto.dostep, c.req.param('id'), sprawdzDane(await cialo(c)));
+    await osoby.zmienDane(kto(c), c.req.param('id'), sprawdzDane(await cialo(c)));
     return c.json({ ok: true });
   });
   app.delete('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.usunOsobe(c.var.konto.dostep, c.req.param('id'));
+    await osoby.usunOsobe(kto(c), c.req.param('id'));
     return c.json({ ok: true });
   });
   app.delete('/api/zwiazki/:id/osoby/:osoba', pisze, tylkoAdmin, async (c) => {
-    await osoby.odlacz(c.var.konto.dostep, c.req.param('id'), c.req.param('osoba'));
+    await osoby.odlacz(kto(c), c.req.param('id'), c.req.param('osoba'));
     return c.json({ ok: true });
   });
   app.post('/api/fakty', pisze, tylkoAdmin, async (c) => {
-    await osoby.dodajFakt(c.var.konto.dostep, sprawdzNowyFakt(await cialo(c)));
+    await osoby.dodajFakt(kto(c), sprawdzNowyFakt(await cialo(c)));
     return c.json({ ok: true }, 201);
   });
   app.put('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.zmienFakt(c.var.konto.dostep, c.req.param('id'), sprawdzFakt(await cialo(c)));
+    await osoby.zmienFakt(kto(c), c.req.param('id'), sprawdzFakt(await cialo(c)));
     return c.json({ ok: true });
   });
   app.delete('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.usunFakt(c.var.konto.dostep, c.req.param('id'), komuZAdresu(c.req.query('osoba'), c.req.query('zwiazek')));
+    await osoby.usunFakt(kto(c), c.req.param('id'), komuZAdresu(c.req.query('osoba'), c.req.query('zwiazek')));
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/zmiany', pisze, tylkoAdmin, (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(dziennik.lista());
+  });
+  app.post('/api/zmiany/:id/cofnij', pisze, tylkoAdmin, async (c) => {
+    await zapis.cofnij(kto(c), c.req.param('id'));
     return c.json({ ok: true });
   });
 

@@ -36,7 +36,7 @@ test('dziecko z drugiego związku, a po chwili jego fakt', async ({ page }) => {
   await expect(karta(page)).toContainText('2012–2015');
   await karta(page).getByRole('button', { name: /Popraw: Szkoła/ }).click();
   await okno(page).getByRole('button', { name: 'Usuń fakt' }).click();
-  await zapisz(page, 'Tak, usuń na zawsze');
+  await zapisz(page, 'Tak, usuń');
   await expect(karta(page)).not.toContainText('Liceum w Borkach');
   expect(bledy).toEqual([]);
 });
@@ -91,7 +91,7 @@ test('usunięcie osoby wymaga dwóch kroków i wraca do drzewa', async ({ page, 
   await karta(page).getByRole('button', { name: 'Popraw imię i nazwisko' }).click();
   await okno(page).getByRole('button', { name: 'Usuń osobę z drzewa' }).click();
   expect(serwer.stan.listy.people.some((o) => o.handle === 'luc')).toBe(true);
-  await okno(page).getByRole('button', { name: 'Tak, usuń na zawsze' }).click();
+  await okno(page).getByRole('button', { name: 'Tak, usuń' }).click();
   await expect(okno(page)).toBeHidden();
   await expect(karta(page)).toBeHidden();
   await expect(page.locator('[data-p]').first()).toBeVisible();

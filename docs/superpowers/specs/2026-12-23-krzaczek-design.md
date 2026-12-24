@@ -173,6 +173,6 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
    - Zrobione w 0.4.0: skany i zgłoszenia. Zapis włącza `ZAPIS=tak`, domyślnie jest wyłączony. Zostaje 3b: konta domowników i folder zakładany ręcznie przed dodaniem pierwszego skanu.
 4. Lista „Przed wersją live”, a po niej włączenie zapisu we właściwym drzewie. Oglądanie działa na nim już od etapu 2.
 5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
-   - Zrobione w 0.5.0, tylko dla administratora i za `ZAPIS=tak`: dodawanie bliskich, poprawianie danych, fakty, ślub i rozwód, odłączanie, usuwanie, duble i ostrzeżenia o datach. Zostaje: „Ostatnie zmiany” z „Cofnij”, skan jako dowód faktu i propozycje domowników.
+   - Zrobione w 0.5.0, tylko dla administratora i za `ZAPIS=tak`: dodawanie bliskich, poprawianie danych, fakty, ślub i rozwód, odłączanie, usuwanie, duble i ostrzeżenia o datach. W 0.6.0 doszły „Ostatnie zmiany” z „Cofnij”: dane bierzemy z historii Grampsa, a w `/data/zmiany.json` są numery wpisów składających się na jedną czynność. Zostaje: skan jako dowód faktu i propozycje domowników.
 
 Testy automatyczne sprawdzają przede wszystkim, że domownik nie usunie niczego żadną drogą przez pośrednika, oraz że wgrany opis widać w Grampsie. Praca odbywa się wyłącznie na zmyślonych danych.

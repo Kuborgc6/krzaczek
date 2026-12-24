@@ -53,4 +53,7 @@ export type Material = {
 
 export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[]; materialy: Material[] };
 
+/** Jedna czynność w Krzaczku, którą można cofnąć. */
+export type Zmiana = { id: string; kto: string; kiedy: string; co: string; cofnieta: boolean };
+
 export type Zgloszenie = { id: string; rodzaj: 'skan' | 'osoba'; cel: string; kto: string; kiedy: string; tresc: string };

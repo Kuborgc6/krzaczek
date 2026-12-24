@@ -21,6 +21,23 @@ function numery(l: SuroweListy) {
     [p.birth_ref_index, p.death_ref_index] = [nr('Birth'), nr('Death')];
   }
 }
+const KLASY = { people: 'Person', families: 'Family', events: 'Event', places: 'Place', media: 'Media', tags: 'Tag', notes: 'Note' } as const;
+type Klucz = keyof typeof KLASY;
+type Zmiana = { obj_class: string; trans_type: 0 | 1 | 2; obj_handle: string; old_data: object; new_data: object };
+type Transakcja = { id: number; timestamp: number; description: string; connection: { user: { name: string } }; changes: Zmiana[] };
+const zrzut = (l: Record<Klucz, unknown[]>) => new Map((Object.keys(KLASY) as Klucz[]).flatMap((k) => (l[k] as Rekord[]).map((x): [string, string] => [`${KLASY[k]}/${x.handle}`, JSON.stringify(x)])));
+/** Różnica dwóch zrzutów w postaci, w jakiej Gramps trzyma historię, razem z jego wpisami pomocniczymi. */
+function roznice(a: Map<string, string>, b: Map<string, string>): Zmiana[] {
+  const w: Zmiana[] = [{ obj_class: '7', trans_type: 2, obj_handle: '', old_data: {}, new_data: {} }];
+  for (const k of new Set([...a.keys(), ...b.keys()])) {
+    const [stare, nowe] = [a.get(k), b.get(k)];
+    if (stare === nowe) continue;
+    const [obj_class, obj_handle] = k.split('/') as [string, string];
+    w.push({ obj_class, obj_handle, trans_type: !stare ? 0 : nowe ? 1 : 2, old_data: JSON.parse(stare ?? '{}'), new_data: JSON.parse(nowe ?? '{}') });
+  }
+  return w;
+}
+const bezZmiany = (x: unknown) => JSON.stringify(x, (k, v) => (k === 'change' ? undefined : v));
 const znak = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
@@ -39,6 +56,12 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
     svg: new Set<string>(), bezTokenow: false,
     /** Ścieżki zapisu, które mają raz zawieść, i chwila tuż przed zapisem. */
     zepsuj: [] as string[], przedZapisem: null as null | ((sciezka: string) => void), pliki: new Map<string, Buffer>(), zegar: 5000, konta: structuredClone(KONTA),
+    historia: [] as Transakcja[],
+    zmienPozaKrzaczkiem: (kto: string, zmien: () => void) => { const przed = zrzut(stan.listy); zmien(); zanotuj(kto, przed); },
+  };
+  const zanotuj = (kto: string, przed: Map<string, string>, description = '') => {
+    const changes = roznice(przed, zrzut(stan.listy));
+    if (changes.length > 1) stan.historia.push({ id: stan.historia.length + 1, timestamp: Date.now() / 1000 + stan.historia.length / 1e3, description, connection: { user: { name: kto } }, changes });
   };
   let ostatni = -Infinity;
   const token = (kto: string, typ: string) =>
@@ -53,7 +76,8 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
     const tresc = await new Promise<Buffer>((ok) => { const t: Buffer[] = []; r.on('data', (x: Buffer) => t.push(x)).on('end', () => ok(Buffer.concat(t))); });
     const dane = tresc.toString();
     const url = new URL(r.url!, 'http://x');
-    const json = (kod: number, x: unknown) => { w.writeHead(kod, { 'Content-Type': 'application/json' }).end(JSON.stringify(x)); };
+    let poZapisie = () => {};
+    const json = (kod: number, x: unknown) => { poZapisie(); w.writeHead(kod, { 'Content-Type': 'application/json' }).end(JSON.stringify(x)); };
     const blad = (kod: number, type: string) => json(kod, { error: { code: kod, message: type, type } });
     stan.zapytania.push(`${r.method} ${url.pathname}`);
     if (stan.wolno) await new Promise((ok) => setTimeout(ok, stan.wolno));
@@ -88,6 +112,36 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       k.zmian = (k.zmian ?? 0) + 1;
       return json(201, stan.bezTokenow ? {} : { access_token: token(kto, 'access'), refresh_token: token(kto, 'refresh') });
     }
+    if (url.pathname.startsWith('/api/transactions/')) {
+      const kto = czyj(r, 'access');
+      if (!kto) return json(401, {});
+      const prawa = stan.konta[kto]!.prawa;
+      const jedna = /^\/api\/transactions\/history\/(\d+)$/.exec(url.pathname)?.[1];
+      const q = url.searchParams;
+      if (r.method === 'GET' && prawa.includes('ViewPrivate')) {
+        if (jedna) { const t = stan.historia.find((x) => x.id === Number(jedna)); return t ? json(200, t) : json(404, {}); }
+        let l = stan.historia.filter((t) => t.id > Number(q.get('after_id') ?? 0));
+        if (q.get('sort') === '-id') l = l.toReversed();
+        if (q.has('page')) l = l.slice(0, Number(q.get('pagesize') ?? 20));
+        return json(200, l.map((t) => (q.has('old') ? t : { ...t, changes: t.changes.map(({ old_data: _o, new_data: _n, ...c }) => c) })));
+      }
+      if (r.method !== 'POST' || !['AddObject', 'EditObject', 'DeleteObject'].every((x) => prawa.includes(x)) || q.get('undo') !== '1') return json(403, {});
+      stan.przedZapisem?.('POST transactions');
+      const kopia = structuredClone(stan.listy);
+      const przed = zrzut(stan.listy);
+      const paczka = JSON.parse(dane) as { type: string; _class: string; handle: string; old: object; new: object }[];
+      for (const x of paczka.toReversed()) {
+        const zbior = stan.listy[(Object.keys(KLASY) as Klucz[]).find((k) => KLASY[k] === x._class)!] as unknown as Rekord[];
+        const i = zbior.findIndex((y) => y.handle === x.handle);
+        const oczekiwane = x.type === 'delete' ? undefined : x.new;
+        if ((i < 0 ? undefined : bezZmiany(zbior[i])) !== (oczekiwane && bezZmiany(oczekiwane))) { stan.listy = kopia; return json(400, { error: { code: 400, message: 'Object has changed' } }); }
+        if (x.type === 'add') zbior.splice(i, 1);
+        else if (i < 0) zbior.push({ ...(x.old as Rekord), change: ++stan.zegar });
+        else zbior[i] = { ...(x.old as Rekord), change: ++stan.zegar };
+      }
+      zanotuj(kto, przed, q.get('message') ?? '');
+      return json(200, []);
+    }
     const zapis = /^\/api\/(people|families|events|places|media|tags|notes|objects)\/([\w-]*)$/.exec(url.pathname);
     if (zapis && (r.method !== 'GET' || zapis[2])) {
       const kto = czyj(r, 'access');
@@ -98,6 +152,8 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       if (!stan.konta[kto]!.prawa.includes(prawo)) return json(403, { code: 403 });
       if (r.method !== 'GET') {
         stan.przedZapisem?.(`${r.method} ${co}`);
+        const przed = zrzut(stan.listy);
+        poZapisie = () => zanotuj(kto, przed);
         const i = stan.zepsuj.indexOf(`${r.method} ${co}`);
         if (i >= 0) { stan.zepsuj.splice(i, 1); return json(502, {}); }
       }

@@ -21,9 +21,11 @@ export async function postawRodzine({ port = 0, zapis = false } = {}) {
   // Zmiana hasła wylogowuje, więc każda próba ma własne konto i nie przeszkadza innym.
   for (const n of ['komputer', 'telefon']) u.stan.konta[`nowy-${n}`] = { ...u.stan.konta.tata!, haslo: 'stare-haslo' };
   u.stan.brakPlikow.add('zgubiony');
+  const katalog = mkdtempSync(join(tmpdir(), 'krz-e2e-'));
   const app = zbuduj({
+    katalog,
     wersja: 'e2e', strona: 'dist/strona', access: null, zapis,
-    gramps: new Gramps(u.url, { odstepMs: 0 }), sesje: new Sesje(mkdtempSync(join(tmpdir(), 'krz-e2e-')), 's'.repeat(32)),
+    gramps: new Gramps(u.url, { odstepMs: 0 }), sesje: new Sesje(katalog, 's'.repeat(32)),
   });
   const s = await new Promise<ReturnType<typeof serve>>((ok) => { const x = serve({ fetch: app.fetch, port }, () => ok(x)); });
   return {

@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { czytajDate, zapisDaty, type DataGrampsa } from '../wspolne/daty.ts';
 import { PLIK_MB } from '../wspolne/pliki.ts';
 import type { Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import type { Dziennik, Kto, Opisz } from './dziennik.ts';
 import { BladGrampsa, type Gramps } from './gramps.ts';
 import type { GrampsMediaRef } from './model.ts';
 
@@ -97,22 +98,29 @@ function zTekstu(id: string, t: string): Zgloszenie | null {
  */
 export class Zapis {
   #g: Gramps;
+  #dziennik: Dziennik;
   #poZmianie: () => void;
   #kolejka: Promise<unknown> = Promise.resolve();
 
-  constructor(gramps: Gramps, poZmianie: () => void) {
+  constructor(gramps: Gramps, dziennik: Dziennik, poZmianie: () => void) {
     this.#g = gramps;
+    this.#dziennik = dziennik;
     this.#poZmianie = poZmianie;
   }
 
-  /** Jedna zmiana naraz, żeby dwie osoby nie założyły dwóch takich samych etykiet ani skanów. */
-  poKolei = <T>(praca: () => Promise<T>): Promise<T> => {
-    const moja = this.#kolejka.then(praca).finally(this.#poZmianie);
+  /** Jedna zmiana naraz, żeby dwie osoby nie założyły dwóch takich samych etykiet ani skanów. Bez `kto` nie trafia do „Ostatnich zmian”. */
+  poKolei = <T>(kto: Kto | null, praca: (opisz: Opisz) => Promise<T>): Promise<T> => {
+    const moja = this.#kolejka.then(() => (kto ? this.#dziennik.spisz(kto, praca) : praca(() => {}))).finally(this.#poZmianie);
     this.#kolejka = moja.catch(() => {});
     return moja;
   };
 
-  async wyslij(dostep: string, tresc: ReadableStream<Uint8Array> | null, o: { osoba: string; opis: string }): Promise<{ id: string; byl: boolean }> {
+  cofnij(kto: Kto, id: string): Promise<void> {
+    return this.poKolei(kto, (opisz) => this.#dziennik.cofnij(kto, id, opisz));
+  }
+
+  async wyslij(kto: Kto, tresc: ReadableStream<Uint8Array> | null, o: { osoba: string; opis: string }): Promise<{ id: string; byl: boolean }> {
+    const { dostep } = kto;
     const kat = await mkdtemp(join(tmpdir(), 'krzaczek-'));
     const plik = join(kat, randomBytes(8).toString('hex'));
     try {
@@ -131,7 +139,8 @@ export class Zapis {
       const mime = rodzajPliku(poczatek.subarray(0, bytesRead));
       const skrot = suma.digest('hex');
 
-      return await this.poKolei(async () => {
+      return await this.poKolei(kto, async (opisz) => {
+        opisz('Dodano skan');
         if (o.osoba) await this.#g.wez(dostep, 'people', o.osoba);
         const stare = (await this.#g.lista<{ handle: string; checksum: string; desc: string; tag_list: string[] }>(dostep, 'media', 'keys=handle,checksum,desc,tag_list')).find((m) => m.checksum === skrot);
         const id = stare?.handle ?? (await this.#g.wyslijPlik(dostep, await openAsBlob(plik, { type: mime }), mime));
@@ -150,8 +159,10 @@ export class Zapis {
     }
   }
 
-  opisz(dostep: string, id: string, o: Opis): Promise<void> {
-    return this.poKolei(async () => {
+  opisz(kto: Kto, id: string, o: Opis): Promise<void> {
+    const { dostep } = kto;
+    return this.poKolei(kto, async (opisz) => {
+      opisz(`Opisano skan: ${o.opis || 'bez opisu'}`);
       const { obiekt: m, wersja } = await this.#g.wez<Rekord>(dostep, 'media', id);
       if (m.change !== o.zmiana) throw new BladZapisu(409, ZMIENIONE);
       for (const x of o.dodane) await this.#g.wez(dostep, 'people', x.id);
@@ -172,8 +183,11 @@ export class Zapis {
     });
   }
 
-  usunSkan(dostep: string, id: string): Promise<void> {
-    return this.poKolei(async () => {
+  usunSkan(kto: Kto, id: string): Promise<void> {
+    const { dostep } = kto;
+    return this.poKolei(kto, async (opisz) => {
+      const { obiekt: m } = await this.#g.wez<Rekord>(dostep, 'media', id);
+      opisz(`Usunięto skan: ${m.desc || 'bez opisu'}`);
       await this.#g.usun(dostep, 'media', id);
       for (const z of await this.#zgloszenia(dostep)) if (z.rodzaj === 'skan' && z.cel === id) await this.#g.usun(dostep, 'notes', z.id);
     });
@@ -184,7 +198,7 @@ export class Zapis {
   }
 
   zglos(dostep: string, kto: string, z: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>): Promise<void> {
-    return this.poKolei(async () => {
+    return this.poKolei(null, async () => {
       await this.#g.wez(dostep, z.rodzaj === 'skan' ? 'media' : 'people', z.cel);
       const juz = (await this.#zgloszenia(dostep)).some((x) => x.kto === kto && x.rodzaj === z.rodzaj && x.cel === z.cel && x.tresc === z.tresc);
       if (juz) return;
@@ -196,7 +210,7 @@ export class Zapis {
   }
 
   zamknijZgloszenie(dostep: string, id: string, login: string, admin: boolean): Promise<void> {
-    return this.poKolei(async () => {
+    return this.poKolei(null, async () => {
       const z = (await this.#zgloszenia(dostep)).find((x) => x.id === id);
       if (!z) throw new BladGrampsa('brak');
       if (!admin && z.kto !== login) throw new BladZapisu(403, 'To zgłoszenie może zamknąć jego autor albo administrator.');

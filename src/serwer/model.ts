@@ -45,6 +45,12 @@ const poDacie = (a: DataPL | null | undefined, b: DataPL | null | undefined) =>
 const ramka = (r: number[]): Ramka | null => (r.length === 4 ? (r as Ramka) : null);
 
 /** Składa surowe listy Grampsa w jedno proste drzewo. Pomija odwołania do rekordów, których konto nie widzi. */
+/** Imię i nazwisko tak, jak na karcie: po mężu, jeśli jest. */
+export const pelnaNazwa = (o: Pick<GrampsOsoba, 'primary_name' | 'alternate_names'>) => {
+  const poMezu = o.primary_name.type === 'Married Name' ? '' : o.alternate_names.filter((n) => n.type === 'Married Name').map(nazwisko).filter(Boolean).at(-1);
+  return [o.primary_name.first_name || BEZ_IMIENIA, poMezu || nazwisko(o.primary_name)].filter(Boolean).join(' ');
+};
+
 export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
   const ludzie = indeks(s.people);
   const rodziny = indeks(s.families);

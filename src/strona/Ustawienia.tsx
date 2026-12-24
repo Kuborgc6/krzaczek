@@ -3,6 +3,7 @@ import { wyloguj } from './api.ts';
 import type { Nawigacja } from './adres.ts';
 import { Dom, WierszOsoby, Zakladki } from './drobne.tsx';
 import { Haslo } from './Haslo.tsx';
+import { kiedy, OstatnieZmiany } from './OstatnieZmiany.tsx';
 import { naStart } from './pamiec.ts';
 import type { Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
@@ -20,6 +21,7 @@ export function Ustawienia({ r, nav, login, admin, wersja, pobrano, onOdswiez, o
       <div class="wrap">
         <div class="gl"><h1>Ustawienia</h1><Dom nav={nav} /></div>
         {zmiany && <ListaZgloszen r={r} nav={nav} zmiany={zmiany} />}
+        {zmiany?.admin && <OstatnieZmiany odswiez={onOdswiez} />}
         <Tekst />
         <Start r={r} nav={nav} />
         <Konto login={login} admin={admin} onWyloguj={onWyloguj} />
@@ -101,7 +103,7 @@ function OAplikacji({ zapis, wersja, pobrano, onOdswiez }: { zapis: boolean; wer
     <div class="karta">
       <h2>O aplikacji</h2>
       <div class="fk"><span>Wersja</span><b>{wersja}</b></div>
-      <div class="fk"><span>Dane z Grampsa</span><b>{kiedy(pobrano)}</b></div>
+      <div class="fk"><span>Dane z Grampsa</span><b>{kiedy(new Date(pobrano))}</b></div>
       <p class="sz">Odśwież, gdy ktoś właśnie poprawił coś w Grampsie.{!zapis && ' Dodawania i poprawiania w Krzaczku jeszcze nie ma.'}</p>
       <button class="g j" disabled={stan === 'czeka'} onClick={() => void odswiez()}>{stan === 'czeka' ? 'Pobieram…' : 'Odśwież dane'}</button>
       <div role="status">{stan === 'gotowe' && <p class="zolta">Dane są aktualne.</p>}</div>
@@ -109,8 +111,3 @@ function OAplikacji({ zapis, wersja, pobrano, onOdswiez }: { zapis: boolean; wer
     </div>
   );
 }
-const kiedy = (ms: number) => {
-  const d = new Date(ms);
-  const dzien = d.toDateString() === new Date().toDateString() ? 'dzisiaj' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
-  return `${dzien}, ${d.toLocaleTimeString('pl-PL', { hour: 'numeric', minute: '2-digit' })}`;
-};

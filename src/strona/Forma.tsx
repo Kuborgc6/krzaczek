@@ -250,8 +250,8 @@ function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onU
           uwaga={`${o.imie} przestanie być dzieckiem: ${r.rodzice(id).map((x) => nazwa(r.osoba(x))).join(' i ')}. Wszyscy zostaną w drzewie.`} />}
         {r.partnerzy(id).map(({ zwiazek: z, osoba: q }) => q && <Pewne key={z.id} przycisk={`Odłącz: ${nazwa(r.osoba(q))}`} tak="Tak, odłącz" onTak={async () => { await odlacz(z.id, q); await onKoniec(); }}
           uwaga={<>{nazwa(r.osoba(q))} zostanie w drzewie, ale już nie w tym związku.{z.dzieci.length > 0 && ` Przestanie też być rodzicem dla: ${z.dzieci.map((x) => r.osoba(x.id).imie).join(', ')}.`}</>} />)}
-        <Pewne przycisk="Usuń osobę z drzewa" tak="Tak, usuń na zawsze" onTak={async () => { await usunOsobe(id); await onUsunieta(); }}
-          uwaga={`${nazwa(o)} zniknie razem z faktami. Zdjęcia i dokumenty zostaną. Tego nie da się cofnąć w Krzaczku.`} />
+        <Pewne przycisk="Usuń osobę z drzewa" tak="Tak, usuń" onTak={async () => { await usunOsobe(id); await onUsunieta(); }}
+          uwaga={`${nazwa(o)} zniknie razem z faktami. Zdjęcia i dokumenty zostaną. Możesz to potem cofnąć w Ustawieniach, w „Ostatnich zmianach”.`} />
       </div>
     </>
   );
@@ -309,7 +309,7 @@ function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, onKoniec, onOdNowa,
       {uwaga && !stare
         ? <div class="acts"><button class="g" disabled={czeka}>{czeka ? 'Zapisuję…' : 'Zapisz mimo to'}</button><button type="button" class="g j" onClick={anuluj}>Anuluj</button></div>
         : <Zapisz czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />}
-      {fakt && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń na zawsze" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Tego nie da się cofnąć w Krzaczku.`}
+      {fakt && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Możesz to potem cofnąć w Ustawieniach, w „Ostatnich zmianach”.`}
         onTak={async () => { await usunFakt(fakt.id, u); await onKoniec(); }} /></div>}
     </form>
   );

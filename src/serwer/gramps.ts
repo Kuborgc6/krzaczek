@@ -33,7 +33,14 @@ function konto(token: string): Konto {
   };
 }
 
-type Zbior = 'people' | 'families' | 'events' | 'places' | 'media' | 'tags' | 'notes';
+export type Zbior = 'people' | 'families' | 'events' | 'places' | 'media' | 'tags' | 'notes' | 'citations';
+type Dane = Record<string, unknown> | null;
+/** Wpis historii Grampsa. `trans_type`: 0 dodanie, 1 zmiana, 2 usunięcie. */
+export type Transakcja = {
+  id: number; timestamp: number; connection: { user: { name: string } | null };
+  changes: { obj_class: string; trans_type: 0 | 1 | 2; obj_handle: string; old_data?: Dane; new_data?: Dane }[];
+};
+export type Wpis = { type: 'add' | 'update' | 'delete'; _class: string; handle: string; old: Dane; new: Dane };
 const NA_WYSYLKE = 5 * 60_000;
 
 /** Jedyne miejsce, które rozmawia z Grampsem. Zmian w drzewie używa tylko Zapis. */
@@ -128,10 +135,32 @@ export class Gramps {
     await (await this.#pisz('DELETE', `/api/${co}/${id}`, dostep)).body?.cancel();
   }
 
+  async osobaStartowa(dostep: string): Promise<string | null> {
+    return ((await (await this.#czytaj('/api/metadata/', dostep)).json()) as { default_person?: string }).default_person || null;
+  }
+
+  async ostatniaTransakcja(dostep: string): Promise<number> {
+    const [t] = (await (await this.#czytaj('/api/transactions/history/?sort=-id&page=1&pagesize=1', dostep)).json()) as Transakcja[];
+    return t?.id ?? 0;
+  }
+  async transakcjePo(dostep: string, id: number): Promise<Transakcja[]> {
+    return (await this.#czytaj(`/api/transactions/history/?after_id=${id}`, dostep)).json() as Promise<Transakcja[]>;
+  }
+  async transakcja(dostep: string, id: number): Promise<Transakcja> {
+    return (await this.#czytaj(`/api/transactions/history/${id}?old=1&new=1`, dostep)).json() as Promise<Transakcja>;
+  }
+
+  /** Odwraca podane wpisy jako jedną zmianę. Gramps odmawia, gdy któryś zmienił się od tamtej pory. */
+  async odwroc(dostep: string, wpisy: Wpis[], message: string): Promise<void> {
+    await (await this.#pisz('POST', `/api/transactions/?${new URLSearchParams({ undo: '1', message })}`, dostep, JSON.stringify(wpisy))).body?.cancel();
+  }
+
   async #pisz(method: string, sciezka: string, dostep: string, body?: BodyInit, naglowki: Record<string, string> = {}, limit = this.#limit): Promise<Response> {
     const r = await this.#zapytaj(sciezka, { method, body, headers: { Authorization: `Bearer ${dostep}`, 'Content-Type': 'application/json', ...naglowki } }, limit);
     if (r.ok) return r;
-    await r.body?.cancel();
+    const powod = r.status === 400 ? await r.text().catch(() => '') : '';
+    await (powod ? null : r.body?.cancel());
+    if (powod.includes('Object has changed')) throw new BladGrampsa('zmieniono');
     const rodzaj = ({ 401: 'sesja', 403: 'uprawnienia', 404: 'brak', 412: 'zmieniono' } as const)[r.status as 401];
     // Błąd 400 lub 500 przy zapisie to nasza pomyłka albo nieznana wersja, więc zostawiamy ślad bez treści.
     if (!rodzaj && r.status < 502) console.error(`Gramps odrzucił zapis: ${method} ${sciezka.split('/')[2]} ${r.status}`);

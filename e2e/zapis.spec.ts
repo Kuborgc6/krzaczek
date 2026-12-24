@@ -135,7 +135,7 @@ test('zgłoszenie: domownik zgłasza i cofa, administrator ogląda i usuwa', asy
   await expect(okno(adm)).toContainText('Nieostre');
   await okno(adm).getByRole('button', { name: 'Usuń skan' }).click();
   expect(serwer.stan.listy.media.some((m) => m.handle === 'm1')).toBe(true);
-  await okno(adm).getByRole('button', { name: 'Tak, usuń na zawsze' }).click();
+  await okno(adm).getByRole('button', { name: 'Tak, usuń' }).click();
   await expect(okno(adm)).toBeHidden();
   await expect(adm.getByTestId('zgloszenie')).toHaveCount(0);
   expect(serwer.stan.listy.media.some((m) => m.handle === 'm1')).toBe(false);

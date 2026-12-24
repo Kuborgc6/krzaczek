@@ -17,6 +17,8 @@ type OpisOsoby = {
 };
 type OpisRodziny = { slub?: Kiedy; rozwod?: Kiedy; type?: string; relacja?: string; media?: string[] };
 
+const tag = (t: string) => `t-${Buffer.from(t).toString('hex')}`;
+
 export class Budowa {
   l: SuroweListy = { people: [], families: [], events: [], places: [], media: [], tags: [] };
 
@@ -61,8 +63,8 @@ export class Budowa {
   }
 
   skan(id: string, desc: string, osoby: (string | [string, number[]])[], o: { mime?: string; rok?: Kiedy; tagi?: string[] } = {}) {
-    this.l.media.push({ handle: id, change: 1000, checksum: `suma-${id}`, desc, mime: o.mime ?? 'image/jpeg', date: data(o.rok ?? null), tag_list: (o.tagi ?? []).map((t) => `t-${t}`) });
-    for (const t of o.tagi ?? []) if (!this.l.tags.some((x) => x.name === t)) this.l.tags.push({ handle: `t-${t}`, name: t });
+    this.l.media.push({ handle: id, change: 1000, checksum: `suma-${id}`, desc, mime: o.mime ?? 'image/jpeg', date: data(o.rok ?? null), tag_list: (o.tagi ?? []).map(tag) });
+    for (const t of o.tagi ?? []) if (!this.l.tags.some((x) => x.name === t)) this.l.tags.push({ handle: tag(t), name: t });
     for (const x of osoby) {
       const [kto, rect] = typeof x === 'string' ? [x, []] : x;
       const ref: GrampsMediaRef = { ref: id, rect };

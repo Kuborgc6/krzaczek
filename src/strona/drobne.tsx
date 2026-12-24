@@ -8,6 +8,7 @@ import { lata, nazwa, type Rodzina } from './rodzina.ts';
 const IKONY = {
   drzewo: <><circle cx="12" cy="5" r="2.6" /><circle cx="6" cy="18" r="2.6" /><circle cx="18" cy="18" r="2.6" /><path d="M12 7.6V12M6 15.4V12h12v3.4" /></>,
   dokumenty: <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  dodaj: <><circle cx="12" cy="12" r="8.6" /><path d="M12 8.2v7.6M8.2 12h7.6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   dom: <path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5V14h3v5.5H18V10" />,

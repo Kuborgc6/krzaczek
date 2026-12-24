@@ -41,8 +41,14 @@ export type Material = {
   data: DataPL | null;
   rodzaj: 'zdjecie' | 'dokument';
   mime: string;
-  osoby: { id: string; rect: Ramka | null }[];
+  /** `posrednio`: jest tu przez zdarzenie albo ślub, więc podpisu nie zdejmie się przy skanie. */
+  osoby: { id: string; rect: Ramka | null; posrednio?: true }[];
   etykiety: string[];
+  doOpisania: boolean;
+  /** Wersja wpisu, żeby nie nadpisać cudzej zmiany. */
+  zmiana: number;
 };
 
 export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[]; materialy: Material[] };
+
+export type Zgloszenie = { id: string; rodzaj: 'skan' | 'osoba'; cel: string; kto: string; kiedy: string; tresc: string };

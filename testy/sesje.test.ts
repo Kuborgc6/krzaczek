@@ -6,7 +6,7 @@ import { BladGrampsa, type Gramps, type Konto } from '../src/serwer/gramps.ts';
 import { Sesje } from '../src/serwer/sesje.ts';
 
 const SEKRET = 'x'.repeat(32);
-const konto = (za = 900_000): Konto => ({ dostep: 'jawny-dostep', wygasa: Date.now() + za, admin: false, prywatne: true });
+const konto = (za = 900_000): Konto => ({ dostep: 'jawny-dostep', wygasa: Date.now() + za, admin: false, prywatne: true, edycja: true });
 let kat: string;
 let odswiezen: number;
 let blad: BladGrampsa | null;

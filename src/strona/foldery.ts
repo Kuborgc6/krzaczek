@@ -5,13 +5,16 @@ export const PROG = 4;
 export type Folder = { klucz: string; tytul: string; osoba?: string; ile: number };
 
 /** Klucz to `l:etykieta` albo `p:osoba`. Folder jest widokiem, ten sam skan może być w kilku. */
+export const DO_OPISANIA = 'o:';
 export const wFolderze = (m: Material[], klucz: string) => {
+  if (klucz === DO_OPISANIA) return m.filter((x) => x.doOpisania);
   const co = klucz.slice(2);
   return m.filter((x) => (klucz.startsWith('p:') ? x.osoby.some((o) => o.id === co) : x.etykiety.includes(co)));
 };
 
 export function tytulFolderu(r: Rodzina, klucz: string): string {
   const co = klucz.slice(2);
+  if (klucz === DO_OPISANIA) return 'Do opisania';
   if (!klucz.startsWith('p:')) return co;
   return r.jest(co) ? nazwa(r.osoba(co)) : 'Folder';
 }

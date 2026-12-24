@@ -6,22 +6,24 @@ import { Haslo } from './Haslo.tsx';
 import { naStart } from './pamiec.ts';
 import type { Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
+import { ListaZgloszen, type Zmiany } from './zgloszenia.tsx';
 import { ROZMIARY, rozmiar, zapamietaj, type Rozmiar } from './tekst.ts';
 
 type Props = {
   r: Rodzina; nav: Nawigacja; login: string; admin: boolean; wersja: string; pobrano: number;
-  onOdswiez: () => Promise<void>; onWyloguj: () => void;
+  onOdswiez: () => Promise<void>; onWyloguj: () => void; zmiany: Zmiany | null;
 };
 
-export function Ustawienia({ r, nav, login, admin, wersja, pobrano, onOdswiez, onWyloguj }: Props) {
+export function Ustawienia({ r, nav, login, admin, wersja, pobrano, onOdswiez, onWyloguj, zmiany }: Props) {
   return (
     <section class="view">
       <div class="wrap">
         <div class="gl"><h1>Ustawienia</h1><Dom nav={nav} /></div>
+        {zmiany && <ListaZgloszen r={r} nav={nav} zmiany={zmiany} />}
         <Tekst />
         <Start r={r} nav={nav} />
         <Konto login={login} admin={admin} onWyloguj={onWyloguj} />
-        <OAplikacji wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} />
+        <OAplikacji zapis={!!zmiany} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} />
       </div>
     </section>
   );
@@ -81,7 +83,7 @@ function Konto({ login, admin, onWyloguj }: { login: string; admin: boolean; onW
   );
 }
 
-function OAplikacji({ wersja, pobrano, onOdswiez }: { wersja: string; pobrano: number; onOdswiez: () => Promise<void> }) {
+function OAplikacji({ zapis, wersja, pobrano, onOdswiez }: { zapis: boolean; wersja: string; pobrano: number; onOdswiez: () => Promise<void> }) {
   const [stan, ustaw] = useState<'' | 'czeka' | 'gotowe'>('');
   const [blad, ustawBlad] = useState('');
   const odswiez = async () => {
@@ -100,7 +102,7 @@ function OAplikacji({ wersja, pobrano, onOdswiez }: { wersja: string; pobrano: n
       <h2>O aplikacji</h2>
       <div class="fk"><span>Wersja</span><b>{wersja}</b></div>
       <div class="fk"><span>Dane z Grampsa</span><b>{kiedy(pobrano)}</b></div>
-      <p class="sz">Odśwież, gdy ktoś właśnie poprawił coś w Grampsie. Dodawania i poprawiania w Krzaczku jeszcze nie ma.</p>
+      <p class="sz">Odśwież, gdy ktoś właśnie poprawił coś w Grampsie.{!zapis && ' Dodawania i poprawiania w Krzaczku jeszcze nie ma.'}</p>
       <button class="g j" disabled={stan === 'czeka'} onClick={() => void odswiez()}>{stan === 'czeka' ? 'Pobieram…' : 'Odśwież dane'}</button>
       <div role="status">{stan === 'gotowe' && <p class="zolta">Dane są aktualne.</p>}</div>
       <div role="alert">{blad && <p class="zolta">{blad}</p>}</div>

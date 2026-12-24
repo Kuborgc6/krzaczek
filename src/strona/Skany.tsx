@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Material } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { plik } from './api.ts';
+import { plik, usunSkan } from './api.ts';
 import { Awatar, Dom, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
-import { foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
+import { DO_OPISANIA, foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
+import { Opis, styl } from './Opis.tsx';
+import { szkice } from './opisywanie.ts';
 import { pasuje, rdzen, slowa, type Rodzina } from './rodzina.ts';
+import { Blad, FormularzZgloszenia, useCzynnosc, type Zmiany } from './zgloszenia.tsx';
 
 const KOLORY = [['#cdeceb', '#1a5f5f'], ['#ffecc2', '#7c4a05'], ['#e6ddfa', '#5b3fa3'], ['#ffdccf', '#a33e26'], ['#d8e9f8', '#28598a'], ['#d9ecd6', '#35633a'], ['#fbd9e3', '#94365a']] as const;
 const PORCJA = 60;
@@ -17,7 +20,7 @@ export const Kafel = ({ m, onClick }: { m: Material; onClick: () => void }) => (
   </button>
 );
 
-export function Dokumenty({ r, folder, nav }: { r: Rodzina; folder: string; nav: Nawigacja }) {
+export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: string; nav: Nawigacja; zmiany: Zmiany | null }) {
   const [q, ustawQ] = useState('');
   const [filtr, ustawFiltr] = useState<Filtr>('wszystko');
   const [ile, ustawIle] = useState(PORCJA);
@@ -27,6 +30,7 @@ export function Dokumenty({ r, folder, nav }: { r: Rodzina; folder: string; nav:
   const t = slowa(q);
   const katalogi = folder ? [] : foldery(r).filter((f) => pasuje(f.osoba ? r.tekst(f.osoba) : rdzen(f.tytul), t));
   const szuka = t.length > 0;
+  const czeka = zmiany && !folder && !szuka ? wFolderze(wszystkie, DO_OPISANIA).length : 0;
 
   return (
     <section class="view">
@@ -36,6 +40,7 @@ export function Dokumenty({ r, folder, nav }: { r: Rodzina; folder: string; nav:
           : <div class="gl"><h1>Dokumenty</h1><Dom nav={nav} /></div>}
         <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
           onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
+        {czeka > 0 && <button class="czeka" onClick={() => nav.idz({ co: DO_OPISANIA })}><b>Do opisania: {czeka}</b><span>Kto i kiedy? Dopisz, póki ktoś pamięta.</span></button>}
         {katalogi.length > 0 && (
           <>
             <h2>Foldery</h2>
@@ -64,7 +69,11 @@ const KafelFolderu = ({ f, i, r, onClick }: { f: Folder; i: number; r: Rodzina; 
   );
 };
 
-export function Podglad({ r, m, nav }: { r: Rodzina; m: Material; nav: Nawigacja }) {
+export function Podglad({ r, m, nav, zmiany, wyslane }: { r: Rodzina; m: Material; nav: Nawigacja; zmiany: Zmiany | null; wyslane: string[] }) {
+  const [opisuje, ustawOpisuje] = useState(!!zmiany && (m.doOpisania || szkice.has(m.id)));
+  const reszta = r.drzewo.materialy.filter((x) => x.doOpisania && x.id !== m.id).map((x) => x.id);
+  // Najpierw to, co ktoś przed chwilą dodał, w tej samej kolejności.
+  const nastepny = wyslane.find((x) => reszta.includes(x)) ?? reszta[0] ?? '';
   const okno = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!okno.current?.open) okno.current?.showModal(); }, []);
   const zamknij = () => nav.wstecz({ skan: '' });
@@ -72,11 +81,12 @@ export function Podglad({ r, m, nav }: { r: Rodzina; m: Material; nav: Nawigacja
     <dialog ref={okno} onCancel={(e) => { e.preventDefault(); zamknij(); }} onClick={(e) => { if (e.target === okno.current) zamknij(); }}>
       <div>
         <div class="gl"><h2>{m.opis || 'Bez opisu'}</h2><Dom nav={nav} jasny /><button class="kolko" aria-label="Zamknij" onClick={zamknij}><Ikona co="zamknij" /></button></div>
-        <div class="two">
+        {zmiany && opisuje ? <Opis r={r} m={m} nastepny={nastepny} odswiez={zmiany.odswiez} onNastepny={() => nav.podmien({ skan: nastepny })}
+          onKoniec={(zapisane) => (zapisane || !m.doOpisania ? ustawOpisuje(false) : zamknij())} /> : <div class="two">
           <div class="photo">
             <Obraz key={m.id} id={m.id} rodzaj="duza" opis={m.opis} />
             {m.osoby.map(({ id, rect }) => rect && (
-              <span key={id} class="ramka" style={{ left: `${rect[0]}%`, top: `${rect[1]}%`, width: `${rect[2] - rect[0]}%`, height: `${rect[3] - rect[1]}%` }}><span>{r.osoba(id).imie}</span></span>
+              <span key={id} class="ramka" style={styl(rect)}><span>{r.osoba(id).imie}</span></span>
             ))}
           </div>
           <div class="obok">
@@ -86,9 +96,39 @@ export function Podglad({ r, m, nav }: { r: Rodzina; m: Material; nav: Nawigacja
               : <p>Nie wiadomo jeszcze, kto tu jest.</p>}
             {m.etykiety.length > 0 && <div class="chipy">{m.etykiety.map((e) => <button key={e} class="chip jasny" onClick={() => nav.idz({ ekran: 'dokumenty', co: `l:${e}` })}>{e}</button>)}</div>}
             <a class="g" href={plik(m.id, 'oryginal')} target="_blank" rel="noreferrer">{m.mime === 'application/pdf' ? 'Otwórz dokument' : 'Otwórz w pełnym rozmiarze'}</a>
+            {zmiany && <Czynnosci m={m} zmiany={zmiany} onPopraw={() => ustawOpisuje(true)} onUsuniete={zamknij} />}
           </div>
-        </div>
+        </div>}
       </div>
     </dialog>
+  );
+}
+
+function Czynnosci({ m, zmiany: z, onPopraw, onUsuniete }: { m: Material; zmiany: Zmiany; onPopraw: () => void; onUsuniete: () => void }) {
+  const [pyta, ustawPyta] = useState(false);
+  const { czeka, blad, zrob } = useCzynnosc();
+  const prosby = z.zgloszenia.filter((x) => x.rodzaj === 'skan' && x.cel === m.id);
+  const moja = z.admin ? undefined : prosby.find((x) => x.kto === z.login);
+  if (pyta && !z.admin) return <FormularzZgloszenia pytanie="Dlaczego? (nie musisz pisać)" onWyslij={(t) => z.zglos('skan', m.id, t)} onKoniec={() => ustawPyta(false)} />;
+  return (
+    <>
+      {z.admin && prosby.map((x) => <p key={x.id} class="zolta"><b>{x.kto}</b> prosi o usunięcie{x.tresc && `: ${x.tresc}`}</p>)}
+      {moja && <p class="zolta"><b>Zgłoszone do usunięcia.</b> Administrator zdecyduje.</p>}
+      {pyta
+        ? <div class="zolta">
+            <p>Skan zniknie z drzewa razem z podpisami. Tego nie da się cofnąć w Krzaczku.</p>
+            <div class="acts">
+              <button class="g zle" disabled={czeka} onClick={() => void zrob(async () => { await usunSkan(m.id); onUsuniete(); await z.odswiez().catch(() => {}); await z.pobierz(); })}>{czeka ? 'Usuwam…' : 'Tak, usuń na zawsze'}</button>
+              <button class="g bialy ciemny" onClick={() => ustawPyta(false)}>Zostaw</button>
+            </div>
+          </div>
+        : <div class="acts">
+            <button class="g j" onClick={onPopraw}>Popraw opis</button>
+            {moja
+              ? <button class="g j" disabled={czeka} onClick={() => void zrob(() => z.zamknij(moja.id))}>Cofnij zgłoszenie</button>
+              : <button class="g j" onClick={() => ustawPyta(true)}>{z.admin ? 'Usuń skan' : 'Zgłoś do usunięcia'}</button>}
+          </div>}
+      <Blad tekst={blad} />
+    </>
   );
 }

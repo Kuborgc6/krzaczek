@@ -43,3 +43,6 @@ test('/zdrowie odpowiada bez logowania i ma nagłówki bezpieczeństwa', async (
   expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   expect(r.headers.get('referrer-policy')).toBe('no-referrer');
 });
+test('zapis włącza tylko wyraźne „tak”', () => {
+  expect([undefined, '', 'nie', 'true', 'tak', ' TAK '].map((ZAPIS) => wczytaj({ ZAPIS }).zapis)).toEqual([false, false, false, false, true, true]);
+});

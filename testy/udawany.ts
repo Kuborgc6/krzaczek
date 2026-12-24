@@ -1,8 +1,11 @@
 /** Udawany Gramps Web: te same ścieżki, kody błędów i limit logowań co gramps-webapi 3.27.3. */
+import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { SuroweListy } from '../src/serwer/model.ts';
 
+type Rekord = { handle: string; change?: number } & Record<string, unknown>;
+const znak = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
 const EDYTOR = ['ViewPrivate', 'AddObject', 'EditObject', 'DeleteObject'];
@@ -15,9 +18,11 @@ export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?:
 
 export async function udawany(listy: SuroweListy, o: { limitMs?: number; startowa?: string; zycieS?: number; port?: number } = {}) {
   const stan = {
-    listy, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(), bezPodgladu: new Set<string>(),
+    listy: { notes: [] as Rekord[], ...listy }, awaria: false, wolno: 0, bezLimitu: false, brakPlikow: new Set<string>(), bezPodgladu: new Set<string>(),
     zapytania: [] as string[], nieznane: [] as string[], tokenyO: [] as number[], odmowy429: 0,
-    svg: new Set<string>(), bezTokenow: false, konta: structuredClone(KONTA),
+    svg: new Set<string>(), bezTokenow: false,
+    /** Ścieżki zapisu, które mają raz zawieść, i chwila tuż przed zapisem. */
+    zepsuj: [] as string[], przedZapisem: null as null | ((sciezka: string) => void), pliki: new Map<string, Buffer>(), zegar: 5000, konta: structuredClone(KONTA),
   };
   let ostatni = -Infinity;
   const token = (kto: string, typ: string) =>
@@ -29,7 +34,8 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
     } catch { return null; }
   };
   const serwer = createServer(async (r, w) => {
-    const dane = await new Promise<string>((ok) => { let t = ''; r.on('data', (x) => (t += x)).on('end', () => ok(t)); });
+    const tresc = await new Promise<Buffer>((ok) => { const t: Buffer[] = []; r.on('data', (x: Buffer) => t.push(x)).on('end', () => ok(Buffer.concat(t))); });
+    const dane = tresc.toString();
     const url = new URL(r.url!, 'http://x');
     const json = (kod: number, x: unknown) => { w.writeHead(kod, { 'Content-Type': 'application/json' }).end(JSON.stringify(x)); };
     const blad = (kod: number, type: string) => json(kod, { error: { code: kod, message: type, type } });
@@ -66,7 +72,43 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       k.zmian = (k.zmian ?? 0) + 1;
       return json(201, stan.bezTokenow ? {} : { access_token: token(kto, 'access'), refresh_token: token(kto, 'refresh') });
     }
-    const lista = /^\/api\/(people|families|events|places|media|tags|metadata)\/$/.exec(url.pathname)?.[1];
+    const zapis = /^\/api\/(people|media|tags|notes)\/([\w-]*)$/.exec(url.pathname);
+    if (zapis && (r.method !== 'GET' || zapis[2])) {
+      const kto = czyj(r, 'access');
+      if (!kto) return json(401, {});
+      const [, co, id] = zapis as unknown as [string, 'people' | 'media' | 'tags' | 'notes', string];
+      const zbior = stan.listy[co] as unknown as Rekord[];
+      const prawo = { GET: 'ViewPrivate', POST: 'AddObject', PUT: 'EditObject', DELETE: 'DeleteObject' }[r.method!]!;
+      if (!stan.konta[kto]!.prawa.includes(prawo)) return json(403, { code: 403 });
+      if (r.method !== 'GET') {
+        stan.przedZapisem?.(`${r.method} ${co}`);
+        const i = stan.zepsuj.indexOf(`${r.method} ${co}`);
+        if (i >= 0) { stan.zepsuj.splice(i, 1); return json(502, {}); }
+      }
+      if (r.method === 'POST') {
+        const handle = `n${++stan.zegar}`;
+        let nowy: Rekord;
+        if (co === 'media') {
+          nowy = { handle, checksum: createHash('md5').update(tresc).digest('hex'), desc: '', mime: r.headers['content-type']!, date: null, tag_list: [], change: stan.zegar };
+          stan.pliki.set(handle, tresc);
+        } else nowy = { ...JSON.parse(dane), handle, change: stan.zegar };
+        zbior.push(nowy);
+        return json(201, [{ type: 'add', _class: co, handle, old: null, new: nowy }]);
+      }
+      const i = zbior.findIndex((x) => x.handle === id);
+      if (i < 0) return json(404, { code: 404 });
+      if (r.method === 'GET') { w.setHeader('ETag', `"${znak(zbior[i])}"`); return json(200, zbior[i]); }
+      if (r.method === 'PUT') {
+        const e = r.headers['if-match'];
+        if (e && e !== `"${znak(zbior[i])}"`) return json(412, { error: { code: 412 } });
+        zbior[i] = { ...JSON.parse(dane), handle: id, change: ++stan.zegar };
+        return json(200, []);
+      }
+      zbior.splice(i, 1);
+      if (co === 'media') for (const o of [...stan.listy.people, ...stan.listy.families, ...stan.listy.events]) o.media_list = o.media_list.filter((m) => m.ref !== id);
+      return json(200, []);
+    }
+    const lista = /^\/api\/(people|families|events|places|media|tags|notes|metadata)\/$/.exec(url.pathname)?.[1];
     const plik = /^\/api\/media\/([\w-]+)\/(file|thumbnail\/(400|1600))$/.exec(url.pathname);
     if (r.method !== 'GET' || (!lista && !plik)) { stan.nieznane.push(`${r.method} ${r.url}`); return json(404, {}); }
     const kto = czyj(r, 'access');
@@ -80,7 +122,11 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       return;
     }
     if (lista === 'metadata') return json(200, o.startowa ? { default_person: o.startowa } : {});
-    const a = stan.listy[lista as keyof SuroweListy] as { private?: boolean }[];
+    let a = stan.listy[lista as keyof SuroweListy] as unknown as { private?: boolean; tag_list?: string[] }[];
+    if (url.searchParams.has('rules')) {
+      const nazwa = JSON.parse(url.searchParams.get('rules')!).rules[0].values[0];
+      a = a.filter((x) => x.tag_list?.some((t) => stan.listy.tags.find((y) => y.handle === t)?.name === nazwa));
+    }
     json(200, stan.konta[kto]!.prawa.includes('ViewPrivate') ? a : a.filter((x) => !x.private));
   });
   await new Promise<void>((ok) => serwer.listen(o.port ?? 0, '127.0.0.1', ok));

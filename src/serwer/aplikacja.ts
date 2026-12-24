@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono, type Context } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
@@ -9,8 +9,9 @@ import type { Konfiguracja } from './konfiguracja.ts';
 import { HASLO_MIN } from '../wspolne/haslo.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
 import { Zapas } from './zapas.ts';
+import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zapis.ts';
 
-export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje };
+export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean };
 type Srodowisko = { Variables: { login: string; konto: Konto } };
 
 const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
@@ -26,6 +27,7 @@ const wydajCiastko = (c: Context, id: string) =>
 export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const app = new Hono<Srodowisko>();
   const zapas = new Zapas(z.gramps);
+  const zapis = new Zapis(z.gramps, () => zapas.uniewaznij());
   const proby = new Map<string, { ile: number; do: number }>();
 
   /** Liczy próbę z góry, żeby wiele naraz nie obeszło limitu. Zwraca sposób na jej cofnięcie albo null, gdy limit wyczerpany. */
@@ -41,10 +43,13 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   const ZA_DUZO = 'Za dużo prób. Spróbuj za 15 minut.';
 
   app.onError((e, c) => {
+    if (e instanceof BladZapisu) return c.json({ blad: e.message }, e.kod);
     if (e instanceof BladGrampsa) {
       if (e.rodzaj === 'sesja') return c.json({ blad: 'Zaloguj się jeszcze raz.' }, 401);
-      if (e.rodzaj === 'brak') return c.json({ blad: 'Nie ma pliku' }, 404);
+      if (e.rodzaj === 'brak') return c.json({ blad: 'Tego już nie ma w drzewie.' }, 404);
       if (e.rodzaj === 'podglad') return c.json({ blad: 'Brak podglądu' }, 415);
+      if (e.rodzaj === 'zmieniono') return c.json({ blad: 'Ktoś zmienił to w tym samym czasie. Spróbuj jeszcze raz.' }, 409);
+      if (e.rodzaj === 'uprawnienia') return c.json({ blad: 'Twoje konto nie może tego zrobić.' }, 403);
       return c.json({ blad: NIEDOSTEPNE }, 503);
     }
     console.error('Nieoczekiwany błąd:', e.name, e.stack?.split('\n')[1]?.trim());
@@ -116,7 +121,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   app.get('/api/ja', (c) => {
     // Strona pyta o to przy każdym otwarciu, więc 90 dni liczy się od ostatniego wejścia.
     wydajCiastko(c, getCookie(c, CIASTKO, 'host')!);
-    return c.json({ login: c.var.login, admin: c.var.konto.admin, wersja: z.wersja });
+    return c.json({ login: c.var.login, admin: c.var.konto.admin, zapis: z.zapis && c.var.konto.edycja, wersja: z.wersja });
   });
 
   app.post('/api/haslo', async (c) => {
@@ -171,6 +176,43 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     c.header('Content-Security-Policy', typ === 'application/pdf' ? "frame-ancestors 'none'" : 'sandbox');
     c.header('Cache-Control', rodzaj === 'oryginal' ? 'private, no-cache' : 'private, max-age=86400');
     return c.body(r.body as ReadableStream<Uint8Array<ArrayBuffer>>);
+  });
+
+  /* Zapis: tylko poniższe, wymienione z nazwy czynności. Dowolnych zapytań do Grampsa nie przekazujemy. */
+  const pisze: MiddlewareHandler<Srodowisko> = async (c, next) => {
+    if (!z.zapis) return c.json({ blad: 'Dodawanie nie jest jeszcze włączone.' }, 403);
+    if (!c.var.konto.edycja) return c.json({ blad: 'Twoje konto może tylko oglądać.' }, 403);
+    if (c.req.param('id') !== undefined && !jestId(c.req.param('id'))) throw new BladGrampsa('brak');
+    return next();
+  };
+  const cialo = (c: Context) => c.req.json().catch(() => null) as Promise<unknown>;
+
+  app.post('/api/skany', pisze, async (c) => {
+    const osoba = c.req.query('osoba') ?? '';
+    if (osoba && !jestId(osoba)) throw new BladGrampsa('brak');
+    const w = await zapis.wyslij(c.var.konto.dostep, c.req.raw.body, { osoba, opis: c.req.query('opis') ?? '' });
+    return c.json(w, w.byl ? 200 : 201);
+  });
+  app.put('/api/skany/:id', pisze, async (c) => {
+    await zapis.opisz(c.var.konto.dostep, c.req.param('id'), sprawdzOpis(await cialo(c)));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/skany/:id', pisze, async (c) => {
+    if (!c.var.konto.admin) return c.json({ blad: 'Usuwa tylko administrator. Możesz zgłosić skan do usunięcia.' }, 403);
+    await zapis.usunSkan(c.var.konto.dostep, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+  app.get('/api/zgloszenia', pisze, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(await zapis.zgloszenia(c.var.konto.dostep, c.var.login, c.var.konto.admin));
+  });
+  app.post('/api/zgloszenia', pisze, async (c) => {
+    await zapis.zglos(c.var.konto.dostep, c.var.login, sprawdzZgloszenie(await cialo(c)));
+    return c.json({ ok: true }, 201);
+  });
+  app.delete('/api/zgloszenia/:id', pisze, async (c) => {
+    await zapis.zamknijZgloszenie(c.var.konto.dostep, c.req.param('id'), c.var.login, c.var.konto.admin);
+    return c.json({ ok: true });
   });
 
   app.all('/api/*', (c) => c.json({ blad: 'Nie ma takiej strony.' }, 404));

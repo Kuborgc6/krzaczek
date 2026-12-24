@@ -17,12 +17,12 @@ if (!url) console.warn('Test kontraktu pominięty: brak GRAMPS_TEST_URL.');
 
 describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
   const gramps = new Gramps(url ?? '');
-  const app = zbuduj({ wersja: 'k', strona: 'dist/strona', access: null, gramps, sesje: new Sesje(mkdtempSync(join(tmpdir(), 'krz-k-')), 'k'.repeat(32)) });
+  const app = zbuduj({ wersja: 'k', strona: 'dist/strona', access: null, zapis: true, gramps, sesje: new Sesje(mkdtempSync(join(tmpdir(), 'krz-k-')), 'k'.repeat(32)) });
   const wejdz = async (login: string) => {
     const r = await app.request('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo: `${login}-test` }) });
     expect(r.status, await r.clone().text()).toBe(204);
     const Cookie = r.headers.get('set-cookie')!.split(';')[0]!;
-    return (sciezka: string) => app.request(sciezka, { headers: { Cookie } });
+    return (sciezka: string, o: RequestInit = {}) => app.request(sciezka, { ...o, headers: { Cookie, ...(typeof o.body === 'string' && { 'Content-Type': 'application/json' }) } });
   };
 
   test('role, dane, układ, pliki, a po wszystkim ani jednej zmiany', async () => {
@@ -80,5 +80,49 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     expect((await gramps.zaloguj('guest', 'guest-test')).konto.admin).toBe(false);
 
     expect(await zmiany()).toBe(przed);
+  });
+
+  test('skan: wysłanie, dubel, opis z twarzą, cudza zmiana, zgłoszenie i usunięcie bez śladu', async () => {
+    const editor = await wejdz('editor');
+    const owner = await wejdz('owner');
+    const { konto } = await gramps.zaloguj('owner', 'owner-test');
+    const drzewo = async () => (await (await editor('/api/drzewo')).json()) as Drzewo;
+    const przed = await drzewo();
+    const wzor = przed.materialy.find((x) => x.mime === 'image/jpeg')!;
+    // Prawdziwe zdjęcie z dopisanym końcem, żeby Gramps widział nowy plik.
+    const body = new Uint8Array(Buffer.concat([Buffer.from(await (await editor(`/api/plik/${wzor.id}/oryginal`)).arrayBuffer()), Buffer.from(`${Date.now()}`)]));
+    const [a, b] = [przed.osoby[0]!.id, przed.osoby[1]!.id];
+    const wpis = (await gramps.wez<{ media_list: unknown[] }>(konto.dostep, 'people', b)).obiekt;
+
+    const w = await editor(`/api/skany?osoba=${a}`, { method: 'POST', body });
+    expect(w.status, await w.clone().text()).toBe(201);
+    const { id } = (await w.json()) as { id: string };
+    try {
+      expect(await (await editor('/api/skany', { method: 'POST', body })).json()).toEqual({ id, byl: true });
+      const skan = async () => (await drzewo()).materialy.find((x) => x.id === id)!;
+      const nowy = await skan();
+      expect(nowy).toMatchObject({ doOpisania: true, osoby: [{ id: a, rect: null }] });
+      expect((await editor(`/api/plik/${id}/miniatura`)).status).toBe(200);
+
+      const opis = { zmiana: nowy.zmiana, opis: 'Próba Ąę', data: 'ok. maj 1920', rodzaj: 'dokument', etykiety: ['Próba kontraktu'], dodane: [{ id: b, rect: [10, 20, 30, 40] }], usuniete: [a] };
+      const o = await editor(`/api/skany/${id}`, { method: 'PUT', body: JSON.stringify(opis) });
+      expect(o.status, await o.text()).toBe(200);
+      expect(await skan()).toMatchObject({ opis: 'Próba Ąę', data: { tekst: 'ok. maj 1920' }, rodzaj: 'dokument', doOpisania: false, etykiety: ['Próba kontraktu'], osoby: [{ id: b, rect: [10, 20, 30, 40] }] });
+
+      const { obiekt, wersja } = await gramps.wez<object>(konto.dostep, 'media', id);
+      await gramps.zmien(konto.dostep, 'media', id, { ...obiekt, desc: 'Ktoś inny' }, wersja);
+      await expect(gramps.zmien(konto.dostep, 'media', id, obiekt, wersja)).rejects.toMatchObject({ rodzaj: 'zmieniono' });
+
+      expect((await editor(`/api/skany/${id}`, { method: 'DELETE' })).status).toBe(403);
+      expect((await editor('/api/zgloszenia', { method: 'POST', body: JSON.stringify({ rodzaj: 'skan', cel: id, tresc: 'Pomyłka' }) })).status).toBe(201);
+      expect(await (await owner('/api/zgloszenia')).json()).toMatchObject([{ rodzaj: 'skan', cel: id, kto: 'editor', tresc: 'Pomyłka' }]);
+    } finally {
+      expect((await owner(`/api/skany/${id}`, { method: 'DELETE' })).status).toBe(200);
+    }
+    expect(await (await owner('/api/zgloszenia')).json()).toEqual([]);
+    const po = await drzewo();
+    expect(po.materialy).toEqual(przed.materialy);
+    expect(po.osoby).toEqual(przed.osoby);
+    expect({ ...(await gramps.wez<object>(konto.dostep, 'people', b)).obiekt, change: 0 }).toEqual({ ...wpis, change: 0 });
   });
 });

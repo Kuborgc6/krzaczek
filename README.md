@@ -1,6 +1,6 @@
 # Krzaczek
 
-Rodzinne drzewo i dokumenty w przeglądarce, na telefonie i komputerze. Dane trzyma [Gramps Web](https://www.grampsweb.org/), Krzaczek jest prostym widokiem na nie. Wersja 0.1 tylko pokazuje, niczego nie zmienia.
+Rodzinne drzewo i dokumenty w przeglądarce, na telefonie i komputerze. Dane trzyma [Gramps Web](https://www.grampsweb.org/), Krzaczek jest prostym widokiem na nie. Domyślnie tylko pokazuje. Dodawanie i opisywanie skanów oraz zgłoszenia włącza się osobnym ustawieniem.
 
 - Uruchomienie na serwerze: [docs/uruchomienie.md](docs/uruchomienie.md)
 - Projekt i zasady: [docs/superpowers/specs](docs/superpowers/specs)

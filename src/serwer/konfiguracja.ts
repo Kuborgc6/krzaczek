@@ -9,6 +9,8 @@ export type Konfiguracja = {
   /** Pusty oznacza: weź z dysku. */
   sekret: string;
   /** null: jawnie wyłączone do testów. „brak”: nie ma ustawień, więc nie wpuszczamy nikogo. */
+  /** Bez wyraźnej zgody Krzaczek tylko czyta drzewo. */
+  zapis: boolean;
   access: { zespol: string; aud: string } | null | 'brak';
 };
 
@@ -22,6 +24,7 @@ export function wczytaj(env: Record<string, string | undefined>): Konfiguracja {
     port: Number(env.PORT || 80),
     katalog: v('KATALOG') || '/data',
     sekret,
+    zapis: v('ZAPIS').toLowerCase() === 'tak',
     access: env.CF_ACCESS === 'wylaczone' ? null : zespol && aud ? { zespol, aud } : 'brak',
   };
 }

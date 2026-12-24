@@ -1,4 +1,4 @@
-import type { Drzewo } from '../wspolne/typy.ts';
+import type { Drzewo, Ramka, Zgloszenie } from '../wspolne/typy.ts';
 
 export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
@@ -23,7 +23,7 @@ async function zapytaj(sciezka: string, o?: RequestInit): Promise<Response> {
   throw new BladApi(r.status, d?.blad ?? 'Coś poszło nie tak. Spróbuj jeszcze raz.');
 }
 
-export const ja = async () => (await zapytaj('/api/ja')).json() as Promise<{ login: string; admin: boolean; wersja: string }>;
+export const ja = async () => (await zapytaj('/api/ja')).json() as Promise<{ login: string; admin: boolean; zapis: boolean; wersja: string }>;
 export async function pobierzDrzewo(swieze = false): Promise<{ drzewo: Drzewo; znak: string; pobrano: number }> {
   const r = await zapytaj(`/api/drzewo${swieze ? '?swieze' : ''}`);
   const drzewo = (await r.json().catch(() => { throw new BladApi(502, 'Drzewo nie dotarło w całości. Spróbuj ponownie.'); })) as Drzewo;
@@ -33,6 +33,20 @@ export const zaloguj = (login: string, haslo: string) =>
   zapytaj('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo }) });
 export const zmienHaslo = async (obecne: string, nowe: string) =>
   (await zapytaj('/api/haslo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ obecne, nowe }) })).json() as Promise<{ zalogowany: boolean }>;
+const wyslijJson = (metoda: string, sciezka: string, x?: unknown) =>
+  zapytaj(sciezka, { method: metoda, ...(x !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }) });
+
+export const wyslijSkan = async (p: File, osoba: string) =>
+  (await zapytaj(`/api/skany?${new URLSearchParams({ osoba })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: p })).json() as Promise<{ id: string; byl: boolean }>;
+export type OpisSkanu = {
+  zmiana: number; opis: string; data: string | null; rodzaj: 'zdjecie' | 'dokument'; etykiety: string[];
+  dodane: { id: string; rect: Ramka | null }[]; usuniete: string[];
+};
+export const opiszSkan = (id: string, x: OpisSkanu) => wyslijJson('PUT', `/api/skany/${id}`, x);
+export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`);
+export const pobierzZgloszenia = async () => (await zapytaj('/api/zgloszenia')).json() as Promise<Zgloszenie[]>;
+export const wyslijZgloszenie = (x: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>) => wyslijJson('POST', '/api/zgloszenia', x);
+export const zamknijZgloszenie = (id: string) => wyslijJson('DELETE', `/api/zgloszenia/${id}`);
 export const wyloguj = () => zapytaj('/api/wylogowanie', { method: 'POST' });
 /** Dlaczego obrazek się nie wczytał. Tylko 404 znaczy, że pliku naprawdę nie ma. */
 export async function powodBraku(adres: string): Promise<string> {

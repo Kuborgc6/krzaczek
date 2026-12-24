@@ -3,6 +3,7 @@ import type { Drzewo as Dane } from '../wspolne/typy.ts';
 import { BladApi, ja, pobierzDrzewo, WEJSCIE_WYGASLO } from './api.ts';
 import { useAdres } from './adres.ts';
 import { Ikona, Komunikat } from './drobne.tsx';
+import { Dodaj } from './Dodaj.tsx';
 import { Drzewo, type Typ } from './Drzewo.tsx';
 import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
@@ -10,9 +11,11 @@ import { ostatnia, otworzNaStart } from './pamiec.ts';
 import { Rodzina } from './rodzina.ts';
 import { Dokumenty, Podglad } from './Skany.tsx';
 import { Ustawienia } from './Ustawienia.tsx';
+import { useWysylka } from './wysylka.ts';
+import { useZgloszenia, type Zmiany } from './zgloszenia.tsx';
 
 const ODSWIEZ_PO = 60_000;
-type Gotowe = { login: string; admin: boolean; wersja: string; drzewo: Dane; pobrano: number };
+type Gotowe = { login: string; admin: boolean; zapis: boolean; wersja: string; drzewo: Dane; pobrano: number };
 type Stan = { co: 'laduje' } | { co: 'logowanie' } | { co: 'wygaslo'; tekst: string } | { co: 'blad'; tekst: string } | { co: 'gotowe' } & Gotowe;
 
 export function Aplikacja() {
@@ -78,10 +81,14 @@ export function Aplikacja() {
   return <Srodek {...stan} onOdswiez={odswiez} onWyloguj={() => ustaw({ co: 'logowanie' })} />;
 }
 
-function Srodek({ drzewo, login, admin, wersja, pobrano, onOdswiez, onWyloguj }: Gotowe & { onOdswiez: () => Promise<void>; onWyloguj: () => void }) {
+function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyloguj }: Gotowe & { onOdswiez: () => Promise<void>; onWyloguj: () => void }) {
   const r = useMemo(() => new Rodzina(drzewo), [drzewo]);
   const nav = useAdres();
-  const { ekran, co, osoba, skan } = nav.adres;
+  const zgl = useZgloszenia(zapis, pobrano);
+  const zmiany: Zmiany | null = zapis ? { login, admin, odswiez: onOdswiez, ...zgl } : null;
+  const wysylka = useWysylka(onOdswiez);
+  const { co, osoba, skan } = nav.adres;
+  const ekran = nav.adres.ekran === 'dodaj' && !zapis ? 'drzewo' : nav.adres.ekran;
   const [typ, ustawTyp] = useState<Typ>('drzewo');
   const srodek = [ekran === 'drzewo' ? co : '', ostatnia.wez(), drzewo.start].find((x) => r.jest(x)) ?? null;
   useLayoutEffect(() => {
@@ -93,19 +100,20 @@ function Srodek({ drzewo, login, admin, wersja, pobrano, onOdswiez, onWyloguj }:
   const material = skan ? drzewo.materialy.find((m) => m.id === skan) : null;
 
   const menu = (k: typeof ekran, t: string) => (
-    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => (k === 'drzewo' ? nav.doDrzewa(srodek ?? '') : nav.idz({ ekran: k, co: '' }))}><Ikona co={k} />{t}</button>
+    <button class={ekran === k ? 'on' : ''} aria-current={ekran === k ? 'page' : undefined} onClick={() => (k === 'drzewo' ? nav.doDrzewa(srodek ?? '') : nav.idz({ ekran: k, co: '' }))}><Ikona co={k} />{t}{k === 'ustawienia' && admin && zgl.zgloszenia.length > 0 && <span class="licznik" aria-label={`zgłoszenia: ${zgl.zgloszenia.length}`}>{zgl.zgloszenia.length}</span>}</button>
   );
   return (
     <>
       {ekran === 'dokumenty'
-        ? <Dokumenty key={co} r={r} folder={co} nav={nav} />
-        : ekran === 'ustawienia' ? <Ustawienia r={r} nav={nav} login={login} admin={admin} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} onWyloguj={onWyloguj} />
+        ? <Dokumenty key={co} r={r} folder={co} nav={nav} zmiany={zmiany} />
+        : ekran === 'dodaj' ? <Dodaj r={r} nav={nav} osoba={co} wysylka={wysylka} />
+        : ekran === 'ustawienia' ? <Ustawienia r={r} nav={nav} login={login} admin={admin} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} onWyloguj={onWyloguj} zmiany={zmiany} />
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
-      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
-      {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} />}
-      {material && <Podglad key={material.id} r={r} m={material} nav={nav} />}
+      <nav class={`nav ${zapis ? 'cztery' : ''}`} aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{zapis && menu('dodaj', 'Dodaj')}{menu('ustawienia', 'Ustawienia')}</nav>
+      {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
+      {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
     </>
   );
 }

@@ -135,3 +135,10 @@ test('techniczne znaczniki z importu i puste fakty nie trafiają na kartę', () 
   expect(o.fakty.map((f) => f.typ)).toEqual(['Zamieszkanie', 'Zawód']);
   expect(o.nieZyje).toBe(true);
 });
+test('osoba na skanie tylko przez ślub jest tak oznaczona', () => {
+  const b = new Budowa();
+  b.os('a', 'A', 'X', 'm'); b.os('b', 'B', 'X', 'k');
+  b.skan('s', 'Ślub', ['a'], { tagi: ['krzaczek:do-opisania'] });
+  b.rodz('r', 'a', 'b', [], { slub: 1950, media: ['s'] });
+  expect(zbudujDrzewo(b.l, null).materialy[0]).toMatchObject({ zmiana: 1000, doOpisania: true, etykiety: [], osoby: [{ id: 'a', rect: null }, { id: 'b', rect: null, posrednio: true }] });
+});

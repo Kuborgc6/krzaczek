@@ -1,5 +1,5 @@
 /** Zmyślone osoby w dokładnym kształcie odpowiedzi Gramps Web API. Nikt stąd nie istnieje. */
-import type { GrampsData } from '../src/serwer/daty.ts';
+import type { GrampsData } from '../src/wspolne/daty.ts';
 import type { GrampsMediaRef, GrampsNazwa, GrampsOsoba, GrampsRodzina, SuroweListy } from '../src/serwer/model.ts';
 
 type Kiedy = number | [number, number, number];
@@ -61,7 +61,7 @@ export class Budowa {
   }
 
   skan(id: string, desc: string, osoby: (string | [string, number[]])[], o: { mime?: string; rok?: Kiedy; tagi?: string[] } = {}) {
-    this.l.media.push({ handle: id, desc, mime: o.mime ?? 'image/jpeg', date: data(o.rok ?? null), tag_list: (o.tagi ?? []).map((t) => `t-${t}`) });
+    this.l.media.push({ handle: id, change: 1000, checksum: `suma-${id}`, desc, mime: o.mime ?? 'image/jpeg', date: data(o.rok ?? null), tag_list: (o.tagi ?? []).map((t) => `t-${t}`) });
     for (const t of o.tagi ?? []) if (!this.l.tags.some((x) => x.name === t)) this.l.tags.push({ handle: `t-${t}`, name: t });
     for (const x of osoby) {
       const [kto, rect] = typeof x === 'string' ? [x, []] : x;

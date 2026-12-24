@@ -76,7 +76,7 @@ Jest: wielkość tekstu (osobno na każdym urządzeniu), login i rola, wylogowan
 | Osoba na start | po wejściu drzewo otwiera się na wybranej osobie zamiast na ostatnio oglądanej. Zapamiętana na urządzeniu | każdy | 2a |
 | O aplikacji | numer wersji, godzina pobrania danych, „Odśwież dane” | każdy | 2a |
 | Zgłoszenia | lista spraw do załatwienia z licznikiem przy Ustawieniach | administrator | 3 |
-| Domownicy | lista kont z rolami i „Ustaw nowe hasło” dla kogoś, kto zapomniał | administrator | 3 |
+| Domownicy | lista kont z rolami i „Ustaw nowe hasło” dla kogoś, kto zapomniał | administrator | 3b |
 
 Zmiana hasła, sprawdzona na uruchomionym Grampsie 3.27.3 (`POST /api/users/-/password/change`):
 
@@ -133,7 +133,7 @@ Wnioski:
 6. Gramps przyjmuje jedno logowanie na sekundę z jednego adresu, więc pośrednik ustawia logowania rodziny w kolejce.
 7. Każdy loguje się własnym kontem Grampsa. Aplikacja sprawdza też podpis Cloudflare Access.
 
-Oryginał pliku zostaje bez zmian; zmniejszana jest tylko kopia do podglądu. HEIC dostaje podgląd. Limit jednego pliku to 100 MB.
+Oryginał pliku zostaje bez zmian; zmniejszana jest tylko kopia do podglądu. Limit jednego pliku to 95 MB, bo Cloudflare przyjmuje 100 MB razem z resztą zapytania. HEIC na razie odrzucamy z podpowiedzią, żeby zapisać zdjęcie jako JPG; iPhone powinien zamieniać je sam przy wyborze (do sprawdzenia na telefonie).
 
 Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się zapisały, i pozwala ponowić resztę bez dubli. Gdy ktoś inny zmienił w tym czasie wpis, nie nadpisuje go po cichu.
 
@@ -162,6 +162,7 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 3. **Wersja Grampsa.** Sprawdzić, czy to 3.27.3 lub nowsza. Jeśli starsza, powtórzyć na niej test kontraktu.
 4. **Konta.** Każdy domownik ma własne, rola Editor. Administratorzy: Owner. Adres samego Grampsa tylko dla administratorów.
 5. **Numer wersji obrazu** zamiast `latest`, żeby aktualizacje przychodziły wtedy, gdy ktoś na nie patrzy.
+6. **Włączenie zapisu** na końcu, gdy punkty 1–5 są odhaczone: `docs/uruchomienie.md`, punkt 6.
 
 ## Kolejność
 
@@ -169,6 +170,7 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 2. Wersja do oglądania: logowanie, drzewo, wyszukiwarka, karta, zdjęcia. Na testowym Grampsie.
    - 2a. Ustawienia: zmiana hasła, osoba na start, odświeżanie danych. Nie zapisuje niczego w drzewie. Zrobione w 0.3.0.
 3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia, konta domowników. Na testowym Grampsie.
+   - Zrobione w 0.4.0: skany i zgłoszenia. Zapis włącza `ZAPIS=tak`, domyślnie jest wyłączony. Zostaje 3b: konta domowników i folder zakładany ręcznie przed dodaniem pierwszego skanu.
 4. Lista „Przed wersją live”, a po niej włączenie zapisu we właściwym drzewie. Oglądanie działa na nim już od etapu 2.
 5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Fakt } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
 import { Awatar, Dom, Ikona, WierszOsoby } from './drobne.tsx';
@@ -6,13 +6,14 @@ import { Kafel } from './Skany.tsx';
 import { PROG } from './foldery.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 import { KOLORY_ZWIAZKOW } from './uklad.ts';
+import { FormularzZgloszenia, type Zmiany } from './zgloszenia.tsx';
 
 function Wiersz({ typ, f }: { typ: string; f: Fakt | null }) {
   const [glowne = 'data nieznana', ...reszta] = [f?.opis, f?.data?.tekst, f?.miejsce].filter(Boolean) as string[];
   return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b></div>;
 }
 
-export function Karta({ r, id, nav }: { r: Rodzina; id: string; nav: Nawigacja }) {
+export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Nawigacja; zmiany: Zmiany | null }) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => { panel.current?.scrollTo(0, 0); panel.current?.focus(); }, [id]);
   const o = r.osoba(id);
@@ -78,6 +79,24 @@ export function Karta({ r, id, nav }: { r: Rodzina; id: string; nav: Nawigacja }
         ? <div class="pics">{skany.slice(0, PROG).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ osoba: id, skan: m.id })} />)}</div>
         : <p>Nic tu jeszcze nie ma.</p>}
       {skany.length > PROG && <button class="g j bialy" onClick={() => nav.idz({ ekran: 'dokumenty', co: `p:${id}` })}>Otwórz folder ({skany.length})</button>}
+      {zmiany && <button class="g j bialy" onClick={() => nav.idz({ ekran: 'dodaj', co: `p:${id}` })}>Dodaj zdjęcie lub dokument</button>}
+      {zmiany && <Poprawka key={id} id={id} zmiany={zmiany} />}
     </aside>
+  );
+}
+
+function Poprawka({ id, zmiany }: { id: string; zmiany: Zmiany }) {
+  const [stan, ustaw] = useState<'' | 'pisze' | 'wyslane'>('');
+  return (
+    <div class="karta">
+      <h2>Coś się nie zgadza?</h2>
+      {stan === 'pisze'
+        ? <FormularzZgloszenia pytanie="Co poprawić?" wymagane onWyslij={async (t) => { await zmiany.zglos('osoba', id, t); ustaw('wyslane'); }} onKoniec={() => ustaw((s) => (s === 'pisze' ? '' : s))} />
+        : <>
+            <p class="sz">Napisz, co poprawić w faktach lub w rodzinie. Dostanie to administrator.</p>
+            <div role="status">{stan === 'wyslane' && <p class="zolta">Zgłoszenie wysłane. Znajdziesz je w Ustawieniach.</p>}</div>
+            <button class="g j" onClick={() => ustaw('pisze')}>Zgłoś poprawkę</button>
+          </>}
+    </div>
   );
 }

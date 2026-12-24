@@ -1,6 +1,6 @@
 # Uruchomienie Krzaczka
 
-Instrukcja dla administratora serwera. Krzaczek to jeden kontener. Rozmawia z Grampsem po sieci wewnętrznej, a na zewnątrz wychodzi przez Cloudflare Tunnel. Ta wersja tylko czyta, w drzewie niczego nie zmienia.
+Instrukcja dla administratora serwera. Krzaczek to jeden kontener. Rozmawia z Grampsem po sieci wewnętrznej, a na zewnątrz wychodzi przez Cloudflare Tunnel. Dopóki nie włączysz zapisu (`ZAPIS=tak`), tylko czyta i w drzewie niczego nie zmienia.
 
 Haseł, kluczy i pliku `.env` nie wpisujemy do repozytorium ani do rozmów z Claude'em. Zostają na serwerze.
 
@@ -37,7 +37,7 @@ Krzaczek sam sprawdza podpis Cloudflare przy każdym wejściu, więc wejście z 
 ```yaml
 services:
   krzaczek:
-    image: ghcr.io/kuborgc6/krzaczek:0.3.0-SKROT   # konkretna wersja, nie latest
+    image: ghcr.io/kuborgc6/krzaczek:0.4.0-SKROT   # konkretna wersja, nie latest
     restart: unless-stopped
     environment:
       GRAMPS_URL: http://grampsweb-test:5000       # najpierw testowy Gramps
@@ -65,6 +65,7 @@ networks:
 | `CF_ACCESS_TEAM` | nazwa zespołu Cloudflare, sama nazwa bez domeny |
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
+| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów oraz zgłoszenia. Bez tego Krzaczek tylko czyta |
 
 Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 
@@ -103,6 +104,18 @@ Potem `docker compose up -d frontend`. Ten jeden raz wszyscy zalogują się jesz
 3. Zmień `GRAMPS_URL` na prawdziwego Grampsa i wykonaj `docker compose up -d krzaczek`.
 
 Rola Editor pozwala też usuwać w samym Grampsie, dlatego punkt o jego adresie w kroku 4 jest ważny.
+
+## 6. Włączenie zapisu
+
+Dopiero po odhaczeniu listy „Przed wersją live” z [projektu](superpowers/specs/2026-12-23-krzaczek-design.md), zwłaszcza kopii i wersji Grampsa.
+
+1. Dopisz w usłudze, w `environment`: `ZAPIS: "tak"`.
+2. `docker compose up -d` dla tej usługi.
+3. Dodaj jeden próbny skan, opisz go i usuń jako administrator.
+
+Wyłączenie to usunięcie tej linii i ponowne `up -d`. Dodane skany zostają w Grampsie.
+
+W Grampsie pojawią się etykiety `krzaczek:do-opisania` i `krzaczek:zgloszenie` oraz prywatne notatki „Zgłoszenie z Krzaczka”. Nie zmieniaj ich nazw. Notatka znika, gdy zgłoszenie zostanie zamknięte.
 
 ## Nowa wersja i powrót do starej
 

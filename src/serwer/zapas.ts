@@ -18,18 +18,27 @@ export class Zapas {
   #gramps: Gramps;
   #pozycje = new Map<boolean, Pozycja>();
   #wToku = new Map<boolean, Promise<GotoweDrzewo>>();
+  #wydanie = 0;
 
   constructor(gramps: Gramps) {
     this.#gramps = gramps;
   }
 
+  /** Po zapisie. Pobieranie zaczęte wcześniej mogło go nie objąć, więc też się nie liczy. */
+  uniewaznij(): void {
+    this.#wydanie++;
+    this.#wToku.clear();
+    for (const p of this.#pozycje.values()) p.swiezeDo = 0;
+  }
+
   async pobierz(k: Konto, swieze = false): Promise<GotoweDrzewo> {
     const jest = this.#pozycje.get(k.prywatne);
-    if (jest && (swieze ? jest.drzewo.pobrano + CHWILA : jest.swiezeDo) > Date.now()) return jest.drzewo;
+    if (jest && (swieze && jest.swiezeDo ? jest.drzewo.pobrano + CHWILA : jest.swiezeDo) > Date.now()) return jest.drzewo;
     let praca = this.#wToku.get(k.prywatne);
     if (!praca) {
-      praca = this.#zbuduj(k).finally(() => this.#wToku.delete(k.prywatne));
-      this.#wToku.set(k.prywatne, praca);
+      const moja = this.#zbuduj(k).finally(() => { if (this.#wToku.get(k.prywatne) === moja) this.#wToku.delete(k.prywatne); });
+      praca = moja;
+      this.#wToku.set(k.prywatne, moja);
     }
     try {
       return await praca;
@@ -42,6 +51,7 @@ export class Zapas {
   }
 
   async #zbuduj(k: Konto): Promise<GotoweDrzewo> {
+    const wydanie = this.#wydanie;
     const { listy, startowa } = await this.#gramps.listy(k.dostep);
     const json = JSON.stringify(zbudujDrzewo(listy, startowa));
     const drzewo = {
@@ -50,7 +60,7 @@ export class Zapas {
       etag: `"${createHash('sha256').update(json).digest('base64url').slice(0, 27)}"`,
       pobrano: Date.now(),
     };
-    this.#pozycje.set(k.prywatne, { drzewo, swiezeDo: Date.now() + MINUTA });
+    if (wydanie === this.#wydanie) this.#pozycje.set(k.prywatne, { drzewo, swiezeDo: Date.now() + MINUTA });
     return drzewo;
   }
 }

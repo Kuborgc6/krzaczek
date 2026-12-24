@@ -79,7 +79,7 @@ test('pliki: typy i nagłówki', async () => {
 test('brak pliku', async () => {
   p.gramps.stan.brakPlikow.add('m1');
   const r = await p.pytaj('/api/plik/m1/miniatura', tata);
-  expect([r.status, await r.json()]).toEqual([404, { blad: 'Nie ma pliku' }]);
+  expect([r.status, await r.json()]).toEqual([404, { blad: 'Tego już nie ma w drzewie.' }]);
   expect((await p.pytaj('/api/plik/m1/cokolwiek', tata)).status).toBe(404);
   expect((await p.pytaj('/api/plik/..%2F..%2Fpeople/oryginal', tata)).status).toBe(404);
 });

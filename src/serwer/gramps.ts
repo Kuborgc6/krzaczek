@@ -1,6 +1,6 @@
 import type { SuroweListy } from './model.ts';
 
-export type RodzajBledu = 'haslo' | 'konto' | 'sesja' | 'niedostepny' | 'brak' | 'podglad';
+export type RodzajBledu = 'haslo' | 'konto' | 'sesja' | 'niedostepny' | 'brak' | 'podglad' | 'zmieniono' | 'uprawnienia';
 export class BladGrampsa extends Error {
   rodzaj: RodzajBledu;
   constructor(rodzaj: RodzajBledu) {
@@ -9,11 +9,17 @@ export class BladGrampsa extends Error {
   }
 }
 
-export type Konto = { dostep: string; wygasa: number; admin: boolean; prywatne: boolean };
+export type Konto = { dostep: string; wygasa: number; admin: boolean; prywatne: boolean; edycja: boolean };
 export type RodzajPliku = 'miniatura' | 'duza' | 'oryginal';
 
 const PLIK: Record<RodzajPliku, string> = { miniatura: 'thumbnail/400', duza: 'thumbnail/1600', oryginal: 'file' };
 const LISTY = ['people', 'families', 'events', 'places', 'media', 'tags'] as const;
+async function nowyUchwyt(r: Response): Promise<string> {
+  const zmiany = (await r.json().catch(() => null)) as { type: string; handle: string }[] | null;
+  const nowy = zmiany?.find((z) => z.type === 'add')?.handle;
+  if (!nowy) throw new BladGrampsa('niedostepny');
+  return nowy;
+}
 const czekaj = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 function konto(token: string): Konto {
@@ -23,10 +29,14 @@ function konto(token: string): Konto {
     wygasa: p.exp * 1000,
     admin: p.permissions.includes('EditOtherUser'),
     prywatne: p.permissions.includes('ViewPrivate'),
+    edycja: ['AddObject', 'EditObject'].every((x) => p.permissions.includes(x)),
   };
 }
 
-/** Jedyne miejsce, które rozmawia z Grampsem. Poza logowaniem i zmianą własnego hasła wyłącznie czyta. */
+type Zbior = 'people' | 'media' | 'tags' | 'notes';
+const NA_WYSYLKE = 5 * 60_000;
+
+/** Jedyne miejsce, które rozmawia z Grampsem. Zmian w drzewie używa tylko Zapis. */
 export class Gramps {
   #url: string;
   #odstep: number;
@@ -85,10 +95,48 @@ export class Gramps {
     return this.#czytaj(`/api/media/${id}/${PLIK[rodzaj]}`, dostep);
   }
 
+  async lista<T>(dostep: string, co: Zbior, pytanie = ''): Promise<T[]> {
+    return (await this.#czytaj(`/api/${co}/${pytanie && `?${pytanie}`}`, dostep)).json() as Promise<T[]>;
+  }
+
+  async wez<T = unknown>(dostep: string, co: Zbior, id: string): Promise<{ obiekt: T; wersja: string }> {
+    const r = await this.#czytaj(`/api/${co}/${id}`, dostep);
+    const wersja = r.headers.get('ETag');
+    // Bez znaku wersji nie wiedzielibyśmy, czy nie nadpisujemy cudzej zmiany.
+    if (!wersja) throw new BladGrampsa('niedostepny');
+    return { obiekt: (await r.json()) as T, wersja };
+  }
+
+  async zmien(dostep: string, co: Zbior, id: string, obiekt: object, wersja: string): Promise<void> {
+    await (await this.#pisz('PUT', `/api/${co}/${id}`, dostep, JSON.stringify(obiekt), { 'If-Match': wersja })).body?.cancel();
+  }
+
+  async dodaj(dostep: string, co: Zbior, obiekt: object): Promise<string> {
+    return nowyUchwyt(await this.#pisz('POST', `/api/${co}/`, dostep, JSON.stringify(obiekt)));
+  }
+
+  async wyslijPlik(dostep: string, plik: Blob, mime: string): Promise<string> {
+    return nowyUchwyt(await this.#pisz('POST', '/api/media/', dostep, plik, { 'Content-Type': mime }, NA_WYSYLKE));
+  }
+
+  async usun(dostep: string, co: Zbior, id: string): Promise<void> {
+    await (await this.#pisz('DELETE', `/api/${co}/${id}`, dostep)).body?.cancel();
+  }
+
+  async #pisz(method: string, sciezka: string, dostep: string, body?: BodyInit, naglowki: Record<string, string> = {}, limit = this.#limit): Promise<Response> {
+    const r = await this.#zapytaj(sciezka, { method, body, headers: { Authorization: `Bearer ${dostep}`, 'Content-Type': 'application/json', ...naglowki } }, limit);
+    if (r.ok) return r;
+    await r.body?.cancel();
+    const rodzaj = ({ 401: 'sesja', 403: 'uprawnienia', 404: 'brak', 412: 'zmieniono' } as const)[r.status as 401];
+    // Błąd 400 lub 500 przy zapisie to nasza pomyłka albo nieznana wersja, więc zostawiamy ślad bez treści.
+    if (!rodzaj && r.status < 502) console.error(`Gramps odrzucił zapis: ${method} ${sciezka.split('/')[2]} ${r.status}`);
+    throw new BladGrampsa(rodzaj ?? 'niedostepny');
+  }
+
   /** Limit czasu dotyczy nagłówków, żeby duży plik mógł się spokojnie pobierać. */
-  async #zapytaj(sciezka: string, o: RequestInit): Promise<Response> {
+  async #zapytaj(sciezka: string, o: RequestInit, limit = this.#limit): Promise<Response> {
     const stop = new AbortController();
-    const zegar = setTimeout(() => stop.abort(), this.#limit);
+    const zegar = setTimeout(() => stop.abort(), limit);
     try {
       return await fetch(this.#url + sciezka, { ...o, signal: stop.signal, redirect: 'error' });
     } catch {

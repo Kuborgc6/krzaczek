@@ -1,5 +1,5 @@
 import type { DataPL, Drzewo, Fakt, Kadr, Material, Osoba, Ramka, Zwiazek } from '../wspolne/typy.ts';
-import { naPolski, type GrampsData } from './daty.ts';
+import { naPolski, type GrampsData } from '../wspolne/daty.ts';
 
 /* Tylko te pola Grampsa, z których korzystamy. Sprawdzone na gramps-webapi 3.27.3. */
 export type GrampsMediaRef = { ref: string; rect: number[] };
@@ -28,7 +28,7 @@ export type SuroweListy = {
   families: GrampsRodzina[];
   events: GrampsZdarzenie[];
   places: { handle: string; title: string }[];
-  media: { handle: string; desc: string; mime: string; date: GrampsData | null; tag_list: string[] }[];
+  media: { handle: string; change: number; checksum?: string; desc: string; mime: string; date: GrampsData | null; tag_list: string[] }[];
   tags: { handle: string; name: string }[];
 };
 
@@ -65,6 +65,7 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
     refy.flatMap((r) => { const z = zdarzenia.get(r.ref); return z ? [{ z, rola: r.role }] : []; });
 
   const naSkanie = new Map<string, Map<string, Ramka | null>>();
+  const wprost = new Set<string>();
   const podpisz = (osoba: string | null, refy: GrampsMediaRef[]) => {
     if (!osoba) return;
     for (const m of refy) {
@@ -100,6 +101,7 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
     const swoje = zd.filter((x) => x.rola === 'Primary').map((x) => x.z);
     const wskazane = (i: number, typ: string) =>
       fakt(zdarzenia.get(p.event_ref_list[i]?.ref ?? '') ?? swoje.find((z) => z.type === typ));
+    for (const m of p.media_list) wprost.add(`${m.ref} ${p.handle}`);
     podpisz(p.handle, [...p.media_list, ...swoje.flatMap((z) => z.media_list)]);
 
     const glowne = nazwisko(p.primary_name);
@@ -141,7 +143,9 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
       data: naPolski(m.date),
       rodzaj: m.mime === 'application/pdf' || etykiety.includes('Dokument') ? 'dokument' : 'zdjecie',
       mime: m.mime,
-      osoby: [...(naSkanie.get(m.handle) ?? [])].map(([id, rect]) => ({ id, rect })),
+      osoby: [...(naSkanie.get(m.handle) ?? [])].map(([id, rect]) => ({ id, rect, ...(!wprost.has(`${m.handle} ${id}`) && { posrednio: true as const }) })),
+      zmiana: m.change,
+      doOpisania: etykiety.includes('krzaczek:do-opisania'),
       etykiety: etykiety.filter((e) => e !== 'Dokument' && !e.toLowerCase().startsWith('krzaczek:')),
     };
   });

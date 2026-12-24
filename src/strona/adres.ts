@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 
 /** Stan ekranu mieszka w adresie, dzięki czemu działa przycisk wstecz telefonu i przeglądarki. */
-export type Adres = { ekran: 'drzewo' | 'dokumenty' | 'ustawienia'; co: string; osoba: string; skan: string };
+export type Adres = { ekran: 'drzewo' | 'dokumenty' | 'dodaj' | 'ustawienia'; co: string; osoba: string; skan: string };
 
 export function czytaj(hash: string): Adres {
   const c = hash.replace(/^#?\/?/, '').split('/').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
   const po = (k: string) => { const i = c.indexOf(k, 2); return i > 0 ? (c[i + 1] ?? '') : ''; };
-  return { ekran: c[0] === 'dokumenty' || c[0] === 'ustawienia' ? c[0] : 'drzewo', co: c[1] && c[1] !== '-' ? c[1] : '', osoba: po('osoba'), skan: po('skan') };
+  return { ekran: c[0] === 'dokumenty' || c[0] === 'dodaj' || c[0] === 'ustawienia' ? c[0] : 'drzewo', co: c[1] && c[1] !== '-' ? c[1] : '', osoba: po('osoba'), skan: po('skan') };
 }
 export const zapisz = (a: Adres) =>
   `#/${a.ekran}/${encodeURIComponent(a.co || '-')}${a.osoba ? `/osoba/${encodeURIComponent(a.osoba)}` : ''}${a.skan ? `/skan/${encodeURIComponent(a.skan)}` : ''}`;

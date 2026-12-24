@@ -10,13 +10,13 @@ import type { SuroweListy } from '../src/serwer/model.ts';
 import { udawany } from './udawany.ts';
 import { maliszewscy } from './zmyslone.ts';
 
-export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900, access: Konfiguracja['access'] = null) {
+export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900, access: Konfiguracja['access'] = null, zapis = false) {
   const gramps = await udawany(listy, { startowa: 'and', zycieS });
   gramps.stan.bezLimitu = true;
   const katalog = mkdtempSync(join(tmpdir(), 'krz-'));
   writeFileSync(join(katalog, 'index.html'), '<!doctype html><title>Krzaczek</title>');
   const app = zbuduj({
-    wersja: 'test', strona: katalog, access,
+    wersja: 'test', strona: katalog, access, zapis,
     gramps: new Gramps(gramps.url, { odstepMs: 0 }), sesje: new Sesje(katalog, 's'.repeat(32)),
   });
   const pytaj = (sciezka: string, ciastko = '', o: RequestInit = {}) =>

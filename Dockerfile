@@ -1,11 +1,11 @@
-FROM node:22-alpine AS budowa
+FROM node:22.24-alpine AS budowa
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:22.24-alpine
 WORKDIR /app
 ARG WERSJA=dev
 ENV NODE_ENV=production WERSJA=$WERSJA

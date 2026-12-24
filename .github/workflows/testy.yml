@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: '22.24', cache: npm }
       - run: npm ci
       - run: npm run typy
       - run: npm test
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: '22.24', cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: '22.24', cache: npm }
       - run: npm ci
       - run: >
           sudo apt-get update && sudo apt-get install -y python3.12-dev python3.12-venv python3-gi python3-icu

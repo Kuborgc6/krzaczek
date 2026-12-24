@@ -33,6 +33,7 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
       return JSON.stringify(await r.json());
     };
     const przed = await zmiany();
+    expect(await gramps.odpowiada()).toBe(true);
 
     expect(owner.konto.admin).toBe(true);
     expect((await gramps.odswiez(owner.odswiezanie)).admin).toBe(true);

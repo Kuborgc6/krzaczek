@@ -5,17 +5,18 @@ import { join } from 'node:path';
 import { zbuduj } from '../src/serwer/aplikacja.ts';
 import { Gramps } from '../src/serwer/gramps.ts';
 import { Sesje } from '../src/serwer/sesje.ts';
+import type { Konfiguracja } from '../src/serwer/konfiguracja.ts';
 import type { SuroweListy } from '../src/serwer/model.ts';
 import { udawany } from './udawany.ts';
 import { maliszewscy } from './zmyslone.ts';
 
-export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900) {
+export async function postaw(listy: SuroweListy = maliszewscy(), zycieS = 900, access: Konfiguracja['access'] = null) {
   const gramps = await udawany(listy, { startowa: 'and', zycieS });
   gramps.stan.bezLimitu = true;
   const katalog = mkdtempSync(join(tmpdir(), 'krz-'));
   writeFileSync(join(katalog, 'index.html'), '<!doctype html><title>Krzaczek</title>');
   const app = zbuduj({
-    wersja: 'test', strona: katalog, access: null,
+    wersja: 'test', strona: katalog, access,
     gramps: new Gramps(gramps.url, { odstepMs: 0 }), sesje: new Sesje(katalog, 's'.repeat(32)),
   });
   const pytaj = (sciezka: string, ciastko = '', o: RequestInit = {}) =>

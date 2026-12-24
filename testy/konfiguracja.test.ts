@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { wczytaj } from '../src/serwer/konfiguracja.ts';
+import { sekretZDysku, wczytaj } from '../src/serwer/konfiguracja.ts';
 import { postaw } from './postaw.ts';
 
 const ok = { SESSION_SECRET: 'x'.repeat(32), CF_ACCESS_TEAM: 'rodzina', CF_ACCESS_AUD: 'abc' };
@@ -12,13 +15,24 @@ test('domyślne wartości', () => {
 test('za krótki sekret zatrzymuje start', () => {
   expect(() => wczytaj({ ...ok, SESSION_SECRET: 'krotki' })).toThrow('SESSION_SECRET');
 });
-test('bez Cloudflare Access serwer nie rusza', () => {
-  expect(() => wczytaj({ SESSION_SECRET: ok.SESSION_SECRET })).toThrow('CF_ACCESS_TEAM');
-  expect(() => wczytaj({ ...ok, CF_ACCESS_AUD: '' })).toThrow('CF_ACCESS_AUD');
+test('bez ustawień Cloudflare serwer rusza, ale zamknięty', () => {
+  expect(wczytaj({}).access).toBe('brak');
+  expect(wczytaj({ CF_ACCESS_TEAM: 'rodzina' }).access).toBe('brak');
+  expect(wczytaj({ ...ok, CF_ACCESS_AUD: ' ' }).access).toBe('brak');
 });
 test('Access wyłącza tylko jawne słowo', () => {
-  expect(wczytaj({ SESSION_SECRET: ok.SESSION_SECRET, CF_ACCESS: 'wylaczone' }).access).toBeNull();
-  expect(() => wczytaj({ SESSION_SECRET: ok.SESSION_SECRET, CF_ACCESS: 'false' })).toThrow('CF_ACCESS_TEAM');
+  expect(wczytaj({ CF_ACCESS: 'wylaczone' }).access).toBeNull();
+  expect(wczytaj({ CF_ACCESS: 'false' }).access).toBe('brak');
+});
+test('sekret tworzy się sam, raz, i tylko dla właściciela pliku', () => {
+  const k = mkdtempSync(join(tmpdir(), 'krz-s-'));
+  const s = sekretZDysku(k);
+  expect(s).toMatch(/^[0-9a-f]{64}$/);
+  expect(sekretZDysku(k)).toBe(s);
+  expect(statSync(join(k, 'sekret')).mode & 0o777).toBe(0o600);
+  writeFileSync(join(k, 'sekret'), 'urwany');
+  expect(sekretZDysku(k)).toMatch(/^[0-9a-f]{64}$/);
+  rmSync(k, { recursive: true });
 });
 test('/zdrowie odpowiada bez logowania i ma nagłówki bezpieczeństwa', async () => {
   const p = await postaw();

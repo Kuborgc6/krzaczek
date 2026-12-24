@@ -44,6 +44,13 @@ export class Gramps {
     return { konto: konto(d.access_token), odswiezanie: d.refresh_token! };
   }
 
+  /** Gramps bez tokenu odpowiada 401. Cokolwiek innego to nie on albo jeszcze nie działa. */
+  async odpowiada(): Promise<boolean> {
+    const r = await this.#zapytaj('/api/metadata/', {}).catch(() => null);
+    await r?.body?.cancel();
+    return r?.status === 401;
+  }
+
   async odswiez(odswiezanie: string): Promise<Konto> {
     return konto((await this.#token('/api/token/refresh/', { Authorization: `Bearer ${odswiezanie}` })).access_token);
   }

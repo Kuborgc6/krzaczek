@@ -4,9 +4,17 @@ Instrukcja dla administratora serwera. Krzaczek to jeden kontener. Rozmawia z Gr
 
 Haseł, kluczy i pliku `.env` nie wpisujemy do repozytorium ani do rozmów z Claude'em. Zostają na serwerze.
 
-## Uwaga przed scaleniem do `main`
+## Najkrótsza droga: obecny `compose.yaml` bez zmian
 
-Scalenie do `main` buduje nowy obraz `latest`. Dotychczasowy obraz był pustą stroną i nie potrzebował ustawień, nowy bez nich nie wystartuje. Jeśli serwer sam pobiera `latest`, najpierw wpisz zmienne z kroku 3.
+Każda zmiana na `main` buduje obraz `latest`, a Watchtower wdraża go sam w kilka minut, o ile przeszły testy. Kontener startuje bez żadnych ustawień:
+
+- Grampsa szuka pod `http://grampsweb:5000` we wspólnej sieci,
+- sekret sesji losuje sam i trzyma w `/data`,
+- bez ustawień Cloudflare jest zamknięty: zamiast drzewa pokazuje, czego brakuje, i nikt się nie zaloguje.
+
+Bez nazwanego wolumenu `/data` każda aktualizacja wyloguje domowników. Nic poza tym nie ginie.
+
+Reszta tej strony opisuje pełne ustawienie, z wersją wpisaną na stałe.
 
 ## 1. Testowy Gramps
 
@@ -57,7 +65,7 @@ networks:
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
 
-Bez którejś z trzech ostatnich kontener nie wystartuje i napisze, której brakuje.
+Bez zmiennych Cloudflare strona jest zamknięta i pokazuje, czego brakuje. Bez `SESSION_SECRET` sekret losuje się sam.
 
 Wolumen `/data` trzyma tylko zaszyfrowane sesje. Jego utrata oznacza ponowne logowanie, nic więcej.
 

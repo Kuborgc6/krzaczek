@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { straznikAccess } from './access.ts';
+import { straznikAccess, zamkniete } from './access.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
@@ -48,7 +48,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   });
 
   app.get('/zdrowie', (c) => c.json({ ok: true, wersja: z.wersja }));
-  app.use(straznikAccess(z.access));
+  app.use(z.access === 'brak' ? zamkniete(z.gramps) : straznikAccess(z.access));
 
   /* Żądania zmieniające sesję tylko z naszej strony. Za tunelem adres wewnętrzny jest inny, więc porównujemy hosty. */
   app.use('/api/*', async (c, next) => {

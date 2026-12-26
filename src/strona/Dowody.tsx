@@ -12,7 +12,7 @@ export function Ptaszek({ f, id, nav }: { f: Fakt | null; id: string; nav: Nawig
   const d = f?.dowody?.find((x) => x.aktualny) ?? f?.dowody?.[0];
   if (!f || !d) return null;
   const co = `${d.aktualny ? 'Potwierdzone skanem' : 'Sprawdź z dokumentem'}: ${f.typ}`;
-  return <button class={`kolko maly ptaszek ${d.aktualny ? '' : 'spr'}`} aria-label={co} title={co} onClick={() => nav.idz({ osoba: id, skan: d.skan })}><Ikona co={d.aktualny ? 'ptaszek' : 'pytajnik'} /></button>;
+  return <button class={`kolko maly ptaszek ${d.aktualny ? '' : 'spr'}`} aria-label={co} title={co} onClick={() => nav.idz({ osoba: id, skan: d.skan })}><Ikona co={d.aktualny ? 'wKole' : 'pytajnik'} /></button>;
 }
 
 /** Przy opisywaniu skanu: które fakty podpisanych osób on potwierdza. */
@@ -61,7 +61,7 @@ export function Potwierdza({ r, m, zmiany }: { r: Rodzina; m: Material; zmiany: 
         const ok = stanDowodu(f, m.id)!.aktualny;
         return (
           <div key={f.id} data-testid="dowod">
-            <p class={`dowod ${ok ? '' : 'spr'}`}><Ikona co={ok ? 'ptaszek' : 'pytajnik'} /><span>{opisFaktu(f)}<small>{czyj}</small></span></p>
+            <p class={`dowod ${ok ? '' : 'spr'}`}><Ikona co={ok ? 'wKole' : 'pytajnik'} /><span>{opisFaktu(f)}<small>{czyj}</small></span></p>
             {!ok && <div class="zolta">
               <p>Ten wpis zmienił się po potwierdzeniu. {zmiany?.admin ? 'Sprawdź, czy zgadza się z dokumentem.' : 'Administrator sprawdzi, czy zgadza się z dokumentem.'}</p>
               {zmiany?.admin && <div class="acts"><button type="button" class="g" disabled={czeka} onClick={() => void zrob(async () => {

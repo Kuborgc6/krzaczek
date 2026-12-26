@@ -18,7 +18,8 @@ const IKONY = {
   szukaj: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
   popraw: <path d="M5 19l1-4L16.5 4.5l3 3L9 18z" />,
   ptaszek: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-  pytajnik: <><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300" /><path d="M12 18.200v.1" /></>,
+  wKole: <><circle cx="12" cy="12" r="9.5" /><path d="m7.600 12.400 3 3 5.800-6.300" /></>,
+  pytajnik: <><circle cx="12" cy="12" r="9.5" /><path d="M9.500 9.700a2.500 2.500 0 1 1 3.700 2.200c-.8.450-1.200.9-1.200 1.800" /><path d="M12 16.600v.1" /></>,
   calosc: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
 };
 export const Ikona = ({ co }: { co: keyof typeof IKONY }) => <svg class="ik" viewBox="0 0 24 24" aria-hidden="true">{IKONY[co]}</svg>;

@@ -29,6 +29,7 @@ test('dokument potwierdza datę: ptaszek na karcie otwiera skan, po zmianie daty
   const ptaszek = karta(page).getByRole('button', { name: 'Potwierdzone skanem: Urodziny' });
   await expect(ptaszek).toBeVisible();
   await expect(ptaszek).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(ptaszek.locator('svg circle')).toHaveCount(1);
   await ptaszek.click();
   await expect(okno(page).getByTestId('dowod')).toContainText('Urodziny, 1995');
 

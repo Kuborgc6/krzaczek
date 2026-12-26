@@ -17,7 +17,7 @@ import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zap
 export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean; katalog: string };
 type Srodowisko = { Variables: { login: string; konto: Konto ; kto?: Kto } };
 
-const CSP = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'";
 const CIASTKO = 'krzaczek';
 const NIEDOSTEPNE = 'Drzewo jest chwilowo niedostępne. Spróbuj za kilka minut.';
 const WYSWIETLANE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'application/pdf']);

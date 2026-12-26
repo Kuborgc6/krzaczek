@@ -125,6 +125,8 @@ h3{font-size:1.125rem}span.f{display:block;font-weight:600;margin:.875rem 0 6px}
 .pasek{position:fixed;inset:auto 0 calc(var(--dol) + var(--przycisk) + .9rem);z-index:20;padding:0 .75rem;pointer-events:none}
 .pasek>div{pointer-events:auto;max-width:32.5rem;max-height:50vh;overflow:auto;margin:0 auto;background:var(--tekst);color:var(--karta);border-radius:1.5rem;padding:.6rem .6rem .6rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;box-shadow:0 6px 24px #4b304744}
 .pasek p{flex:1 1 7rem;margin:0;font-weight:600;overflow-wrap:anywhere}.pasek .g{margin:0;flex:none}.pasek .zamknij{background:none;color:inherit;padding-inline:.6rem}
+.dla-czytnika{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.porownanie{margin:.4rem 0}.porownanie>div{display:flex;flex-wrap:wrap;gap:0 .75rem;padding:.15rem 0}.porownanie dt{flex:0 0 9rem;color:var(--szary)}.porownanie dd{flex:1 1 10rem;margin:0;overflow-wrap:anywhere}.porownanie del{color:var(--szary)}.porownanie ins{text-decoration:none;font-weight:600}
 .zmiana{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .8rem}.zmiana>div{flex:1 1 12rem;overflow-wrap:anywhere}.zmiana .g{flex:none;margin:0}
 .zolta .acts{margin-top:.7rem}.g.zle{background:var(--cz)}.g.ciemny{color:var(--tekst)}.zolta{overflow-wrap:anywhere}
 .licznik{background:var(--cz);color:#fff;border-radius:1rem;min-width:1.35rem;padding:0 .35rem;font-size:.85em;line-height:1.35rem}

@@ -7,8 +7,8 @@ import { BladGrampsa, ZBIORY, type Gramps, type Transakcja, type Wpis, type Zbio
 import { przywrocenie } from './kosz.ts';
 import { BladZapisu } from './zapis.ts';
 
-/** `zmiana` to numer dopisany po udanej czynności, na nim opiera się pasek „Cofnij”. */
-export type Kto = { dostep: string; login: string; zmiana?: string };
+/** `propozycja` to autor przyjmowanej propozycji. `zmiana` to numer dopisany po udanej czynności, na nim opiera się pasek „Cofnij”. */
+export type Kto = { dostep: string; login: string; zmiana?: string; propozycja?: string };
 /** Nazywa czynność. Drugi argument mówi, którą zmianę ta czynność cofa. */
 export type Opisz = (co: string, cofa?: string) => void;
 type Pozycja = { id: string; kto: string; kiedy: string; co: string; cofa: string; transakcje: { id: number; timestamp: number }[] };
@@ -61,13 +61,14 @@ export class Dziennik {
   async spisz<T>(kto: Kto, praca: (opisz: Opisz) => Promise<T>): Promise<T> {
     // Bez historii nie dałoby się tego cofnąć, więc w razie kłopotu nie zaczynamy.
     const przed = await this.#g.ostatniaTransakcja(kto.dostep);
+    const czyja = kto.propozycja ? ` (propozycja: ${kto.propozycja})` : '';
     let [co, cofa, udane] = ['Zmiana w drzewie', '', false];
     try {
       const wynik = await praca((c, x = '') => { co = c; cofa = x; });
       udane = true;
       return wynik;
     } finally {
-      await this.#dopisz(kto, przed, udane ? co : `${co} (przerwane)`, cofa)
+      await this.#dopisz(kto, przed, `${co}${czyja}${udane ? '' : ' (przerwane)'}`, cofa)
         .catch((e: Error) => console.error('Nie udało się dopisać zmiany do dziennika:', e.message));
     }
   }

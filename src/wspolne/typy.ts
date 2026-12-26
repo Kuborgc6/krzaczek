@@ -1,3 +1,5 @@
+import type { Relacja } from './fakty.ts';
+
 export type DataPL = { tekst: string; rok: string; r: number; kolejnosc: number };
 export type Fakt = { id: string; zmiana: number; typ: string; data: DataPL | null; miejsce: string; opis: string };
 export type Ramka = [number, number, number, number];
@@ -56,4 +58,18 @@ export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[];
 /** Jedna czynność w Krzaczku, którą można cofnąć. */
 export type Zmiana = { id: string; kto: string; kiedy: string; co: string; cofnieta: boolean };
 
-export type Zgloszenie = { id: string; rodzaj: 'skan' | 'osoba'; cel: string; kto: string; kiedy: string; tresc: string };
+export type NowaOsoba = { imie: string; nazwisko: string; poMezu: string; plec: Plec; ur: string; urMiejsce: string; nieZyje: boolean; zm: string };
+export type Dodanie = { klucz: string; przy: string; jako: Relacja; zwiazek: string; slub: 'tak' | 'nie' | 'nie wiadomo'; slubData: string; osoba: NowaOsoba | null; istniejaca: string };
+/** Czyj jest fakt: osoby albo związku. */
+export type Komu = { osoba: string } | { zwiazek: string };
+export type TrescFaktu = { data: string; miejsce: string; opis: string };
+export type NowyFakt = TrescFaktu & { u: Komu; klucz: string; typ: string };
+export type ZmianaDanych = Pick<NowaOsoba, 'imie' | 'nazwisko' | 'poMezu' | 'plec'>;
+/** Formularz domownika, który czeka na administratora. `bylo` mówi, co autor widział, gdy go wypełniał. */
+export type Propozycja =
+  | { co: 'osoba'; dane: Dodanie }
+  | { co: 'dane'; dane: Partial<ZmianaDanych>; bylo: Partial<ZmianaDanych> }
+  | { co: 'fakt'; dane: NowyFakt }
+  | { co: 'poprawka'; fakt: string; u: Komu; dane: Partial<TrescFaktu>; bylo: Partial<TrescFaktu> };
+
+export type Zgloszenie = { id: string; rodzaj: 'skan' | 'osoba' | 'propozycja'; cel: string; kto: string; kiedy: string; tresc: string; propozycja?: Propozycja };

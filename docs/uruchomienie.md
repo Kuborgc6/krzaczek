@@ -65,7 +65,7 @@ networks:
 | `CF_ACCESS_TEAM` | nazwa zespołu Cloudflare, sama nazwa bez domeny |
 | `CF_ACCESS_AUD` | AUD Tag aplikacji w Access |
 | `SESSION_SECRET` | co najmniej 32 znaki, szyfruje zapisane sesje. Zmiana wyloguje wszystkich |
-| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów, zgłoszenia, a administratorowi także osoby, fakty, „Ostatnie zmiany” z cofaniem i kosz. Lista zmian i kosz leżą w `/data`, więc bez stałego wolumenu znikają przy każdej aktualizacji. Bez tego Krzaczek tylko czyta |
+| `ZAPIS` | `tak` włącza dodawanie i opisywanie skanów, zgłoszenia i propozycje poprawek, a administratorowi także osoby, fakty, „Ostatnie zmiany” z cofaniem i kosz. Lista zmian i kosz leżą w `/data`, więc bez stałego wolumenu znikają przy każdej aktualizacji. Bez tego Krzaczek tylko czyta |
 
 Zmienne Cloudflare mają wartości domyślne w obrazie. Po usunięciu i ponownym dodaniu aplikacji w Access zmienia się AUD i trzeba je poprawić. Bez `SESSION_SECRET` sekret losuje się sam.
 
@@ -116,7 +116,7 @@ Dopiero po odhaczeniu listy „Przed wersją live” z [projektu](superpowers/sp
 
 Wyłączenie to usunięcie tej linii i ponowne `up -d`. Dodane skany zostają w Grampsie.
 
-W Grampsie pojawią się etykiety `krzaczek:do-opisania` i `krzaczek:zgloszenie` oraz prywatne notatki „Zgłoszenie z Krzaczka”. Nie zmieniaj ich nazw. Notatka znika, gdy zgłoszenie zostanie zamknięte.
+W Grampsie pojawią się etykiety `krzaczek:do-opisania` i `krzaczek:zgloszenie` oraz prywatne notatki „Zgłoszenie z Krzaczka”. W takiej notatce leżą zgłoszenia i propozycje domowników. Nie zmieniaj ich nazw ani treści. Notatka znika, gdy administrator ją rozpatrzy albo autor wycofa. Sama propozycja niczego w drzewie nie zmienia.
 
 ## Nowa wersja i powrót do starej
 

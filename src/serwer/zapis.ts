@@ -7,10 +7,11 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { czytajDate, zapisDaty, type DataGrampsa } from '../wspolne/daty.ts';
 import { PLIK_MB } from '../wspolne/pliki.ts';
-import type { Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import type { Propozycja, Ramka, Zgloszenie } from '../wspolne/typy.ts';
 import type { Dziennik, Kto, Opisz } from './dziennik.ts';
 import { BladGrampsa, type Gramps } from './gramps.ts';
 import type { GrampsMediaRef } from './model.ts';
+import { sprawdzPropozycje } from './propozycje.ts';
 
 export const DO_OPISANIA = 'krzaczek:do-opisania';
 const ZGLOSZENIE = 'krzaczek:zgloszenie';
@@ -88,8 +89,16 @@ function rodzajPliku(b: Buffer): string {
 const NAGLOWEK = 'Zgłoszenie z Krzaczka';
 const naTekst = (z: Omit<Zgloszenie, 'id'>) => [NAGLOWEK, `Rodzaj: ${z.rodzaj}`, `Cel: ${z.cel}`, `Kto: ${jednaLinia(z.kto)}`, `Kiedy: ${z.kiedy}`, 'Treść:', z.tresc].join('\n');
 function zTekstu(id: string, t: string): Zgloszenie | null {
-  const m = /^Zgłoszenie z Krzaczka\nRodzaj: (skan|osoba)\nCel: ([\w-]+)\nKto: (.*)\nKiedy: (.*)\nTreść:\n?([\s\S]*)$/.exec(t);
-  return m && { id, rodzaj: m[1] as Zgloszenie['rodzaj'], cel: m[2]!, kto: m[3]!, kiedy: m[4]!, tresc: m[5]! };
+  const m = /^Zgłoszenie z Krzaczka\nRodzaj: (skan|osoba|propozycja)\nCel: ([\w-]+)\nKto: (.*)\nKiedy: (.*)\nTreść:\n?([\s\S]*)$/.exec(t);
+  if (!m) return null;
+  const z = { id, rodzaj: m[1] as Zgloszenie['rodzaj'], cel: m[2]!, kto: m[3]!, kiedy: m[4]!, tresc: m[5]! };
+  if (z.rodzaj !== 'propozycja') return z;
+  try {
+    // Notatkę da się zmienić w Grampsie, więc sprawdzamy ją tak samo jak przy wysłaniu.
+    return { ...z, tresc: '', propozycja: sprawdzPropozycje({ cel: z.cel, propozycja: JSON.parse(z.tresc) }).propozycja };
+  } catch {
+    return { ...z, rodzaj: 'osoba', tresc: 'Tej propozycji nie da się odczytać.' };
+  }
 }
 
 /**
@@ -197,10 +206,21 @@ export class Zapis {
     return (await this.#zgloszenia(dostep)).filter((z) => admin || z.kto === login).sort((a, b) => (a.kiedy < b.kiedy ? -1 : 1));
   }
 
+  zaproponuj(dostep: string, kto: string, cel: string, propozycja: Propozycja): Promise<void> {
+    return this.zglos(dostep, kto, { rodzaj: 'propozycja', cel, tresc: JSON.stringify(propozycja) });
+  }
+
+  /** Czyja to propozycja. Gdy jej nie ma, ktoś zdążył ją rozpatrzyć albo autor ją wycofał. */
+  async autorPropozycji(dostep: string, id: string): Promise<string> {
+    const z = (await this.#zgloszenia(dostep)).find((x) => x.id === id && x.propozycja);
+    if (!z) throw new BladZapisu(409, 'Tej propozycji już nie ma. Autor ją wycofał albo ktoś ją rozpatrzył.');
+    return z.kto;
+  }
+
   zglos(dostep: string, kto: string, z: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>): Promise<void> {
     return this.poKolei(null, async () => {
       await this.#g.wez(dostep, z.rodzaj === 'skan' ? 'media' : 'people', z.cel);
-      const juz = (await this.#zgloszenia(dostep)).some((x) => x.kto === kto && x.rodzaj === z.rodzaj && x.cel === z.cel && x.tresc === z.tresc);
+      const juz = (await this.#zgloszenia(dostep)).some((x) => x.kto === kto && x.rodzaj === z.rodzaj && x.cel === z.cel && (x.propozycja ? JSON.stringify(x.propozycja) : x.tresc) === z.tresc);
       if (juz) return;
       const string = naTekst({ ...z, kto, kiedy: new Date().toISOString() });
       await this.#g.dodaj(dostep, 'notes', {

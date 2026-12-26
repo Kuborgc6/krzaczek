@@ -19,13 +19,13 @@ type Komu = { osoba: string } | { zwiazek: string };
 type Tresc = { data: DataGrampsa | null; miejsce: string; opis: string };
 type Dziecko = GrampsRodzina['child_ref_list'][number];
 
-const tekst = (x: unknown, ile = 100): string => {
+export const tekst = (x: unknown, ile = 100): string => {
   if (typeof x !== 'string') throw zle();
   const t = jednaLinia(x);
   if (t.length > ile) throw zle(`To pole jest za długie. Zmieść się w ${ile} znakach.`);
   return t;
 };
-const data = (x: unknown): DataGrampsa | null => {
+export const data = (x: unknown): DataGrampsa | null => {
   const t = tekst(x);
   if (!t) return null;
   const d = czytajDate(t);

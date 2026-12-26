@@ -1,13 +1,17 @@
 import { czytajDate, naPolski } from '../wspolne/daty.ts';
 import type { Relacja } from '../wspolne/fakty.ts';
 import { plain } from '../wspolne/tekst.ts';
-import type { Osoba, Plec } from '../wspolne/typy.ts';
+import { BEZ_IMIENIA } from '../wspolne/fakty.ts';
+import type { Osoba, Plec, ZmianaDanych } from '../wspolne/typy.ts';
 import type { Rodzina } from './rodzina.ts';
 
 const NAJMLODSZY_RODZIC = 13;
 const ROZNICA_LAT = 3;
 
 export const rodowe = (o: Osoba) => o.panienskie || o.nazwisko;
+
+/** Dane osoby w podziale z formularza: nazwisko rodowe osobno od tego po mężu. */
+export const daneOsoby = (o: Osoba): ZmianaDanych => ({ imie: o.imie === BEZ_IMIENIA ? '' : o.imie, nazwisko: rodowe(o), poMezu: o.panienskie ? o.nazwisko : '', plec: o.plec });
 
 /** Kowalski i Kowalska. Innych nazwisk nie ruszamy. */
 export function odmien(n: string, plec: Plec): string {

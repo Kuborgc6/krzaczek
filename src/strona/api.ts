@@ -1,5 +1,4 @@
-import type { Relacja } from '../wspolne/fakty.ts';
-import type { Drzewo, Plec, Ramka, Zgloszenie, Zmiana } from '../wspolne/typy.ts';
+import type { Dodanie, Drzewo, Komu, NowyFakt, Propozycja, Ramka, Zgloszenie, Zmiana, ZmianaDanych } from '../wspolne/typy.ts';
 
 export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
@@ -56,17 +55,15 @@ export const opiszSkan = (id: string, x: OpisSkanu) => wyslijJson('PUT', `/api/s
 export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`);
 export const pobierzZgloszenia = async () => (await zapytaj('/api/zgloszenia')).json() as Promise<Zgloszenie[]>;
 export const wyslijZgloszenie = (x: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>) => wyslijJson('POST', '/api/zgloszenia', x);
+export const wyslijPropozycje = (cel: string, propozycja: Propozycja) => wyslijJson('POST', '/api/propozycje', { cel, propozycja });
+export const przyjmijPropozycje = (id: string, z: { metoda: string; sciezka: string; cialo: object }) => wyslijJson(z.metoda, `${z.sciezka}?${new URLSearchParams({ propozycja: id })}`, z.cialo);
 export const zamknijZgloszenie = (id: string) => wyslijJson('DELETE', `/api/zgloszenia/${id}`);
-export type NowaOsoba = { imie: string; nazwisko: string; poMezu: string; plec: Plec; ur: string; urMiejsce: string; nieZyje: boolean; zm: string };
-export type Dodanie = { klucz: string; przy: string; jako: Relacja; zwiazek: string; slub: 'tak' | 'nie' | 'nie wiadomo'; slubData: string; osoba: NowaOsoba | null; istniejaca: string };
-export type DaneOsoby = Pick<NowaOsoba, 'imie' | 'nazwisko' | 'poMezu' | 'plec'> & { zmiana: number };
-/** Czyj jest fakt: osoby albo związku. */
-export type Komu = { osoba: string } | { zwiazek: string };
+export type DaneOsoby = ZmianaDanych & { zmiana: number };
 export const dodajOsobe = (x: Dodanie) => wyslijJson('POST', '/api/osoby', x);
 export const poprawOsobe = (id: string, x: DaneOsoby) => wyslijJson('PUT', `/api/osoby/${id}`, x);
 export const usunOsobe = (id: string) => wyslijJson('DELETE', `/api/osoby/${id}`);
 export const odlacz = (zwiazek: string, osoba: string) => wyslijJson('DELETE', `/api/zwiazki/${zwiazek}/osoby/${osoba}`);
-export const dodajFakt = (x: { u: Komu; klucz: string; typ: string; data: string; miejsce: string; opis: string }) => wyslijJson('POST', '/api/fakty', x);
+export const dodajFakt = (x: NowyFakt) => wyslijJson('POST', '/api/fakty', x);
 export const poprawFakt = (id: string, x: { u: Komu; zmiana: number; data: string | null; miejsce: string; opis: string }) => wyslijJson('PUT', `/api/fakty/${id}`, x);
 export const usunFakt = (id: string, u: Komu) => wyslijJson('DELETE', `/api/fakty/${id}?${new URLSearchParams(u)}`);
 export const pobierzZmiany = async (ile: number) => (await zapytaj(`/api/zmiany?ile=${ile}`)).json() as Promise<Zmiana[]>;

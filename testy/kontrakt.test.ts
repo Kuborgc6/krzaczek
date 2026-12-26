@@ -7,10 +7,11 @@ import { zbuduj } from '../src/serwer/aplikacja.ts';
 import { Gramps } from '../src/serwer/gramps.ts';
 import { Sesje } from '../src/serwer/sesje.ts';
 import { foldery } from '../src/strona/foldery.ts';
+import { rozpisz } from '../src/strona/propozycje.ts';
 import { Rodzina } from '../src/strona/rodzina.ts';
 import { KARTA, ulozDrzewo } from '../src/strona/uklad.ts';
 import { ulozWachlarz } from '../src/strona/wachlarz.ts';
-import type { Drzewo, Zmiana } from '../src/wspolne/typy.ts';
+import type { Drzewo, Zgloszenie, Zmiana } from '../src/wspolne/typy.ts';
 
 const url = process.env.GRAMPS_TEST_URL;
 if (!url) console.warn('Test kontraktu pominięty: brak GRAMPS_TEST_URL.');
@@ -238,6 +239,43 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     expect(await cofnij(cofniecie!.id)).toEqual([200, undefined]);
     expect((await drzewo()).osoby.find((x) => x.id === id)).toMatchObject({ imie: 'Próba', ur: { data: { tekst: '1900' } }, nieZyje: true });
     expect(await cofnij(osoba!.id)).toEqual([200, undefined]);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
+  });
+
+  test('propozycja: domownik wysyła, administrator przyjmuje i cofa, a po niej nie ma śladu', async () => {
+    const editor = await wejdz('editor');
+    const owner = await wejdz('owner');
+    const wyslij = (kto: typeof owner, method: string, sciezka: string, x: unknown = {}) => kto(sciezka, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
+    const drzewo = async () => (await (await owner('/api/drzewo?swieze')).json()) as Drzewo;
+    const lista = async (kto = owner) => (await (await kto('/api/zgloszenia')).json()) as Zgloszenie[];
+    const d = await drzewo();
+    const przed = bezCzasu(d);
+    const o = d.osoby.find((x) => x.ur?.data && x.imie && x.nazwisko && !x.panienskie)!;
+    const u = { osoba: o.id };
+    const klucz = `p${Date.now()}`;
+    for (const propozycja of [
+      { co: 'dane', dane: { imie: 'Próbna' }, bylo: { imie: o.imie } },
+      { co: 'poprawka', fakt: o.ur!.id, u, dane: { miejsce: 'Próbna Wieś' }, bylo: { miejsce: o.ur!.miejsce } },
+      { co: 'fakt', dane: { u, klucz, typ: 'Occupation', data: 'ok. 1920', miejsce: '', opis: 'Zażółć „gęślą” jaźń' } },
+    ]) expect((await wyslij(editor, 'POST', '/api/propozycje', { cel: o.id, propozycja })).status).toBe(201);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
+    expect(await lista(editor)).toHaveLength(3);
+
+    for (const z of await lista()) {
+      const { zapis } = rozpisz(new Rodzina(await drzewo()), z);
+      const sciezka = `${zapis!.sciezka}?propozycja=${z.id}`;
+      expect((await wyslij(editor, zapis!.metoda, sciezka, zapis!.cialo)).status).toBe(403);
+      expect((await wyslij(owner, zapis!.metoda, sciezka, zapis!.cialo)).status).toBeLessThan(300);
+    }
+    expect(await lista()).toEqual([]);
+    const po = (await drzewo()).osoby.find((x) => x.id === o.id)!;
+    expect(po).toMatchObject({ imie: 'Próbna', ur: { miejsce: 'Próbna Wieś', data: { tekst: o.ur!.data!.tekst } } });
+    expect(po.fakty.find((f) => f.id === `krz${klucz}`)).toMatchObject({ opis: 'Zażółć „gęślą” jaźń', data: { tekst: 'ok. 1920' } });
+    const zmiany = ((await (await owner('/api/zmiany?ile=3')).json()) as Zmiana[]);
+    for (const z of zmiany) {
+      expect(z.co).toContain('(propozycja: editor)');
+      expect((await wyslij(owner, 'POST', `/api/zmiany/${z.id}/cofnij`)).status).toBe(200);
+    }
     expect(bezCzasu(await drzewo())).toEqual(przed);
   });
 });

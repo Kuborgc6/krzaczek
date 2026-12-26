@@ -3,6 +3,7 @@ import type { Fakt } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
 import { Awatar, Dom, Ikona, WierszOsoby } from './drobne.tsx';
 import { Kafel } from './Skany.tsx';
+import { JednaPropozycja } from './Propozycje.tsx';
 import { PROG } from './foldery.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 import { KOLORY_ZWIAZKOW } from './uklad.ts';
@@ -28,8 +29,9 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
   const skany = r.skany(id);
   // Opis urodzin i śmierci z importu bywa powtórzeniem nazwiska, więc liczą się tylko data i miejsce.
   const admin = !!zmiany?.admin;
+  const propozycje = zmiany?.zgloszenia.filter((x) => x.rodzaj === 'propozycja' && x.cel === id) ?? [];
   const forma = (co: string) => nav.idz({ osoba: id, forma: co });
-  const popraw = (f: Fakt | null, typ: string) => (admin ? () => forma(f ? `fakt-${f.id}` : `nowy-${typ}`) : undefined);
+  const popraw = (f: Fakt | null, typ: string) => (zmiany ? () => forma(f ? `fakt-${f.id}` : `nowy-${typ}`) : undefined);
   const bezOpisu = (f: Fakt | null) => f && { ...f, opis: '' };
 
   return (
@@ -42,13 +44,14 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
         <button class="g j bialy" onClick={() => nav.doDrzewa(id)}>Pokaż w drzewie</button>
       </div>
       <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
-      {admin && <div class="acts"><button class="g" onClick={() => forma('bliski')}>Dodaj bliskiego</button><button class="g j bialy" onClick={() => forma('dane')}>Popraw imię i nazwisko</button></div>}
+      {zmiany && <div class="acts"><button class="g" onClick={() => forma('bliski')}>Dodaj bliskiego</button><button class="g j bialy" onClick={() => forma('dane')}>Popraw imię i nazwisko</button></div>}
+      {zmiany && propozycje.length > 0 && <div class="karta"><h2>{admin ? 'Propozycje domowników' : 'Twoje propozycje'}</h2>{propozycje.map((x) => <JednaPropozycja key={x.id} r={r} x={x} zmiany={zmiany} />)}</div>}
       <div class="karta">
         <h2>Fakty</h2>
         <Wiersz typ="Urodziny" f={bezOpisu(o.ur)} onPopraw={popraw(o.ur, 'Birth')} />
         {(o.zm || o.nieZyje) && <Wiersz typ="Śmierć" f={bezOpisu(o.zm)} onPopraw={popraw(o.zm, 'Death')} />}
         {o.fakty.map((f) => <Wiersz key={f.id} typ={f.typ} f={f} onPopraw={popraw(f, '')} />)}
-        {admin && <button class="g j" onClick={() => forma('fakt')}>Dodaj fakt</button>}
+        {zmiany && <button class="g j" onClick={() => forma('fakt')}>Dodaj fakt</button>}
       </div>
       {rodzice.length > 0 && (
         <div class="karta">
@@ -70,7 +73,7 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
                     {wiersz(q, z.koniec ? rola(q, 'były mąż', 'była żona', 'były małżonek') : z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
                   : <p class="sz">Drugi rodzic nieznany</p>}
                 {z.dzieci.map((d) => wiersz(d.id, d.adopcja ? rola(d.id, 'syn adoptowany', 'córka adoptowana', 'dziecko adoptowane') : rola(d.id, 'syn', 'córka', 'dziecko')))}
-                {admin && <div class="acts">
+                {zmiany && <div class="acts">
                   {z.slub ? <button class="g j" onClick={() => forma(`fakt-${z.slub!.id}`)}>Popraw ślub</button> : <button class="g j" onClick={() => forma(`zwiazek-${z.id}`)}>Dodaj ślub</button>}
                   {z.rozwod ? <button class="g j" onClick={() => forma(`fakt-${z.rozwod!.id}`)}>Popraw rozwód</button> : z.slub && !z.koniec && <button class="g j" onClick={() => forma(`zwiazek-${z.id}`)}>Dodaj rozwód</button>}
                 </div>}
@@ -100,11 +103,11 @@ function Poprawka({ id, zmiany }: { id: string; zmiany: Zmiany }) {
   const [stan, ustaw] = useState<'' | 'pisze' | 'wyslane'>('');
   return (
     <div class="karta">
-      <h2>Coś się nie zgadza?</h2>
+      <h2>Coś innego się nie zgadza?</h2>
       {stan === 'pisze'
         ? <FormularzZgloszenia pytanie="Co poprawić?" wymagane onWyslij={async (t) => { await zmiany.zglos('osoba', id, t); ustaw('wyslane'); }} onKoniec={() => ustaw((s) => (s === 'pisze' ? '' : s))} />
         : <>
-            <p class="sz">Napisz, co poprawić w faktach lub w rodzinie. Dostanie to administrator.</p>
+            <p class="sz">Napisz własnymi słowami, na przykład gdy ktoś ma złych rodziców albo wpis trzeba usunąć. Dostanie to administrator.</p>
             <div role="status">{stan === 'wyslane' && <p class="zolta">Zgłoszenie wysłane. Znajdziesz je w Ustawieniach.</p>}</div>
             <button class="g j" onClick={() => ustaw('pisze')}>Zgłoś poprawkę</button>
           </>}

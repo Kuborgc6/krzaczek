@@ -117,7 +117,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
       <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
       {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
-      {forma && !material && zmiany?.admin && r.jest(osoba) && <Forma key={`${osoba}/${forma}`} r={r} id={osoba} forma={forma} nav={nav} odswiez={onOdswiez} />}
+      {forma && !material && zmiany && r.jest(osoba) && <Forma key={`${osoba}/${forma}`} r={r} id={osoba} forma={forma} nav={nav} odswiez={onOdswiez} zaproponuj={zmiany.admin ? null : (p) => zmiany.zaproponuj(osoba, p)} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
       {zmiany?.admin && <Pasek odswiez={onOdswiez} />}
     </>

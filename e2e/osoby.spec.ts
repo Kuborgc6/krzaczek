@@ -97,7 +97,7 @@ test('usunięcie osoby wymaga dwóch kroków i wraca do drzewa', async ({ page, 
   await expect(page.locator('[data-p]').first()).toBeVisible();
   expect(serwer.stan.listy.people.some((o) => o.handle === 'luc')).toBe(false);
 });
-test('wstecz zamyka formularz i zostaje na karcie, domownik go nie widzi', async ({ page, browser, serwer }) => {
+test('wstecz zamyka formularz i zostaje na karcie, a domownik może tylko proponować', async ({ page, browser, serwer }) => {
   await admin(page, '/#/drzewo/and/osoba/and');
   await karta(page).getByRole('button', { name: 'Dodaj fakt' }).click();
   await expect(okno(page)).toBeVisible();
@@ -107,10 +107,8 @@ test('wstecz zamyka formularz i zostaje na karcie, domownik go nie widzi', async
   const c = await browser.newContext({ baseURL: serwer.url });
   const t = await c.newPage();
   await wejdz(t, '/#/drzewo/and/osoba/and/forma/dane');
-  await expect(karta(t)).toBeVisible();
-  await expect(okno(t)).toHaveCount(0);
-  await expect(karta(t).getByRole('button', { name: /Dodaj bliskiego|Dodaj fakt|Popraw:|Dodaj ślub/ })).toHaveCount(0);
-  await expect(karta(t).getByRole('button', { name: 'Zgłoś poprawkę' })).toBeVisible();
+  await expect(okno(t).getByRole('button', { name: 'Zapisz', exact: true })).toHaveCount(0);
+  await expect(okno(t).getByRole('button', { name: 'Wyślij propozycję' })).toBeVisible();
   await c.close();
 });
 test('ktoś zmienił osobę w trakcie: nic nie ginie, a po wczytaniu można dokończyć', async ({ page, serwer }) => {

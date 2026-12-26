@@ -1,28 +1,33 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { BEZ_IMIENIA, DO_WYBORU, TYPY, TYPY_ZWIAZKU, type Relacja } from '../wspolne/fakty.ts';
-import type { Fakt, Plec } from '../wspolne/typy.ts';
+import { DO_WYBORU, TYPY, TYPY_ZWIAZKU, type Relacja } from '../wspolne/fakty.ts';
+import type { Fakt, Komu, NowaOsoba, Plec, Propozycja, ZmianaDanych } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { BladApi, dodajFakt, dodajOsobe, odlacz, poprawFakt, poprawOsobe, usunFakt, usunOsobe, type Komu, type NowaOsoba } from './api.ts';
+import { BladApi, dodajFakt, dodajOsobe, odlacz, poprawFakt, poprawOsobe, usunFakt, usunOsobe } from './api.ts';
 import { Ikona, PoleDaty, Zakladki, ZLA_DATA, zlaData } from './drobne.tsx';
-import { ostrzezenie, ostrzezenieDaty, podobne, proponowaneNazwisko, rodowe } from './nowaosoba.ts';
+import { daneOsoby, ostrzezenie, ostrzezenieDaty, podobne, proponowaneNazwisko } from './nowaosoba.ts';
+import { roznica, trescFaktu } from './propozycje.ts';
 import { lata, nazwa, type Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
 import { Blad, useCzynnosc } from './zgloszenia.tsx';
 
-type Wspolne = { r: Rodzina; id: string; onKoniec: () => Promise<void>; onOdNowa: () => Promise<void>; anuluj: () => void };
+/** `zaproponuj` ma tylko domownik: jego formularz zamiast zapisywać wysyła propozycję. */
+type Zaproponuj = ((p: Propozycja) => Promise<void>) | null;
+type Wspolne = { r: Rodzina; id: string; zaproponuj: Zaproponuj; onKoniec: () => Promise<void>; onOdNowa: () => Promise<void>; anuluj: () => void };
 const nowyKlucz = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-/** Okno z jednym formularzem administratora. Który to formularz, mówi adres, więc „wstecz” go zamyka. */
-export function Forma({ r, id, forma, nav, odswiez }: { r: Rodzina; id: string; forma: string; nav: Nawigacja; odswiez: () => Promise<void> }) {
+const BEZ_ZMIAN = 'Nic się nie zmieniło. Popraw coś w formularzu albo go zamknij.';
+
+/** Okno z jednym formularzem. Który to formularz, mówi adres, więc „wstecz” go zamyka. */
+export function Forma({ r, id, forma, nav, odswiez, zaproponuj }: { r: Rodzina; id: string; forma: string; nav: Nawigacja; odswiez: () => Promise<void>; zaproponuj: Zaproponuj }) {
   const okno = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!okno.current?.open) okno.current?.showModal(); }, []);
   const [proba, ustawProbe] = useState(0);
   const zamknij = () => nav.wstecz({ forma: '' });
   const w: Wspolne = {
-    r, id, anuluj: zamknij,
+    r, id, zaproponuj, anuluj: zamknij,
     // Zapis już się udał, więc kłopot z odświeżeniem nie może wyglądać jak nieudany zapis.
-    onKoniec: async () => { await odswiez().catch(() => {}); zamknij(); },
+    onKoniec: async () => { if (!zaproponuj) await odswiez().catch(() => {}); zamknij(); },
     onOdNowa: async () => { await odswiez(); ustawProbe((x) => x + 1); },
   };
   // Drzewo może się odświeżyć pod otwartym oknem, a formularz ma zostać przy tym, co pokazał na początku.
@@ -37,6 +42,7 @@ export function Forma({ r, id, forma, nav, odswiez }: { r: Rodzina; id: string; 
       <div>
         <div class="gl"><h2 id="forma-tytul">{stala.tytul}</h2><button type="button" class="kolko" aria-label="Zamknij" onClick={zamknij}><Ikona co="zamknij" /></button></div>
         <p class="sz">{nazwa(r.osoba(id))}</p>
+        {zaproponuj && stala.co !== 'nieznane' && <p class="zolta">To będzie propozycja. Administrator ją sprawdzi i wtedy pojawi się w drzewie.</p>}
         {stala.co === 'bliski' ? <Bliski {...w} />
           : stala.co === 'dane' ? <Dane key={proba} {...w} onUsunieta={poUsunieciu} />
           : stala.co === 'fakt' ? <FormaFaktu key={proba} {...w} {...stala} />
@@ -109,7 +115,7 @@ function Pewne({ przycisk, uwaga, tak, onTak }: { przycisk: string; uwaga: Compo
 const PLCIE: [Plec, string][] = [['k', 'Kobieta'], ['m', 'Mężczyzna'], ['?', 'Nie wiem']];
 const KIM: [Relacja, string][] = [['ojciec', 'Ojciec'], ['matka', 'Matka'], ['partner', 'Mąż, żona, partner'], ['dziecko', 'Dziecko'], ['rodzenstwo', 'Brat lub siostra']];
 
-function Bliski({ r, id, onKoniec, anuluj }: Wspolne) {
+function Bliski({ r, id, zaproponuj, onKoniec, anuluj }: Wspolne) {
   const x = r.osoba(id);
   const [klucz] = useState(nowyKlucz);
   const [jako, ustawJako] = useState<Relacja | null>(null);
@@ -158,7 +164,8 @@ function Bliski({ r, id, onKoniec, anuluj }: Wspolne) {
     const rok = istniejaca ? String(r.osoba(istniejaca).ur?.data?.r || '') : o.ur;
     const nowa = ostrzezenie(r, id, jako, zwiazek, rok);
     if (nowa && !uwaga) return ustawUwage(nowa);
-    await dodajOsobe({ klucz, przy: id, jako, zwiazek, slub: jako === 'partner' ? slub : 'nie wiadomo', slubData: slub === 'tak' ? slubData : '', osoba: istniejaca ? null : osoba, istniejaca });
+    const dane = { klucz, przy: id, jako, zwiazek, slub: jako === 'partner' ? slub : 'nie wiadomo', slubData: slub === 'tak' ? slubData : '', osoba: istniejaca ? null : osoba, istniejaca };
+    await (zaproponuj ? zaproponuj({ co: 'osoba', dane }) : dodajOsobe(dane));
     await onKoniec();
   });
   const wybrana = (k: string) => { ustawIstniejaca(k); ustawSzuka(false); ustawUwage(''); };
@@ -216,16 +223,16 @@ function Bliski({ r, id, onKoniec, anuluj }: Wspolne) {
       {uwaga && <p class="zolta" role="status">{uwaga}</p>}
       <Blad tekst={blad} />
       <div class="acts">
-        <button class="g" disabled={czeka}>{czeka ? 'Zapisuję…' : uwaga ? 'Zapisz mimo to' : 'Dodaj do drzewa'}</button>
+        <button class="g" disabled={czeka}>{zaproponuj ? (czeka ? 'Wysyłam…' : uwaga ? 'Wyślij mimo to' : 'Wyślij propozycję') : czeka ? 'Zapisuję…' : uwaga ? 'Zapisz mimo to' : 'Dodaj do drzewa'}</button>
         <button type="button" class="g j" onClick={anuluj}>Anuluj</button>
       </div>
     </form>
   );
 }
 
-function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onUsunieta: () => Promise<void> }) {
+function Dane({ r, id, zaproponuj, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onUsunieta: () => Promise<void> }) {
   const [o] = useState(() => r.osoba(id));
-  const [d, ustaw] = useState({ imie: o.imie === BEZ_IMIENIA ? '' : o.imie, nazwisko: rodowe(o), poMezu: o.panienskie ? o.nazwisko : '', plec: o.plec });
+  const [d, ustaw] = useState<ZmianaDanych>(() => daneOsoby(o));
   const { czeka, blad, zrob } = useCzynnosc();
   const [stare, ustawStare] = useState(false);
   const zmien = (co: Partial<typeof d>) => ustaw((s) => ({ ...s, ...co }));
@@ -233,7 +240,11 @@ function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onU
   return (
     <>
       <form class="formularz" onSubmit={(e) => { e.preventDefault(); void zrob(async () => {
-        await poprawOsobe(id, { ...d, zmiana: o.zmiana }).catch((b) => { ustawStare(b instanceof BladApi && b.kod === 409); throw b; });
+        if (zaproponuj) {
+          const x = roznica(daneOsoby(o), d);
+          if (!Object.keys(x.dane).length) throw new Error(BEZ_ZMIAN);
+          await zaproponuj({ co: 'dane', ...x });
+        } else await poprawOsobe(id, { ...d, zmiana: o.zmiana }).catch((b) => { ustawStare(b instanceof BladApi && b.kod === 409); throw b; });
         await onKoniec();
       }); }}>
         <Pole id="d-imie" etykieta="Imię" wartosc={d.imie} onZmiana={(imie) => zmien({ imie })} />
@@ -242,9 +253,9 @@ function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onU
         <span class="f">Płeć</span>
         <Wybor nazwa="Płeć" wybrana={d.plec} onWybor={(k) => zmien({ plec: k as Plec })} opcje={PLCIE} />
         <Blad tekst={blad} />
-        <Zapisz czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />
+        <Zapisz propozycja={!!zaproponuj} czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />
       </form>
-      <div class="powiazania">
+      {!zaproponuj && <div class="powiazania">
         <h3>Złe powiązanie albo pomyłka</h3>
         {dom && r.rodzice(id).length > 0 && <Pewne przycisk="Odłącz od rodziców" tak="Tak, odłącz" onTak={async () => { await odlacz(dom, id); await onKoniec(); }}
           uwaga={`${o.imie} przestanie być dzieckiem: ${r.rodzice(id).map((x) => nazwa(r.osoba(x))).join(' i ')}. Wszyscy zostaną w drzewie.`} />}
@@ -252,14 +263,14 @@ function Dane({ r, id, onKoniec, onOdNowa, anuluj, onUsunieta }: Wspolne & { onU
           uwaga={<>{nazwa(r.osoba(q))} zostanie w drzewie, ale już nie w tym związku.{z.dzieci.length > 0 && ` Przestanie też być rodzicem dla: ${z.dzieci.map((x) => r.osoba(x.id).imie).join(', ')}.`}</>} />)}
         <Pewne przycisk="Usuń osobę z drzewa" tak="Tak, usuń" onTak={async () => { await usunOsobe(id); await onUsunieta(); }}
           uwaga={`${nazwa(o)} zniknie razem z faktami. Zdjęcia i dokumenty zostaną. Trafi do kosza w Ustawieniach i da się przywrócić.`} />
-      </div>
+      </div>}
     </>
   );
 }
 
-const Zapisz = ({ czeka, stare, onOdNowa, anuluj }: { czeka: boolean; stare: boolean; onOdNowa: () => void; anuluj: () => void }) => (
+const Zapisz = ({ propozycja, czeka, stare, onOdNowa, anuluj }: { propozycja: boolean; czeka: boolean; stare: boolean; onOdNowa: () => void; anuluj: () => void }) => (
   <div class="acts">
-    {stare ? <button type="button" class="g" disabled={czeka} onClick={onOdNowa}>Wczytaj aktualne dane</button> : <button class="g" disabled={czeka}>{czeka ? 'Zapisuję…' : 'Zapisz'}</button>}
+    {stare ? <button type="button" class="g" disabled={czeka} onClick={onOdNowa}>Wczytaj aktualne dane</button> : <button class="g" disabled={czeka}>{propozycja ? (czeka ? 'Wysyłam…' : 'Wyślij propozycję') : czeka ? 'Zapisuję…' : 'Zapisz'}</button>}
     <button type="button" class="g j" onClick={anuluj}>Anuluj</button>
   </div>
 );
@@ -268,7 +279,7 @@ const INNY = 'inny';
 const PRZYKLAD: Record<string, string> = { Occupation: 'np. stolarz', Education: 'np. Liceum w Lipnicy', 'Military Service': 'np. 4 Pułk Piechoty', Residence: 'np. ul. Lipowa 5' };
 const BEZ_OPISU = ['Birth', 'Death', ...TYPY_ZWIAZKU];
 
-function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, onKoniec, onOdNowa, anuluj }: Wspolne & { u: Komu; fakt: Fakt | null; typ: string; typy: string[] }) {
+function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, zaproponuj, onKoniec, onOdNowa, anuluj }: Wspolne & { u: Komu; fakt: Fakt | null; typ: string; typy: string[] }) {
   const [klucz] = useState(nowyKlucz);
   const [typ, ustawTyp] = useState(poczatkowy);
   const [wlasny, ustawWlasny] = useState('');
@@ -288,8 +299,16 @@ function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, onKoniec, onOdNowa,
     if (ruszona && zlaData(data)) throw new Error(ZLA_DATA);
     const nowa = typ === 'Birth' && ruszona ? ostrzezenieDaty(r, id, data) : '';
     if (nowa && !uwaga) return ustawUwage(nowa);
-    if (fakt) await poprawFakt(fakt.id, { u, zmiana: fakt.zmiana, data: ruszona ? data : null, miejsce, opis }).catch((b) => { ustawStare(b instanceof BladApi && b.kod === 409); throw b; });
-    else await dodajFakt({ u, klucz, typ: jaki, data, miejsce, opis: BEZ_OPISU.includes(typ) ? '' : opis });
+    const nowy = { u, klucz, typ: jaki, data, miejsce, opis: BEZ_OPISU.includes(typ) ? '' : opis };
+    if (zaproponuj) {
+      if (!fakt) await zaproponuj({ co: 'fakt', dane: nowy });
+      else {
+        const x = roznica(trescFaktu(fakt), { data, miejsce, opis });
+        if (!Object.keys(x.dane).length) throw new Error(BEZ_ZMIAN);
+        await zaproponuj({ co: 'poprawka', fakt: fakt.id, u, ...x });
+      }
+    } else if (fakt) await poprawFakt(fakt.id, { u, zmiana: fakt.zmiana, data: ruszona ? data : null, miejsce, opis }).catch((b) => { ustawStare(b instanceof BladApi && b.kod === 409); throw b; });
+    else await dodajFakt(nowy);
     await onKoniec();
   });
   return (
@@ -307,9 +326,9 @@ function FormaFaktu({ r, id, u, fakt, typ: poczatkowy, typy, onKoniec, onOdNowa,
       {uwaga && <p class="zolta" role="status">{uwaga}</p>}
       <Blad tekst={blad} />
       {uwaga && !stare
-        ? <div class="acts"><button class="g" disabled={czeka}>{czeka ? 'Zapisuję…' : 'Zapisz mimo to'}</button><button type="button" class="g j" onClick={anuluj}>Anuluj</button></div>
-        : <Zapisz czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />}
-      {fakt && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Trafi do kosza w Ustawieniach i da się przywrócić.`}
+        ? <div class="acts"><button class="g" disabled={czeka}>{zaproponuj ? (czeka ? 'Wysyłam…' : 'Wyślij mimo to') : czeka ? 'Zapisuję…' : 'Zapisz mimo to'}</button><button type="button" class="g j" onClick={anuluj}>Anuluj</button></div>
+        : <Zapisz propozycja={!!zaproponuj} czeka={czeka} stare={stare} onOdNowa={() => void zrob(onOdNowa)} anuluj={anuluj} />}
+      {fakt && !zaproponuj && <div class="powiazania"><Pewne przycisk="Usuń fakt" tak="Tak, usuń" uwaga={`${fakt.typ}: ten wpis zniknie z karty. Trafi do kosza w Ustawieniach i da się przywrócić.`}
         onTak={async () => { await usunFakt(fakt.id, u); await onKoniec(); }} /></div>}
     </form>
   );

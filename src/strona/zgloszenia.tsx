@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Zgloszenie } from '../wspolne/typy.ts';
-import { pobierzZgloszenia, wyslijZgloszenie, zamknijZgloszenie } from './api.ts';
+import type { Propozycja, Zgloszenie } from '../wspolne/typy.ts';
+import { pobierzZgloszenia, wyslijPropozycje, wyslijZgloszenie, zamknijZgloszenie } from './api.ts';
 import type { Nawigacja } from './adres.ts';
+import { JednaPropozycja } from './Propozycje.tsx';
 import { nazwa, type Rodzina } from './rodzina.ts';
 
 /** Co zalogowana osoba może zmieniać. Brak tego obiektu znaczy: tylko ogląda. */
@@ -9,6 +10,7 @@ export type Zmiany = {
   login: string; admin: boolean; odswiez: () => Promise<void>;
   zgloszenia: Zgloszenie[]; bladZgloszen: string;
   zglos: (rodzaj: Zgloszenie['rodzaj'], cel: string, tresc: string) => Promise<void>;
+  zaproponuj: (cel: string, p: Propozycja) => Promise<void>;
   zamknij: (id: string) => Promise<void>;
   pobierz: () => Promise<void>;
 };
@@ -28,6 +30,7 @@ export function useZgloszenia(wlaczone: boolean, znak: unknown) {
   return {
     zgloszenia, bladZgloszen, pobierz,
     zglos: async (rodzaj: Zgloszenie['rodzaj'], cel: string, tresc: string) => { await wyslijZgloszenie({ rodzaj, cel, tresc }); await pobierz(); },
+    zaproponuj: async (cel: string, p: Propozycja) => { await wyslijPropozycje(cel, p); await pobierz(); },
     zamknij: async (id: string) => { await zamknijZgloszenie(id); await pobierz(); },
   };
 }
@@ -73,8 +76,9 @@ export function ListaZgloszen({ r, nav, zmiany: z }: { r: Rodzina; nav: Nawigacj
   const { czeka, blad, zrob } = useCzynnosc();
   return (
     <div class="karta">
-      <h2>{z.admin ? 'Zgłoszenia' : 'Twoje zgłoszenia'}</h2>
+      <h2>{z.admin ? 'Propozycje i zgłoszenia' : 'Twoje propozycje i zgłoszenia'}</h2>
       {z.zgloszenia.map((x) => {
+        if (x.rodzaj === 'propozycja') return <JednaPropozycja key={x.id} r={r} x={x} zmiany={z} nav={nav} />;
         const skan = x.rodzaj === 'skan' ? r.drzewo.materialy.find((m) => m.id === x.cel) : null;
         const jest = !!skan || (x.rodzaj === 'osoba' && r.jest(x.cel));
         const tytul = skan ? skan.opis || 'Skan bez opisu' : jest ? nazwa(r.osoba(x.cel)) : x.rodzaj === 'skan' ? 'Tego skanu już nie ma' : 'Tej osoby już nie ma';
@@ -90,7 +94,7 @@ export function ListaZgloszen({ r, nav, zmiany: z }: { r: Rodzina; nav: Nawigacj
           </div>
         );
       })}
-      {!z.zgloszenia.length && !z.bladZgloszen && <p class="sz">{z.admin ? 'Nikt o nic nie prosi.' : 'Nie masz otwartych zgłoszeń. Prośbę o usunięcie skanu albo poprawkę wyślesz przy skanie lub na karcie osoby.'}</p>}
+      {!z.zgloszenia.length && !z.bladZgloszen && <p class="sz">{z.admin ? 'Nikt o nic nie prosi.' : 'Nic nie czeka na administratora. Poprawkę wyślesz na karcie osoby, a prośbę o usunięcie skanu przy skanie.'}</p>}
       <Blad tekst={blad || z.bladZgloszen} />
     </div>
   );

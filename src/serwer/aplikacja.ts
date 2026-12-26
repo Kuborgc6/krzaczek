@@ -4,6 +4,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
+import { sprawdzPropozycje } from './propozycje.ts';
 import { Dziennik, type Kto } from './dziennik.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
@@ -193,7 +194,7 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return next();
   };
   const tylkoAdmin: MiddlewareHandler<Srodowisko> = async (c, next) =>
-    c.var.konto.admin ? next() : c.json({ blad: 'Osoby i fakty zmienia administrator. Możesz zgłosić poprawkę.' }, 403);
+    c.var.konto.admin ? next() : c.json({ blad: 'Osoby i fakty zmienia administrator. Możesz wysłać propozycję.' }, 403);
   const kto = (c: Context<Srodowisko>): Kto => {
     const k: Kto = { dostep: c.var.konto.dostep, login: c.var.login };
     c.set('kto', k);
@@ -229,9 +230,29 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return c.json({ ok: true });
   });
 
-  app.post('/api/osoby', pisze, tylkoAdmin, async (c) => c.json({ id: await osoby.dodaj(kto(c), sprawdzDodanie(await cialo(c))) }, 201));
+  app.post('/api/propozycje', pisze, async (c) => {
+    const { cel, propozycja } = sprawdzPropozycje(await cialo(c));
+    await zapis.zaproponuj(c.var.konto.dostep, c.var.login, cel, propozycja);
+    return c.json({ ok: true }, 201);
+  });
+  /** Przyjęcie propozycji to zwykły zapis administratora, po którym propozycja znika. Nieudany ją zostawia. */
+  const przyjmujac = async <T>(c: Context<Srodowisko>, praca: (k: Kto) => Promise<T>): Promise<T> => {
+    const k = kto(c);
+    const id = c.req.query('propozycja');
+    if (id === undefined) return praca(k);
+    k.propozycja = await zapis.autorPropozycji(k.dostep, id);
+    const wynik = await praca(k);
+    await zapis.zamknijZgloszenie(k.dostep, id, k.login, true).catch((e: Error) => console.error('Przyjęta propozycja nie dała się zamknąć:', e.message));
+    return wynik;
+  };
+
+  app.post('/api/osoby', pisze, tylkoAdmin, async (c) => {
+    const d = sprawdzDodanie(await cialo(c));
+    return c.json({ id: await przyjmujac(c, (k) => osoby.dodaj(k, d)) }, 201);
+  });
   app.put('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.zmienDane(kto(c), c.req.param('id'), sprawdzDane(await cialo(c)));
+    const d = sprawdzDane(await cialo(c));
+    await przyjmujac(c, (k) => osoby.zmienDane(k, c.req.param('id'), d));
     return c.json({ ok: true });
   });
   app.delete('/api/osoby/:id', pisze, tylkoAdmin, async (c) => {
@@ -243,11 +264,13 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return c.json({ ok: true });
   });
   app.post('/api/fakty', pisze, tylkoAdmin, async (c) => {
-    await osoby.dodajFakt(kto(c), sprawdzNowyFakt(await cialo(c)));
+    const d = sprawdzNowyFakt(await cialo(c));
+    await przyjmujac(c, (k) => osoby.dodajFakt(k, d));
     return c.json({ ok: true }, 201);
   });
   app.put('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {
-    await osoby.zmienFakt(kto(c), c.req.param('id'), sprawdzFakt(await cialo(c)));
+    const d = sprawdzFakt(await cialo(c));
+    await przyjmujac(c, (k) => osoby.zmienFakt(k, c.req.param('id'), d));
     return c.json({ ok: true });
   });
   app.delete('/api/fakty/:id', pisze, tylkoAdmin, async (c) => {

@@ -49,7 +49,7 @@ export const wyslijSkan = async (p: File, osoba: string) =>
   (await zapytaj(`/api/skany?${new URLSearchParams({ osoba })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: p })).json() as Promise<{ id: string; byl: boolean }>;
 export type OpisSkanu = {
   zmiana: number; opis: string; data: string | null; rodzaj: 'zdjecie' | 'dokument'; etykiety: string[];
-  dodane: { id: string; rect: Ramka | null }[]; usuniete: string[];
+  dodane: { id: string; rect: Ramka | null }[]; usuniete: string[]; dowody: { fakt: string; zmiana: number; ma: boolean }[];
 };
 export const opiszSkan = (id: string, x: OpisSkanu) => wyslijJson('PUT', `/api/skany/${id}`, x);
 export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`);
@@ -64,6 +64,7 @@ export const poprawOsobe = (id: string, x: DaneOsoby) => wyslijJson('PUT', `/api
 export const usunOsobe = (id: string) => wyslijJson('DELETE', `/api/osoby/${id}`);
 export const odlacz = (zwiazek: string, osoba: string) => wyslijJson('DELETE', `/api/zwiazki/${zwiazek}/osoby/${osoba}`);
 export const dodajFakt = (x: NowyFakt) => wyslijJson('POST', '/api/fakty', x);
+export const potwierdzFakt = (x: { skan: string; u: Komu; fakt: string; zmiana: number; ma: boolean }) => wyslijJson('PUT', '/api/dowody', x);
 export const poprawFakt = (id: string, x: { u: Komu; zmiana: number; data: string | null; miejsce: string; opis: string }) => wyslijJson('PUT', `/api/fakty/${id}`, x);
 export const usunFakt = (id: string, u: Komu) => wyslijJson('DELETE', `/api/fakty/${id}?${new URLSearchParams(u)}`);
 export const pobierzZmiany = async (ile: number) => (await zapytaj(`/api/zmiany?ile=${ile}`)).json() as Promise<Zmiana[]>;

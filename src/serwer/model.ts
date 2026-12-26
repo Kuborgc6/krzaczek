@@ -1,9 +1,10 @@
 import type { DataPL, Drzewo, Fakt, Kadr, Material, Osoba, Ramka, Zwiazek } from '../wspolne/typy.ts';
 import { naPolski, type GrampsData } from '../wspolne/daty.ts';
+import { dowodyZdarzenia } from './dowody.ts';
 import { BEZ_IMIENIA, TYPY } from '../wspolne/fakty.ts';
 
 /* Tylko te pola Grampsa, z których korzystamy. Sprawdzone na gramps-webapi 3.27.3. */
-export type GrampsMediaRef = { ref: string; rect: number[] };
+export type GrampsMediaRef = { ref: string; rect: number[]; attribute_list?: { type: string; value: string }[] };
 export type GrampsNazwa = {
   first_name: string;
   type: string;
@@ -59,8 +60,11 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
   const media = indeks(s.media);
   const tagi = indeks(s.tags);
 
-  const fakt = (z: GrampsZdarzenie | undefined): Fakt | null =>
-    z ? { id: z.handle, zmiana: z.change, typ: TYPY[z.type] ?? z.type, data: naPolski(z.date), miejsce: miejsca.get(z.place)?.title ?? '', opis: z.description } : null;
+  const fakt = (z: GrampsZdarzenie | undefined): Fakt | null => {
+    if (!z) return null;
+    const dowody = dowodyZdarzenia(z, (id) => media.has(id));
+    return { id: z.handle, zmiana: z.change, typ: TYPY[z.type] ?? z.type, data: naPolski(z.date), miejsce: miejsca.get(z.place)?.title ?? '', opis: z.description, ...(dowody.length > 0 && { dowody }) };
+  };
   const widac = (id: string | null) => (id && ludzie.has(id) ? id : null);
   const wezZdarzenia = (refy: EventRef[]) =>
     refy.flatMap((r) => { const z = zdarzenia.get(r.ref); return z ? [{ z, rola: r.role }] : []; });

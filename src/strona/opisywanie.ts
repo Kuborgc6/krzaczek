@@ -44,6 +44,8 @@ export function kadrTwarzy(x: number, y: number, w: number, h: number, rozmiar: 
 export type Szkic = {
   zmiana: number; opis: string; data: string; dataBylo: string; rodzaj: Material['rodzaj']; etykiety: string[];
   osoby: { id: string; rect: Ramka | null; stala?: true }[];
+  /** Zaznaczone potwierdzenia. Brak znaczy, że nikt ich nie ruszał. */
+  dowody?: string[];
 };
 export const nowySzkic = (m: Material): Szkic => ({
   zmiana: m.zmiana, opis: m.opis, data: m.data?.tekst ?? '', dataBylo: m.data?.tekst ?? '', rodzaj: m.rodzaj, etykiety: m.etykiety,

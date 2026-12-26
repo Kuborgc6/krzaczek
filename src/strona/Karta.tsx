@@ -3,15 +3,16 @@ import type { Fakt } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
 import { Awatar, Dom, Ikona, WierszOsoby } from './drobne.tsx';
 import { Kafel } from './Skany.tsx';
+import { Ptaszek } from './Dowody.tsx';
 import { JednaPropozycja } from './Propozycje.tsx';
 import { PROG } from './foldery.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 import { KOLORY_ZWIAZKOW } from './uklad.ts';
 import { FormularzZgloszenia, type Zmiany } from './zgloszenia.tsx';
 
-function Wiersz({ typ, f, onPopraw }: { typ: string; f: Fakt | null; onPopraw?: () => void }) {
+function Wiersz({ typ, f, id, nav, onPopraw }: { typ: string; f: Fakt | null; id: string; nav: Nawigacja; onPopraw?: () => void }) {
   const [glowne = 'data nieznana', ...reszta] = [f?.opis, f?.data?.tekst, f?.miejsce].filter(Boolean) as string[];
-  return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b>{onPopraw && <Popraw co={[typ, f?.opis].filter(Boolean).join(', ')} onClick={onPopraw} />}</div>;
+  return <div class="fk"><span>{typ}</span><b>{glowne}{reszta.length > 0 && <small>{reszta.join(', ')}</small>}</b>{(onPopraw || f?.dowody) && <div class="przy"><Ptaszek f={f} id={id} nav={nav} />{onPopraw && <Popraw co={[typ, f?.opis].filter(Boolean).join(', ')} onClick={onPopraw} />}</div>}</div>;
 }
 
 const Popraw = ({ co, onClick }: { co: string; onClick: () => void }) => <button class="kolko maly" aria-label={`Popraw: ${co}`} onClick={onClick}><Ikona co="popraw" /></button>;
@@ -45,12 +46,12 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
       </div>
       <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
       {zmiany && <div class="acts"><button class="g" onClick={() => forma('bliski')}>Dodaj bliskiego</button><button class="g j bialy" onClick={() => forma('dane')}>Popraw imię i nazwisko</button></div>}
-      {zmiany && propozycje.length > 0 && <div class="karta"><h2>{admin ? 'Propozycje domowników' : 'Twoje propozycje'}</h2>{propozycje.map((x) => <JednaPropozycja key={x.id} r={r} x={x} zmiany={zmiany} />)}</div>}
+      {zmiany && propozycje.length > 0 && <div class="karta"><h2>{admin ? 'Propozycje domowników' : 'Twoje propozycje'}</h2>{propozycje.map((x) => <JednaPropozycja key={x.id} r={r} x={x} zmiany={zmiany} nav={nav} naKarcie />)}</div>}
       <div class="karta">
         <h2>Fakty</h2>
-        <Wiersz typ="Urodziny" f={bezOpisu(o.ur)} onPopraw={popraw(o.ur, 'Birth')} />
-        {(o.zm || o.nieZyje) && <Wiersz typ="Śmierć" f={bezOpisu(o.zm)} onPopraw={popraw(o.zm, 'Death')} />}
-        {o.fakty.map((f) => <Wiersz key={f.id} typ={f.typ} f={f} onPopraw={popraw(f, '')} />)}
+        <Wiersz id={id} nav={nav} typ="Urodziny" f={bezOpisu(o.ur)} onPopraw={popraw(o.ur, 'Birth')} />
+        {(o.zm || o.nieZyje) && <Wiersz id={id} nav={nav} typ="Śmierć" f={bezOpisu(o.zm)} onPopraw={popraw(o.zm, 'Death')} />}
+        {o.fakty.map((f) => <Wiersz key={f.id} id={id} nav={nav} typ={f.typ} f={f} onPopraw={popraw(f, '')} />)}
         {zmiany && <button class="g j" onClick={() => forma('fakt')}>Dodaj fakt</button>}
       </div>
       {rodzice.length > 0 && (
@@ -69,7 +70,7 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
             return (
               <div key={z.id} class={wiele ? 'mal' : ''} style={{ borderColor: KOLORY_ZWIAZKOW[i % 4]![2] }}>
                 {q
-                  ? <><div class="fk"><b>{tytul}{z.slub?.miejsce && <small>{z.slub.miejsce}</small>}{z.koniec && <small>{z.koniec}</small>}</b></div>
+                  ? <><div class="fk"><b>{tytul}{z.slub?.miejsce && <small>{z.slub.miejsce}</small>}{z.koniec && <small>{z.koniec}</small>}</b>{(z.slub?.dowody || z.rozwod?.dowody) && <div class="przy"><Ptaszek f={z.slub} id={id} nav={nav} /><Ptaszek f={z.rozwod} id={id} nav={nav} /></div>}</div>
                     {wiersz(q, z.koniec ? rola(q, 'były mąż', 'była żona', 'były małżonek') : z.malzenstwo ? rola(q, 'mąż', 'żona', 'małżonek') : rola(q, 'partner', 'partnerka', 'partner'))}</>
                   : <p class="sz">Drugi rodzic nieznany</p>}
                 {z.dzieci.map((d) => wiersz(d.id, d.adopcja ? rola(d.id, 'syn adoptowany', 'córka adoptowana', 'dziecko adoptowane') : rola(d.id, 'syn', 'córka', 'dziecko')))}

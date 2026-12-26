@@ -4,7 +4,8 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
-import { sprawdzPropozycje } from './propozycje.ts';
+import { sprawdzZmianeDowodu } from './dowody.ts';
+import { sprawdzKomu, sprawdzPropozycje } from './propozycje.ts';
 import { Dziennik, type Kto } from './dziennik.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
@@ -12,7 +13,7 @@ import { HASLO_MIN } from '../wspolne/haslo.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
 import { komuZAdresu, Osoby, sprawdzDane, sprawdzDodanie, sprawdzFakt, sprawdzNowyFakt } from './osoby.ts';
 import { Zapas } from './zapas.ts';
-import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis } from './zapis.ts';
+import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis, obiekt, zle } from './zapis.ts';
 
 export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean; katalog: string };
 type Srodowisko = { Variables: { login: string; konto: Konto ; kto?: Kto } };
@@ -209,7 +210,17 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     return c.json(w, w.byl ? 200 : 201);
   });
   app.put('/api/skany/:id', pisze, async (c) => {
-    await zapis.opisz(kto(c), c.req.param('id'), sprawdzOpis(await cialo(c)));
+    const o = sprawdzOpis(await cialo(c));
+    if (o.dowody.length && !c.var.konto.admin) return c.json({ blad: 'Fakty potwierdza administrator. Możesz wysłać propozycję.' }, 403);
+    await zapis.opisz(kto(c), c.req.param('id'), o);
+    return c.json({ ok: true });
+  });
+  app.put('/api/dowody', pisze, tylkoAdmin, async (c) => {
+    const x = await cialo(c);
+    const { skan, u } = obiekt(x);
+    if (!jestId(skan)) throw zle();
+    const d = { ...sprawdzZmianeDowodu(x), skan, u: sprawdzKomu(u) };
+    await przyjmujac(c, (k) => osoby.potwierdz(k, d));
     return c.json({ ok: true });
   });
   app.delete('/api/skany/:id', pisze, async (c) => {

@@ -3,18 +3,21 @@ import type { Material, Ramka } from '../wspolne/typy.ts';
 import { BladApi, opiszSkan } from './api.ts';
 import { Awatar, Ikona, Obraz, PoleDaty, Zakladki, ZLA_DATA, zlaData } from './drobne.tsx';
 import { doWyslania, kadrTwarzy, nowySzkic, podpowiedzi, szkice, type Szkic } from './opisywanie.ts';
+import { znajdzFakt } from './propozycje.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 import { Szukaj } from './Szukaj.tsx';
-import { Blad, useCzynnosc } from './zgloszenia.tsx';
+import { CoPotwierdza } from './Dowody.tsx';
+import { faktySkanu, zmianyDowodow } from './dowody.ts';
+import { Blad, useCzynnosc, type Zmiany } from './zgloszenia.tsx';
 
 const TWARZ = 22;
 type Wskazanie = { x: number; y: number; w: number; h: number; rozmiar: number } | 'bez';
 const ramkaZ = (t: Wskazanie | null): Ramka | null => (t && t !== 'bez' ? kadrTwarzy(t.x, t.y, t.w, t.h, t.rozmiar) : null);
 export const styl = (r: Ramka) => ({ left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2] - r[0]}%`, height: `${r[3] - r[1]}%` });
 
-type Props = { r: Rodzina; m: Material; nastepny: string; odswiez: () => Promise<void>; onNastepny: () => void; onKoniec: (zapisane: boolean) => void };
+type Props = { r: Rodzina; m: Material; nastepny: string; zmiany: Zmiany; onNastepny: () => void; onKoniec: (zapisane: boolean) => void };
 
-export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
+export function Opis({ r, m, nastepny, zmiany: { admin, odswiez, zaproponuj }, onNastepny, onKoniec }: Props) {
   const [s, ustaw] = useState<Szkic>(() => szkice.get(m.id) ?? nowySzkic(m));
   const [wskazane, wskaz] = useState<Wskazanie | null>(null);
   const [wlasna, ustawWlasna] = useState('');
@@ -22,6 +25,7 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
   const { czeka, blad, ustawBlad, zrob } = useCzynnosc();
   const uzywane = useMemo(() => r.drzewo.materialy.flatMap((x) => x.etykiety), [r]);
   const zmien = (co: Partial<Szkic>) => ustaw((x) => { const y = { ...x, ...co }; szkice.set(m.id, y); return y; });
+  const dowody = s.dowody ?? faktySkanu(r, m.id).map(({ f }) => f.id);
   const obraz = m.mime !== 'application/pdf';
   const nowaRamka = ramkaZ(wskazane);
 
@@ -42,8 +46,11 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
     if (s.data.trim() !== s.dataBylo && zlaData(s.data)) throw new Error(ZLA_DATA);
     // Wpisana, ale niedodana etykieta też się liczy.
     const reszta = wlasna.trim();
+    const zmienione = zmianyDowodow(r, m.id, s.osoby.map((o) => o.id), dowody);
     try {
-      await opiszSkan(m.id, doWyslania(m, reszta ? { ...s, etykiety: [...s.etykiety, reszta] } : s));
+      // Propozycje idą pierwsze, bo wysłane drugi raz się nie powtórzą, a opis zmienia wersję skanu.
+      if (!admin) for (const { fakt, u, cel, ma } of zmienione) if (ma) await zaproponuj(cel, { co: 'dowod', skan: m.id, fakt, u, bylo: znajdzFakt(r, cel, fakt)?.data?.tekst ?? '' });
+      await opiszSkan(m.id, { ...doWyslania(m, reszta ? { ...s, etykiety: [...s.etykiety, reszta] } : s), dowody: admin ? zmienione.map(({ fakt, zmiana, ma }) => ({ fakt, zmiana, ma })) : [] });
     } catch (e) {
       if (e instanceof BladApi && e.kod === 409) ustawKonflikt(true);
       throw e;
@@ -98,6 +105,7 @@ export function Opis({ r, m, nastepny, odswiez, onNastepny, onKoniec }: Props) {
           <span class="f">Co to jest</span>
           <Zakladki<Material['rodzaj']> nazwa="Co to jest" wybrana={s.rodzaj} onWybor={(rodzaj) => zmien({ rodzaj })} opcje={[['zdjecie', 'Zdjęcie'], ['dokument', 'Dokument']]} />
         </>}
+        <CoPotwierdza r={r} m={m} osoby={s.osoby.map((o) => o.id)} wybrane={dowody} admin={admin} dokument={!obraz || s.rodzaj === 'dokument'} onZmiana={(x) => zmien({ dowody: x })} />
         <span class="f">Etykiety</span>
         <div class="chipy">
           {s.etykiety.map((e) => <button key={e} type="button" class="chip on" aria-label={`Zdejmij etykietę ${e}`} onClick={() => zmien({ etykiety: s.etykiety.filter((x) => x !== e) })}>{e}<Ikona co="zamknij" /></button>)}

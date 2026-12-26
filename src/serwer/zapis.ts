@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { czytajDate, zapisDaty, type DataGrampsa } from '../wspolne/daty.ts';
 import { PLIK_MB } from '../wspolne/pliki.ts';
 import type { Propozycja, Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import { sprawdzZmianyDowodow, ustawDowod, type ZmianaDowodu } from './dowody.ts';
 import type { Dziennik, Kto, Opisz } from './dziennik.ts';
 import { BladGrampsa, type Gramps } from './gramps.ts';
 import type { GrampsMediaRef } from './model.ts';
@@ -33,7 +34,7 @@ type Rekord = { handle: string; change: number; tag_list: string[]; [pole: strin
 type Tag = { handle: string; name: string };
 export type Opis = {
   zmiana: number; opis: string; data: DataGrampsa | null; rodzaj: 'zdjecie' | 'dokument'; etykiety: string[];
-  dodane: { id: string; rect: Ramka | null }[]; usuniete: string[];
+  dodane: { id: string; rect: Ramka | null }[]; usuniete: string[]; dowody: ZmianaDowodu[];
 };
 
 export const jestId = (x: unknown): x is string => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x);
@@ -53,7 +54,7 @@ export function sprawdzOpis(x: unknown): Opis {
   const nazwy = (etykiety as string[]).map(jednaLinia).filter((e) => e && !taSama(e, 'Dokument'));
   if (!Array.isArray(dodane) || !Array.isArray(usuniete) || dodane.length > 100 || !usuniete.every(jestId)) throw zle();
   return {
-    zmiana, opis: jednaLinia(opis), data: nowa, rodzaj, usuniete,
+    zmiana, opis: jednaLinia(opis), data: nowa, rodzaj, usuniete, dowody: sprawdzZmianyDowodow(d.dowody),
     etykiety: nazwy.filter((e, i) => nazwy.findIndex((n) => taSama(n, e)) === i),
     dodane: dodane.map((o) => {
       const { id, rect } = obiekt(o);
@@ -177,6 +178,7 @@ export class Zapis {
       for (const x of o.dodane) await this.#g.wez(dostep, 'people', x.id);
       for (const x of o.dodane) await this.#podpis(dostep, x.id, id, x.rect);
       for (const x of o.usuniete) await this.#podpis(dostep, x, id, 'usun');
+      for (const x of o.dowody) await ustawDowod(this.#g, dostep, id, x);
 
       const tagi = await this.#g.lista<Tag>(dostep, 'tags');
       const techniczne = m.tag_list.filter((t) => { const n = tagi.find((x) => x.handle === t)?.name; return n === undefined || (n.startsWith(TECHNICZNE) && n !== DO_OPISANIA); });

@@ -1,3 +1,4 @@
+import { ustawDowod, type ZmianaDowodu } from './dowody.ts';
 import { czytajDate, naPolski, zapisDaty, type DataGrampsa, type GrampsData } from '../wspolne/daty.ts';
 import { BEZ_IMIENIA, JEDEN_RAZ, RELACJE, smiercPrzedUrodzeniem, TYPY, TYPY_ZWIAZKU, type Relacja } from '../wspolne/fakty.ts';
 import type { Kto, Opisz } from './dziennik.ts';
@@ -212,6 +213,17 @@ export class Osoby {
       const { place, nowe } = await this.#miejsce(dostep, f.miejsce, z.place);
       if (nowe) await this.#g.dodajPaczke(dostep, [nowe]);
       await this.#g.zmien(dostep, 'events', id, { ...z, date, description: f.opis, place }, wersja).catch(naKonflikt);
+    });
+  }
+
+  potwierdz(kto: Kto, d: ZmianaDowodu & { skan: string; u: Komu }): Promise<void> {
+    const { dostep } = kto;
+    return this.#poKolei(kto, async (opisz) => {
+      if (!maZdarzenie(await this.#wlasciciel(dostep, d.u), d.fakt)) throw new BladGrampsa('brak');
+      const { obiekt: m } = await this.#g.wez<{ desc: string }>(dostep, 'media', d.skan);
+      const { obiekt: z } = await this.#g.wez<GrampsZdarzenie>(dostep, 'events', d.fakt);
+      opisz(`${d.ma ? 'Potwierdzono skanem' : 'Zdjęto potwierdzenie skanem'} „${m.desc || 'bez opisu'}”: ${TYPY[z.type] ?? z.type} (${await this.#czyj(dostep, d.u)})`);
+      await ustawDowod(this.#g, dostep, d.skan, d);
     });
   }
 

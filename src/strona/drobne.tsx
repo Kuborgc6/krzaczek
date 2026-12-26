@@ -17,6 +17,8 @@ const IKONY = {
   ustawienia: <><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></>,
   szukaj: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
   popraw: <path d="M5 19l1-4L16.5 4.5l3 3L9 18z" />,
+  ptaszek: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  pytajnik: <><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300" /><path d="M12 18.200v.1" /></>,
   calosc: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
 };
 export const Ikona = ({ co }: { co: keyof typeof IKONY }) => <svg class="ik" viewBox="0 0 24 24" aria-hidden="true">{IKONY[co]}</svg>;

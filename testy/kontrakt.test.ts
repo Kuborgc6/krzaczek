@@ -278,4 +278,33 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     }
     expect(bezCzasu(await drzewo())).toEqual(przed);
   });
+
+  test('skan jako dowód: ptaszek, zmiana daty, kosz i cofnięcie bez śladu', async () => {
+    const owner = await wejdz('owner');
+    const wyslij = async (method: string, sciezka: string, x: unknown = {}) => (await owner(sciezka, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) })).status;
+    const drzewo = async () => (await (await owner('/api/drzewo?swieze')).json()) as Drzewo;
+    const d = await drzewo();
+    const przed = bezCzasu(d);
+    const o = d.osoby.find((x) => x.ur?.data)!;
+    const fakt = async () => (await drzewo()).osoby.find((x) => x.id === o.id)!.ur!;
+    const m = d.materialy.find((x) => x.osoby.some((y) => !y.posrednio) && !x.osoby.some((y) => y.id === o.id))!;
+    const u = { osoba: o.id };
+    const potwierdz = async (ma: boolean) => wyslij('PUT', '/api/dowody', { skan: m.id, u, fakt: o.ur!.id, zmiana: (await fakt()).zmiana, ma });
+    const popraw = async (data: string) => { const f = await fakt(); expect(await wyslij('PUT', `/api/fakty/${f.id}`, { u, zmiana: f.zmiana, data, miejsce: f.miejsce, opis: f.opis })).toBe(200); };
+    const zmiany = async (ile = '') => (await (await owner(`/api/zmiany${ile}`)).json()) as Zmiana[];
+
+    expect(await potwierdz(true)).toBe(200);
+    expect((await fakt()).dowody).toEqual([{ skan: m.id, aktualny: true }]);
+    await popraw('ok. 1801');
+    expect((await fakt()).dowody).toEqual([{ skan: m.id, aktualny: false }]);
+    expect(await wyslij('POST', `/api/zmiany/${(await zmiany())[0]!.id}/cofnij`)).toBe(200);
+    expect((await fakt()).dowody).toEqual([{ skan: m.id, aktualny: true }]);
+    // Skan z kosza wraca razem z potwierdzeniem.
+    expect(await wyslij('DELETE', `/api/skany/${m.id}`)).toBe(200);
+    expect((await fakt()).dowody).toBeUndefined();
+    expect(await wyslij('POST', `/api/zmiany/${(await zmiany('?kosz'))[0]!.id}/cofnij`)).toBe(200);
+    expect((await fakt()).dowody).toEqual([{ skan: m.id, aktualny: true }]);
+    expect(await potwierdz(false)).toBe(200);
+    expect(bezCzasu(await drzewo())).toEqual(przed);
+  });
 });

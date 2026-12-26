@@ -118,6 +118,8 @@ Wyłączenie to usunięcie tej linii i ponowne `up -d`. Dodane skany zostają w 
 
 W Grampsie pojawią się etykiety `krzaczek:do-opisania` i `krzaczek:zgloszenie` oraz prywatne notatki „Zgłoszenie z Krzaczka”. W takiej notatce leżą zgłoszenia i propozycje domowników. Nie zmieniaj ich nazw ani treści. Notatka znika, gdy administrator ją rozpatrzy albo autor wycofa. Sama propozycja niczego w drzewie nie zmienia.
 
+Gdy skan potwierdza fakt, wydarzenie w Grampsie dostaje odnośnik do skanu z atrybutem `Krzaczek: potwierdza`. Jest w nim data, miejsce i opis z chwili potwierdzenia, więc po ich zmianie zielony ptaszek sam znika. Nie zmieniaj tego atrybutu ręcznie.
+
 ## Nowa wersja i powrót do starej
 
 Zmień numer przy `image`, potem `docker compose pull krzaczek && docker compose up -d krzaczek`. Powrót to wpisanie poprzedniego numeru. Danych rodzinnych to nie rusza, są w Grampsie.

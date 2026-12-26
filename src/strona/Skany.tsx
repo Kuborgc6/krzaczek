@@ -4,6 +4,7 @@ import type { Nawigacja } from './adres.ts';
 import { plik, usunSkan } from './api.ts';
 import { Awatar, Dom, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
 import { DO_OPISANIA, foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
+import { Potwierdza } from './Dowody.tsx';
 import { Opis, styl } from './Opis.tsx';
 import { szkice } from './opisywanie.ts';
 import { pasuje, rdzen, slowa, type Rodzina } from './rodzina.ts';
@@ -83,7 +84,7 @@ export function Podglad({ r, m, nav, zmiany, wyslane }: { r: Rodzina; m: Materia
     <dialog ref={okno} onCancel={(e) => { e.preventDefault(); zamknij(); }} onClick={(e) => { if (e.target === okno.current) zamknij(); }}>
       <div>
         <div class="gl"><h2>{m.opis || 'Bez opisu'}</h2><Dom nav={nav} jasny /><button class="kolko" aria-label="Zamknij" onClick={zamknij}><Ikona co="zamknij" /></button></div>
-        {zmiany && opisuje ? <Opis r={r} m={m} nastepny={nastepny} odswiez={zmiany.odswiez} onNastepny={() => nav.podmien({ skan: nastepny })}
+        {zmiany && opisuje ? <Opis r={r} m={m} nastepny={nastepny} zmiany={zmiany} onNastepny={() => nav.podmien({ skan: nastepny })}
           onKoniec={(zapisane) => (zapisane || !m.doOpisania ? ustawOpisuje(false) : zamknij())} /> : <div class="two">
           <div class="photo">
             <Obraz key={m.id} id={m.id} rodzaj="duza" opis={m.opis} />
@@ -96,6 +97,7 @@ export function Podglad({ r, m, nav, zmiany, wyslane }: { r: Rodzina; m: Materia
             {m.osoby.length
               ? <div>{m.osoby.map(({ id }) => <WierszOsoby key={id} r={r} id={id} onClick={() => nav.idz({ osoba: id })} />)}</div>
               : <p>Nie wiadomo jeszcze, kto tu jest.</p>}
+            <Potwierdza r={r} m={m} zmiany={zmiany} />
             {m.etykiety.length > 0 && <div class="chipy">{m.etykiety.map((e) => <button key={e} class="chip jasny" onClick={() => nav.idz({ ekran: 'dokumenty', co: `l:${e}` })}>{e}</button>)}</div>}
             <a class="g" href={plik(m.id, 'oryginal')} target="_blank" rel="noreferrer">{m.mime === 'application/pdf' ? 'Otwórz dokument' : 'Otwórz w pełnym rozmiarze'}</a>
             {zmiany && <Czynnosci m={m} zmiany={zmiany} onPopraw={() => ustawOpisuje(true)} onUsuniete={zamknij} />}

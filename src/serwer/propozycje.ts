@@ -1,4 +1,4 @@
-import type { Propozycja, TrescFaktu, ZmianaDanych } from '../wspolne/typy.ts';
+import type { Komu, Propozycja, TrescFaktu, ZmianaDanych } from '../wspolne/typy.ts';
 import { data, sprawdzDodanie, sprawdzNowyFakt, tekst } from './osoby.ts';
 import { jestId, obiekt, zle } from './zapis.ts';
 
@@ -12,6 +12,12 @@ const kiedy = (x: unknown) => { const t = tekst(x); if (t) data(t); return t; };
 const DANE = { imie: slowo, nazwisko: slowo, poMezu: slowo, plec };
 const FAKT = { data: kiedy, miejsce: slowo, opis: (x: unknown) => tekst(x, 500) };
 const FAKT_BYLO = { ...FAKT, data: slowo };
+export const sprawdzKomu = (x: unknown): Komu => {
+  const { osoba, zwiazek } = obiekt(x);
+  if (jestId(osoba)) return { osoba };
+  if (jestId(zwiazek)) return { zwiazek };
+  throw zle();
+};
 const niepusta = <T extends object>(x: T): T => { if (!Object.keys(x).length) throw zle('Nic się nie zmieniło.'); return x; };
 
 /**
@@ -34,10 +40,9 @@ export function sprawdzPropozycje(x: unknown): { cel: string; propozycja: Propoz
     return { cel, propozycja: { co: 'fakt', dane: { u, klucz, typ, data: tekst(obiekt(p.dane).data), miejsce, opis } } };
   }
   if (p.co === 'dane') return { cel, propozycja: { co: 'dane', dane: niepusta(wybierz<ZmianaDanych>(p.dane, DANE)), bylo: wybierz(p.bylo, DANE) } };
+  if (p.co === 'dowod' && jestId(p.skan) && jestId(p.fakt)) return { cel, propozycja: { co: 'dowod', skan: p.skan, fakt: p.fakt, u: sprawdzKomu(p.u), bylo: tekst(p.bylo) } };
   if (p.co === 'poprawka' && jestId(p.fakt)) {
-    const { osoba, zwiazek } = obiekt(p.u);
-    const u = jestId(osoba) ? { osoba } : jestId(zwiazek) ? { zwiazek } : null;
-    if (!u) throw zle();
+    const u = sprawdzKomu(p.u);
     return { cel, propozycja: { co: 'poprawka', fakt: p.fakt, u, dane: niepusta(wybierz<TrescFaktu>(p.dane, FAKT)), bylo: wybierz(p.bylo, FAKT_BYLO) } };
   }
   throw zle();

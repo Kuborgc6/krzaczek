@@ -142,3 +142,6 @@ dialog.waski{width:min(34rem,calc(100% - 1.25rem))}.formularz>.f:first-child,.fo
 .mini,.nav{width:calc(50% - 1.125rem);max-width:none;bottom:var(--dol);transform:none}.mini{left:0.75rem}
 .nav{left:auto;right:0.75rem}.zoom{top:auto;bottom:5rem;transform:none}.zoom .pm{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.przy{display:flex;flex-wrap:wrap;gap:.25rem;justify-content:flex-end}.fk:has(>.przy){grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.fk:has(>b:first-child):has(>.przy)>b{grid-column:1/3}
+.kolko.ptaszek{background:transparent;color:#2f7d3b}.kolko.ptaszek .ik{width:1.6rem;height:1.6rem;stroke-width:2.6}.kolko.ptaszek.spr{color:#7c4a05}
+.dowod{display:flex;gap:.5rem;align-items:flex-start;color:#2f7d3b}.dowod.spr{color:#7c4a05}.dowod span{color:var(--tekst)}.dowod small{display:block;color:var(--szary)}

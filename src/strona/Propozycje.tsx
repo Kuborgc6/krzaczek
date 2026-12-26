@@ -7,7 +7,7 @@ import type { Rodzina } from './rodzina.ts';
 import { Blad, dzien, useCzynnosc, type Zmiany } from './zgloszenia.tsx';
 
 /** Jedna propozycja. Autor może ją wycofać, administrator widzi porównanie i decyduje. */
-export function JednaPropozycja({ r, x, zmiany: z, nav }: { r: Rodzina; x: Zgloszenie; zmiany: Zmiany; nav?: Nawigacja }) {
+export function JednaPropozycja({ r, x, zmiany: z, nav, naKarcie }: { r: Rodzina; x: Zgloszenie; zmiany: Zmiany; nav: Nawigacja; naKarcie?: boolean }) {
   const [pyta, ustawPyta] = useState(false);
   const { czeka, blad, zrob } = useCzynnosc();
   const w = useMemo(() => rozpisz(r, x), [r, x]);
@@ -35,7 +35,9 @@ export function JednaPropozycja({ r, x, zmiany: z, nav }: { r: Rodzina; x: Zglos
             ? <><button class="g zle" disabled={czeka} onClick={() => void zrob(() => z.zamknij(x.id))}>Tak, odrzuć</button><button class="g j" onClick={() => ustawPyta(false)}>Zostaw</button></>
             : <button class="g j" disabled={czeka} onClick={() => ustawPyta(true)}>Odrzuć</button>
           : <button class="g j" disabled={czeka} onClick={() => void zrob(() => z.zamknij(x.id))}>Wycofaj</button>}
-        {nav && !pyta && r.jest(x.cel) && <button class="g j" onClick={() => nav.idz({ osoba: x.cel })}>Otwórz</button>}
+        {!pyta && (w.skan
+          ? <button class="g j" onClick={() => nav.idz({ osoba: x.cel, skan: w.skan! })}>Zobacz skan</button>
+          : !naKarcie && r.jest(x.cel) && <button class="g j" onClick={() => nav.idz({ osoba: x.cel })}>Otwórz</button>)}
       </div>
       <Blad tekst={blad} />
     </div>

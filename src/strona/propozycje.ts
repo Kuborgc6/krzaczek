@@ -1,11 +1,12 @@
 import { TYPY } from '../wspolne/fakty.ts';
 import type { Fakt, NowaOsoba, Plec, Propozycja, TrescFaktu, ZmianaDanych, Zgloszenie } from '../wspolne/typy.ts';
+import { stanDowodu } from './dowody.ts';
 import { daneOsoby, ostrzezenie, ostrzezenieDaty, podobne } from './nowaosoba.ts';
 import { nazwa, type Rodzina } from './rodzina.ts';
 
 export type Wiersz = { pole: string; bylo: string; ma: string };
 /** `zapis` to gotowa prośba do serwera. Brak znaczy, że propozycji nie da się już przyjąć. */
-export type Rozpisana = { tytul: string; wiersze: Wiersz[]; uwagi: string[]; zapis: { metoda: 'POST' | 'PUT'; sciezka: string; cialo: object } | null };
+export type Rozpisana = { tytul: string; wiersze: Wiersz[]; uwagi: string[]; zapis: { metoda: 'POST' | 'PUT'; sciezka: string; cialo: object } | null; skan?: string };
 
 const PLCIE: Record<Plec, string> = { k: 'kobieta', m: 'mężczyzna', '?': 'nie wiadomo' };
 const POLA_OSOBY: [keyof ZmianaDanych, string][] = [['imie', 'Imię'], ['nazwisko', 'Nazwisko'], ['poMezu', 'Nazwisko po mężu'], ['plec', 'Płeć']];
@@ -50,6 +51,15 @@ export function rozpisz(r: Rodzina, z: Zgloszenie): Rozpisana {
       : { tytul, wiersze, uwagi, zapis: { metoda: 'PUT', sciezka: `/api/osoby/${z.cel}`, cialo: { ...teraz, ...p.dane, zmiana: o.zmiana } } };
   }
   const f = znajdzFakt(r, z.cel, p.fakt);
+  if (p.co === 'dowod') {
+    const m = r.drzewo.materialy.find((x) => x.id === p.skan);
+    if (!f || !m) return nie(`Potwierdzić skanem (${nazwa(o)})`, m ? 'Tego faktu nie ma już w drzewie.' : 'Tego skanu nie ma już w drzewie.');
+    const tytul = `Potwierdzić skanem: ${f.typ} (${nazwa(o)})`;
+    const teraz = trescFaktu(f);
+    const wiersze = [...POLA_FAKTU.map(([k, pole]) => ({ pole, bylo: '', ma: teraz[k] })), { pole: 'Skan', bylo: '', ma: m.opis || 'bez opisu' }].filter((x) => x.ma);
+    if (stanDowodu(f, m.id)?.aktualny) return { ...nie(tytul, JUZ, wiersze), skan: m.id };
+    return { tytul, wiersze, skan: m.id, uwagi: teraz.data === p.bylo ? [] : [KTOS_ZMIENIL], zapis: { metoda: 'PUT', sciezka: '/api/dowody', cialo: { skan: m.id, u: p.u, fakt: f.id, zmiana: f.zmiana, ma: true } } };
+  }
   if (!f) return nie(`Poprawić fakt (${nazwa(o)})`, 'Tego faktu nie ma już w drzewie.');
   const tytul = `Poprawić: ${f.typ} (${nazwa(o)})`;
   const { wiersze, uwagi } = porownaj(POLA_FAKTU, trescFaktu(f), p.dane, p.bylo, (_, x) => x);

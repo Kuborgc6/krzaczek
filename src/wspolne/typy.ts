@@ -1,7 +1,9 @@
 import type { Relacja } from './fakty.ts';
 
 export type DataPL = { tekst: string; rok: string; r: number; kolejnosc: number };
-export type Fakt = { id: string; zmiana: number; typ: string; data: DataPL | null; miejsce: string; opis: string };
+export type Fakt = { id: string; zmiana: number; typ: string; data: DataPL | null; miejsce: string; opis: string; dowody?: Dowod[] };
+/** Skan, który potwierdza fakt. `aktualny: false` znaczy, że fakt zmienił się po potwierdzeniu. */
+export type Dowod = { skan: string; aktualny: boolean };
 export type Ramka = [number, number, number, number];
 export type Kadr = { id: string; rect: Ramka | null };
 export type Plec = 'm' | 'k' | '?';
@@ -70,6 +72,7 @@ export type Propozycja =
   | { co: 'osoba'; dane: Dodanie }
   | { co: 'dane'; dane: Partial<ZmianaDanych>; bylo: Partial<ZmianaDanych> }
   | { co: 'fakt'; dane: NowyFakt }
-  | { co: 'poprawka'; fakt: string; u: Komu; dane: Partial<TrescFaktu>; bylo: Partial<TrescFaktu> };
+  | { co: 'poprawka'; fakt: string; u: Komu; dane: Partial<TrescFaktu>; bylo: Partial<TrescFaktu> }
+  | { co: 'dowod'; skan: string; fakt: string; u: Komu; bylo: string };
 
 export type Zgloszenie = { id: string; rodzaj: 'skan' | 'osoba' | 'propozycja'; cel: string; kto: string; kiedy: string; tresc: string; propozycja?: Propozycja };

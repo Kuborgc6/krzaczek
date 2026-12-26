@@ -11,7 +11,7 @@ import { rozpisz } from '../src/strona/propozycje.ts';
 import { Rodzina } from '../src/strona/rodzina.ts';
 import { KARTA, ulozDrzewo } from '../src/strona/uklad.ts';
 import { ulozWachlarz } from '../src/strona/wachlarz.ts';
-import type { Drzewo, Zgloszenie, Zmiana } from '../src/wspolne/typy.ts';
+import type { Domownik, Drzewo, Zgloszenie, Zmiana } from '../src/wspolne/typy.ts';
 
 const url = process.env.GRAMPS_TEST_URL;
 if (!url) console.warn('Test kontraktu pominięty: brak GRAMPS_TEST_URL.');
@@ -306,5 +306,38 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     expect((await fakt()).dowody).toEqual([{ skan: m.id, aktualny: true }]);
     expect(await potwierdz(false)).toBe(200);
     expect(bezCzasu(await drzewo())).toEqual(przed);
+  });
+
+  test('konto domownika: założenie, role, nowe hasło i wyłączenie', async () => {
+    const owner = await wejdz('owner');
+    const { konto } = await gramps.zaloguj('owner', 'owner-test');
+    const login = `proba${Date.now()}`;
+    const adres = `/api/domownicy/${login}`;
+    const wyslij = async (method: string, sciezka: string, x: unknown) => (await owner(sciezka, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) })).status;
+    const jego = async () => ((await (await owner('/api/domownicy')).json()) as Domownik[]).find((d) => d.login === login);
+    const wejscie = (haslo: string) => app.request('/api/logowanie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, haslo }) });
+    try {
+      expect(await wyslij('POST', '/api/domownicy', { login, imie: 'Próbna Łucja', rola: 'domownik', haslo: 'pierwsze-haslo' })).toBe(201);
+      expect(await jego()).toEqual({ login, imie: 'Próbna Łucja', rola: 'domownik', ja: false, haslo: true, zmiana: true });
+      const r = await wejscie('pierwsze-haslo');
+      expect(r.status).toBe(204);
+      const Cookie = r.headers.get('set-cookie')!.split(';')[0]!;
+      const ja = async () => { const o = await app.request('/api/ja', { headers: { Cookie } }); return [o.status, ((await o.json()) as { zapis?: boolean }).zapis]; };
+      expect(await ja()).toEqual([200, true]);
+      expect((await app.request('/api/domownicy', { headers: { Cookie } })).status).toBe(403);
+      expect(await wyslij('PUT', adres, { rola: 'oglada' })).toBe(200);
+      expect(await ja()).toEqual([200, false]);
+      expect(await wyslij('PUT', adres, { haslo: 'drugie-haslo' })).toBe(200);
+      expect((await ja())[0]).toBe(401);
+      expect((await wejscie('pierwsze-haslo')).status).toBe(401);
+      expect((await wejscie('drugie-haslo')).status).toBe(204);
+      expect(await wyslij('PUT', adres, { rola: 'wylaczone' })).toBe(200);
+      expect((await wejscie('drugie-haslo')).status).toBe(403);
+      expect(await jego()).toMatchObject({ rola: 'wylaczone' });
+      expect(await wyslij('PUT', adres, { rola: 'domownik' })).toBe(200);
+      expect((await wejscie('drugie-haslo')).status).toBe(204);
+    } finally {
+      await fetch(`${url}/api/users/${login}/`, { method: 'DELETE', headers: { Authorization: `Bearer ${konto.dostep}` } });
+    }
   });
 });

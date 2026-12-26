@@ -42,11 +42,12 @@ const znak = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).dige
 const b64 = (x: unknown) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4+PHjfwAJKQPjaKnYlgAAAABJRU5ErkJggg==', 'base64');
 const EDYTOR = ['ViewPrivate', 'AddObject', 'EditObject', 'DeleteObject'];
-export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?: boolean; zmian?: number }> = {
-  jj: { haslo: 'krzaczek-test', prawa: [...EDYTOR, 'EditOtherUser'] },
-  tata: { haslo: 'ogrod-test', prawa: EDYTOR },
-  gosc: { haslo: 'gosc-test', prawa: [] },
-  byly: { haslo: 'byly-test', prawa: [], wylaczone: true },
+const PRAWA = (rola: number) => (rola >= 4 ? [...EDYTOR, 'EditOtherUser'] : rola === 3 ? EDYTOR : rola > 0 ? ['ViewPrivate'] : []);
+export const KONTA: Record<string, { haslo: string; prawa: string[]; wylaczone?: boolean; zmian?: number; rola?: number; imie?: string }> = {
+  jj: { rola: 4, imie: 'JJ', haslo: 'krzaczek-test', prawa: [...EDYTOR, 'EditOtherUser'] },
+  tata: { rola: 3, imie: 'Tata', haslo: 'ogrod-test', prawa: EDYTOR },
+  gosc: { rola: 0, haslo: 'gosc-test', prawa: [] },
+  byly: { rola: -1, haslo: 'byly-test', prawa: [], wylaczone: true },
 };
 
 export async function udawany(listy: SuroweListy, o: { limitMs?: number; startowa?: string; zycieS?: number; port?: number } = {}) {
@@ -111,6 +112,28 @@ export async function udawany(listy: SuroweListy, o: { limitMs?: number; startow
       k.haslo = new_password;
       k.zmian = (k.zmian ?? 0) + 1;
       return json(201, stan.bezTokenow ? {} : { access_token: token(kto, 'access'), refresh_token: token(kto, 'refresh') });
+    }
+    if (url.pathname.startsWith('/api/users/')) {
+      // Role i odmowy tak jak w gramps-webapi 3.27.2.
+      const kto = czyj(r, 'access');
+      if (!kto) return json(401, {});
+      const moja = stan.konta[kto]!.rola ?? 0;
+      if (moja < 4) return json(403, {});
+      const login = decodeURIComponent(url.pathname.split('/')[3] ?? '');
+      if (r.method === 'GET' && !login) return json(200, Object.entries(stan.konta).map(([name, k]) => ({ name, full_name: k.imie || null, email: '', role: k.rola ?? 0 })));
+      const jest = stan.konta[login];
+      const d = JSON.parse(dane) as { password?: string; role?: number; full_name?: string; email?: string };
+      if (r.method === 'POST') {
+        if (typeof d.email !== 'string' || !d.password || d.role === undefined) return json(422, {});
+        if (jest) return json(409, {});
+        stan.konta[login] = { haslo: d.password, imie: d.full_name, rola: d.role, prawa: PRAWA(d.role) };
+        return json(201, '');
+      }
+      if (!jest) return json(404, {});
+      if ((jest.rola ?? 0) > moja || (d.password && (jest.rola ?? 0) >= moja)) return json(403, {});
+      if (d.password) { jest.haslo = d.password; jest.zmian = (jest.zmian ?? 0) + 1; }
+      if (d.role !== undefined) { if (d.role < 0) jest.zmian = (jest.zmian ?? 0) + 1; jest.rola = d.role; jest.prawa = PRAWA(d.role); jest.wylaczone = d.role < 0; }
+      return json(200, '');
     }
     if (url.pathname.startsWith('/api/transactions/')) {
       const kto = czyj(r, 'access');

@@ -143,5 +143,8 @@ dialog.waski{width:min(34rem,calc(100% - 1.25rem))}.formularz>.f:first-child,.fo
 .nav{left:auto;right:0.75rem}.zoom{top:auto;bottom:5rem;transform:none}.zoom .pm{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .przy{display:flex;flex-wrap:wrap;gap:.25rem;justify-content:flex-end}.fk:has(>.przy){grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.fk:has(>b:first-child):has(>.przy)>b{grid-column:1/3}
-.kolko.ptaszek{background:transparent;color:#2f7d3b}.kolko.ptaszek .ik{width:1.75rem;height:1.75rem;stroke-width:2}.kolko.ptaszek.spr{color:#7c4a05}
+.kolko.znaczek{background:transparent;color:#2f7d3b}.kolko.znaczek .ik{width:1.75rem;height:1.75rem;stroke-width:2}.kolko.znaczek.spr{color:#7c4a05}
 .dowod{display:flex;gap:.5rem;align-items:flex-start;color:#2f7d3b}.dowod.spr{color:#7c4a05}.dowod span{color:var(--tekst)}.dowod small{display:block;color:var(--szary)}
+.konto{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}.konto>div{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}.konto .g{margin-top:0}
+.dane-wejscia{white-space:pre-line;overflow-wrap:anywhere;font-weight:600;user-select:all;margin:.6rem 0}
+.formularz .g.odstep{margin-top:.6rem}

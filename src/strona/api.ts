@@ -1,4 +1,4 @@
-import type { Dodanie, Drzewo, Komu, NowyFakt, Propozycja, Ramka, Zgloszenie, Zmiana, ZmianaDanych } from '../wspolne/typy.ts';
+import type { Dodanie, Domownik, Drzewo, Komu, NowyFakt, Propozycja, Ramka, RolaDomownika, Zgloszenie, Zmiana, ZmianaDanych } from '../wspolne/typy.ts';
 
 export const WEJSCIE_WYGASLO = -1;
 export class BladApi extends Error {
@@ -78,3 +78,6 @@ export async function powodBraku(adres: string): Promise<string> {
 }
 export const NIE_WCZYTANO = 'Nie udało się wczytać';
 export const plik = (id: string, rodzaj: 'miniatura' | 'duza' | 'oryginal') => `/api/plik/${id}/${rodzaj}`;
+export const pobierzDomownikow = async () => (await zapytaj('/api/domownicy')).json() as Promise<Domownik[]>;
+export const dodajDomownika = (x: { login: string; imie: string; rola: RolaDomownika; haslo: string }) => wyslijJson('POST', '/api/domownicy', x);
+export const zmienDomownika = (login: string, x: { haslo: string } | { rola: RolaDomownika }) => wyslijJson('PUT', `/api/domownicy/${encodeURIComponent(login)}`, x);

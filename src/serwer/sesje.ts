@@ -94,6 +94,16 @@ export class Sesje {
     await this.#zapisz();
   }
 
+  /** Po zmianie konta przez administratora. Bez `wyloguj` osoba zostaje, ale od razu z nowymi uprawnieniami. */
+  async odswiezOsobe(login: string, wyloguj: boolean): Promise<void> {
+    for (const [k, w] of this.#wpisy) {
+      if (this.#odszyfruj(w.dane)?.login !== login) continue;
+      this.#konta.delete(k);
+      if (wyloguj) this.#wpisy.delete(k);
+    }
+    if (wyloguj) await this.#zapisz();
+  }
+
   async usun(id: string): Promise<void> {
     const k = skrot(id);
     this.#konta.delete(k);

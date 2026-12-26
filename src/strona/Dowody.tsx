@@ -12,7 +12,7 @@ export function Ptaszek({ f, id, nav }: { f: Fakt | null; id: string; nav: Nawig
   const d = f?.dowody?.find((x) => x.aktualny) ?? f?.dowody?.[0];
   if (!f || !d) return null;
   const co = `${d.aktualny ? 'Potwierdzone skanem' : 'Sprawdź z dokumentem'}: ${f.typ}`;
-  return <button class={`kolko maly ptaszek ${d.aktualny ? '' : 'spr'}`} aria-label={co} title={co} onClick={() => nav.idz({ osoba: id, skan: d.skan })}><Ikona co={d.aktualny ? 'wKole' : 'pytajnik'} /></button>;
+  return <button class={`kolko maly znaczek ${d.aktualny ? '' : 'spr'}`} aria-label={co} title={co} onClick={() => nav.idz({ osoba: id, skan: d.skan })}><Ikona co={d.aktualny ? 'wKole' : 'pytajnik'} /></button>;
 }
 
 /** Przy opisywaniu skanu: które fakty podpisanych osób on potwierdza. */

@@ -6,6 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { straznikAccess, zamkniete } from './access.ts';
 import { sprawdzZmianeDowodu } from './dowody.ts';
 import { sprawdzKomu, sprawdzPropozycje } from './propozycje.ts';
+import { dodajDomownika, domownicy, sprawdzNoweKonto, sprawdzZmianeKonta, zmienDomownika } from './domownicy.ts';
 import { Dziennik, type Kto } from './dziennik.ts';
 import { BladGrampsa, type Gramps, type Konto, type RodzajPliku } from './gramps.ts';
 import type { Konfiguracja } from './konfiguracja.ts';
@@ -158,6 +159,26 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
       if (e.rodzaj === 'niedostepny') return c.json({ blad: 'Nie wiadomo, czy hasło się zmieniło, bo Gramps nie odpowiedział. Przy następnym logowaniu spróbuj nowego, a potem starego.' }, 503);
       throw e;
     }
+  });
+
+  const zarzadza: MiddlewareHandler<Srodowisko> = async (c, next) => {
+    if (!c.var.konto.admin) return c.json({ blad: 'Kontami zarządza administrator.' }, 403);
+    c.header('Cache-Control', 'no-store');
+    return next();
+  };
+  app.get('/api/domownicy', zarzadza, async (c) => c.json(await domownicy(z.gramps, c.var.konto.dostep, c.var.login)));
+  app.post('/api/domownicy', zarzadza, async (c) => {
+    await dodajDomownika(z.gramps, c.var.konto.dostep, sprawdzNoweKonto(await c.req.json().catch(() => null)));
+    return c.json({ ok: true }, 201);
+  });
+  app.put('/api/domownicy/:login', zarzadza, async (c) => {
+    const kogo = c.req.param('login');
+    const x = sprawdzZmianeKonta(await c.req.json().catch(() => null));
+    await zmienDomownika(z.gramps, c.var.konto.dostep, c.var.login, kogo, x);
+    // Kto zapomniał hasła, zwykle wyczerpał już próby.
+    if ('haslo' in x) proby.delete(kogo.toLowerCase());
+    await z.sesje.odswiezOsobe(kogo, 'haslo' in x || x.rola === 'wylaczone');
+    return c.json({ ok: true });
   });
 
   app.get('/api/drzewo', async (c) => {

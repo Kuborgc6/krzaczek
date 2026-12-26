@@ -10,6 +10,7 @@ export class BladGrampsa extends Error {
 }
 
 export type Konto = { dostep: string; wygasa: number; admin: boolean; prywatne: boolean; edycja: boolean };
+export type KontoGrampsa = { name: string; full_name: string | null; role: number };
 export type RodzajPliku = 'miniatura' | 'duza' | 'oryginal';
 
 const PLIK: Record<RodzajPliku, string> = { miniatura: 'thumbnail/400', duza: 'thumbnail/1600', oryginal: 'file' };
@@ -84,6 +85,17 @@ export class Gramps {
     if (r.status === 401 || r.status === 422) throw new BladGrampsa('sesja');
     if (r.status === 403) throw new BladGrampsa(/password/i.test(d?.error?.message ?? '') ? 'haslo' : 'konto');
     throw new BladGrampsa(r.status === 405 ? 'konto' : 'niedostepny');
+  }
+
+  async uzytkownicy(dostep: string): Promise<KontoGrampsa[]> {
+    return (await this.#czytaj('/api/users/', dostep)).json() as Promise<KontoGrampsa[]>;
+  }
+  async dodajUzytkownika(dostep: string, login: string, d: { full_name: string; email: string; role: number; password: string }): Promise<void> {
+    await (await this.#pisz('POST', `/api/users/${encodeURIComponent(login)}/`, dostep, JSON.stringify(d))).body?.cancel();
+  }
+  /** Nowe hasło i wyłączenie konta kończą w Grampsie wszystkie sesje tej osoby. */
+  async zmienUzytkownika(dostep: string, login: string, d: { password: string } | { role: number }): Promise<void> {
+    await (await this.#pisz('PUT', `/api/users/${encodeURIComponent(login)}/`, dostep, JSON.stringify(d))).body?.cancel();
   }
 
   async listy(dostep: string): Promise<{ listy: SuroweListy; startowa: string | null }> {

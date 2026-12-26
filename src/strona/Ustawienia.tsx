@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { wyloguj } from './api.ts';
 import type { Nawigacja } from './adres.ts';
 import { Dom, WierszOsoby, Zakladki } from './drobne.tsx';
+import { Domownicy } from './Domownicy.tsx';
 import { Haslo } from './Haslo.tsx';
 import { kiedy, OstatnieZmiany } from './OstatnieZmiany.tsx';
 import { naStart } from './pamiec.ts';
@@ -25,6 +26,7 @@ export function Ustawienia({ r, nav, login, admin, wersja, pobrano, onOdswiez, o
         <Tekst />
         <Start r={r} nav={nav} />
         <Konto login={login} admin={admin} onWyloguj={onWyloguj} />
+        {admin && <Domownicy />}
         <OAplikacji zapis={!!zmiany} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} />
       </div>
     </section>

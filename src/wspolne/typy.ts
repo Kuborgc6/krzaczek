@@ -60,6 +60,10 @@ export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[];
 /** Jedna czynność w Krzaczku, którą można cofnąć. */
 export type Zmiana = { id: string; kto: string; kiedy: string; co: string; cofnieta: boolean };
 
+export type RolaDomownika = 'domownik' | 'oglada' | 'wylaczone';
+/** Konto w Grampsie. `haslo` i `zmiana` mówią, czy zalogowany administrator może ustawić mu hasło i zmienić rolę. */
+export type Domownik = { login: string; imie: string; rola: RolaDomownika | 'administrator' | 'inna'; ja: boolean; haslo: boolean; zmiana: boolean };
+
 export type NowaOsoba = { imie: string; nazwisko: string; poMezu: string; plec: Plec; ur: string; urMiejsce: string; nieZyje: boolean; zm: string };
 export type Dodanie = { klucz: string; przy: string; jako: Relacja; zwiazek: string; slub: 'tak' | 'nie' | 'nie wiadomo'; slubData: string; osoba: NowaOsoba | null; istniejaca: string };
 /** Czyj jest fakt: osoby albo związku. */

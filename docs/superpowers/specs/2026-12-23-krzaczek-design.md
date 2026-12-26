@@ -90,6 +90,8 @@ Zmiana hasła, sprawdzona na uruchomionym Grampsie 3.27.3 (`POST /api/users/-/pa
 
 Zapomniane hasło: link z Grampsa wymaga skonfigurowanej poczty na serwerze i maila przy koncie, dlatego zamiast niego jest „Ustaw nowe hasło” u administratora. Gramps pozwala na to tylko wobec niższej roli, więc jeden właściciel nie zmieni hasła drugiemu.
 
+Komputer (od 0.11.0, okno od 1000 px szerokości i ponad 500 px wysokości) ma własny układ: logo i menu w górnej belce, szukanie po prawej, karta osoby na prawej połowie, a drzewo na lewej. Drzewo zawsze pokazuje osobę z karty, a po jej zamknięciu na niej zostaje. Telefon i małe okno mają układ z dolnym menu.
+
 Tekst domyślnie jest średni, a w Ustawieniach można go zmniejszyć lub powiększyć. Przyciski mają co najmniej 40 px, a każda ikona w menu ma podpis.
 
 ## Dodawanie i poprawianie osób

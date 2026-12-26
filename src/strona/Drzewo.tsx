@@ -13,15 +13,15 @@ const NIEBIESKIE = ['#c3def5', '#d0e5f7', '#dcebf9', '#e6f1fa', '#eff6fb'];
 const ROZOWE = ['#f8c6d5', '#fad1dd', '#fbdce5', '#fce6ec', '#fdf0f3'];
 const osob = (n: number) => `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'osoby' : 'osób'}`;
 
-export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: string; nav: Nawigacja; typ: Typ; ustawTyp: (t: Typ) => void }) {
+export function Drzewo({ r, srodek, nav, typ, ustawTyp, obok }: { r: Rodzina; srodek: string; nav: Nawigacja; typ: Typ; ustawTyp: (t: Typ) => void; obok: boolean }) {
   const [strona, ustawStrone] = useState<Strona>('');
   const [rozwiniete, ustawRozwiniete] = useState('');
   const [oddalone, ustawOddalone] = useState('');
   const szeroki = typ === 'drzewo' && oddalone === srodek;
-  const waski = innerWidth < 700;
+  const waski = (obok ? innerWidth / 2 : innerWidth) < 700;
   const o = r.osoba(srodek);
   const karta = (id: string) => nav.idz({ osoba: id });
-  const stuk = (id: string) => (id === srodek ? karta(id) : nav.idz({ co: id }));
+  const stuk = (id: string) => (id === srodek || obok ? karta(id) : nav.idz({ co: id }));
 
   const uklad = useMemo(
     () => (typ === 'wachlarz' ? null : ulozDrzewo(r, { typ, srodek, strona, rodzenstwoRozwiniete: rozwiniete === srodek, waski, szeroki })),
@@ -39,7 +39,7 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
 
   return (
     <>
-      <Plotno pudlo={pudlo} klucz={`${typ}|${srodek}|${strona}`} tryb={typ} onStuk={stuk} onStos={() => ustawRozwiniete(srodek)} onOddal={() => ustawOddalone(srodek)}>
+      <Plotno pudlo={pudlo} klucz={`${typ}|${srodek}|${strona}`} tryb={typ} obok={obok} onStuk={stuk} onStos={() => ustawRozwiniete(srodek)} onOddal={() => ustawOddalone(srodek)}>
         {uklad && (
           <>
             <svg class="linie" aria-hidden="true">
@@ -112,10 +112,10 @@ export function Drzewo({ r, srodek, nav, typ, ustawTyp }: { r: Rodzina; srodek: 
         )}
       </header>
 
-      <div class="mini" data-testid="mini">
+      {!obok && <div class="mini" data-testid="mini">
         <div class="t"><b>{nazwa(o)}</b><small>{[r.dopisek(srodek), lata(o)].filter(Boolean).join(', ')}</small></div>
         <button class="g" onClick={() => karta(srodek)}>Otwórz</button>
-      </div>
+      </div>}
     </>
   );
 }

@@ -38,7 +38,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 .linie{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
 .linie>path{fill:none;stroke-width:3.5;stroke-linecap:round}
 .os{position:absolute;left:-60px;top:-66px;width:120px;height:132px;border-radius:24px;background:var(--karta);display:flex;flex-direction:column;align-items:center;padding:9px 4px 0;text-align:center;line-height:1.15;cursor:pointer;transition:transform .38s cubic-bezier(.3,.7,.2,1),opacity .25s}
-.os .av{margin-bottom:5px}.os b{font-weight:700;font-size:17px}.os span{font-size:15px;font-weight:500;white-space:nowrap}.os small{font-size:15px;color:var(--szary)}
+.os .av{margin-bottom:5px;width:42px;height:42px;font-size:15px}.os:has(.dlugie) .av{width:32px;height:32px;font-size:12.5px;margin-bottom:3px}.os b{font-weight:700;font-size:17px}.os span{font-size:15px;font-weight:500;white-space:nowrap}.os small{font-size:15px;color:var(--szary)}
 .os .dlugie{white-space:normal;font-size:12.5px;line-height:1.05;overflow-wrap:break-word;flex:none}
 .os.on{background:var(--sliwka);color:#fff}.os.on small{color:#e9d9e4}
 .os.stos{background:var(--jasny);box-shadow:5px 5px 0 #ead6ca;justify-content:center;padding:0 6px}
@@ -148,3 +148,23 @@ dialog.waski{width:min(34rem,calc(100% - 1.25rem))}.formularz>.f:first-child,.fo
 .konto{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}.konto>div{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}.konto .g{margin-top:0}
 .dane-wejscia{white-space:pre-line;overflow-wrap:anywhere;font-weight:600;user-select:all;margin:.6rem 0}
 .formularz .g.odstep{margin-top:.6rem}
+.logo{display:none}.kolumny,.kolumny>div{display:contents}.kto>.kolko{align-self:flex-start;margin-left:auto}
+/* Komputer: menu w górnej belce, karta osoby na prawej połowie, reszta na lewej. Ta sama granica jest w ekran.ts. */
+@media(min-width:1000px) and (min-height:501px){
+:root{--belka:4.5rem}
+.nav{inset:0 0 auto;transform:none;width:auto;height:var(--belka);border-radius:0;padding:0 1.25rem;display:flex;align-items:center;gap:.25rem;box-shadow:0 1px 12px #4b304717}
+.nav button{padding:0 1.1rem;font-size:1.0625rem;flex:none}
+.nav .logo{display:flex;gap:.7rem;padding:0 .5rem 0 0;margin-right:1.25rem;font-size:1.5rem;font-weight:700;color:var(--sliwka)}.logo img{width:2.5rem;height:2.5rem;display:block}
+.view:not(.plotno){top:var(--belka)}.wrap{padding:1.75rem 2rem 3rem}.wrap.szeroka{max-width:96rem}
+.gora{inset:calc(var(--belka) + 1rem) auto auto 1.25rem;padding:0;margin:0;max-width:none;width:calc(100% - 2.5rem);display:flex;flex-wrap:wrap;gap:.6rem;z-index:9}.gora::before{display:none}
+.gora .pas{display:block;width:min(24rem,100%)}.gora .find{position:fixed;top:calc((var(--belka) - var(--przycisk))/2);right:1.25rem;width:min(28rem,calc(100% - 44rem))}
+.gora .pole{background:var(--jasny);box-shadow:none}
+.mini{left:1.25rem;bottom:1.25rem;transform:none;width:25rem}
+.zoom{position:absolute;top:auto;bottom:1.25rem;right:1.25rem;transform:none}
+.panel{top:var(--belka);width:50%;box-shadow:none;border-left:1px solid #ecd9ce;padding:1.5rem 1.75rem 3rem;container-type:inline-size}
+#krzaczek:has(>.panel) .view{right:50%}#krzaczek:has(>.panel) .gora{width:calc(50% - 2.5rem)}
+.wrap.szeroka .kolumny{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}.wrap.szeroka .kolumny>div{display:grid;gap:1rem}
+#krzaczek:has(>.panel) .wrap .kolumny{grid-template-columns:minmax(0,1fr)}
+.szeroka .pics{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}.szeroka .kafle{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}.szeroka>.lupa,.szeroka>.tabs{max-width:40rem;width:100%}
+@container(min-width:50rem){.panel .kolumny{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.875rem;align-items:start}.panel .kolumny>div{display:grid;gap:.875rem}}
+}

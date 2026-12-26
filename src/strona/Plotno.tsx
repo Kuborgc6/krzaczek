@@ -9,6 +9,8 @@ type Props = {
   /** Zmiana klucza ustawia widok od nowa. */
   klucz: string;
   tryb: 'drzewo' | 'klepsydra' | 'wachlarz';
+  /** Prawą połowę zajmuje karta osoby. */
+  obok: boolean;
   onStuk: (id: string) => void;
   onStos: () => void;
   /** Ktoś oddalił widok, więc jest miejsce na dalszą rodzinę. */
@@ -20,7 +22,7 @@ const niski = () => innerHeight <= 500;
 type Polozenie = { x: number; y: number; k: number };
 
 /** Przesuwanie palcem i myszą, szczypanie, kółko. Stuknięcie rozpoznaje po tym, że palec się nie ruszył. */
-export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }: Props) {
+export function Plotno({ pudlo, klucz, tryb, obok, onStuk, onStos, onOddal, children }: Props) {
   const ekran = useRef<HTMLElement>(null);
   const scena = useRef<HTMLDivElement>(null);
   const v = useRef<Polozenie>({ x: innerWidth / 2, y: innerHeight / 2, k: 1 });
@@ -30,10 +32,11 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }
   const startowe = useRef(1);
   const dopasuj = useRef(false);
 
+  const szer = () => ekran.current?.clientWidth || innerWidth;
   const pokaz = () => {
     const { pudlo: b } = teraz.current;
     const p = v.current;
-    p.x = Math.min(innerWidth - 80 - b.x0 * p.k, Math.max(80 - b.x1 * p.k, p.x));
+    p.x = Math.min(szer() - 80 - b.x0 * p.k, Math.max(80 - b.x1 * p.k, p.x));
     p.y = Math.min(innerHeight - 220 - b.y0 * p.k, Math.max(220 - b.y1 * p.k, p.y));
     if (scena.current) scena.current.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.k})`;
   };
@@ -54,28 +57,42 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }
   const okno = () => {
     // Paski rosną z wielkością tekstu, więc mierzymy je zamiast zgadywać.
     const pasek = (s: string) => document.querySelector(s)?.getBoundingClientRect();
-    return { gora: (pasek('.gora')?.bottom ?? 0) + 12, dol: Math.min(pasek('.mini')?.top ?? innerHeight, pasek('.nav')?.top ?? innerHeight) - 12, szer: innerWidth };
+    // Na komputerze menu jest u góry, więc od dołu nie ogranicza.
+    const doly = [pasek('.mini'), pasek('.nav')].flatMap((r) => (r && r.top > 0 ? [r.top] : []));
+    return { gora: (pasek('.gora')?.bottom ?? 0) + 12, dol: Math.min(innerHeight, ...doly) - 12, szer: szer() };
+  };
+  /** Na komputerze paski stoją w lewych rogach. Gdy drzewo ich nie dotknie, dostaje całą wysokość. */
+  const miejsceNa = (b: Pudlo) => {
+    const o = okno();
+    const belka = document.querySelector('.nav')?.getBoundingClientRect();
+    if (!belka || belka.top > 0) return o;
+    const cale = { ...o, gora: belka.bottom + 12, dol: innerHeight - 12 };
+    const k = Math.min(1.15, (cale.dol - cale.gora) / (b.y1 - b.y0));
+    const wolne = Math.max(...[...document.querySelectorAll('.mini,.gora .tabs,.gora .strona')].map((e) => e.getBoundingClientRect().right));
+    return o.szer / 2 + b.x0 * k > wolne ? cale : o;
   };
   const calosc = () => {
-    const o = okno();
     const { pudlo: b } = teraz.current;
+    const o = miejsceNa(b);
     const k = Math.min((o.szer - (o.szer > 860 ? 170 : 20)) / (b.x1 - b.x0), (o.dol - o.gora) / (b.y1 - b.y0), 1.15);
     jedz(o.szer / 2 - ((b.x0 + b.x1) / 2) * k, (o.gora + o.dol) / 2 - ((b.y0 + b.y1) / 2) * k, k);
   };
   const srodkuj = () => {
     dopasuj.current = false;
-    const o = okno();
     const { pudlo: b, tryb: t } = teraz.current;
+    const o = miejsceNa(b);
     if (niski()) return jedz(innerWidth / 2, t === 'wachlarz' ? o.dol - 60 : (o.gora + o.dol) / 2, startowe.current = t === 'klepsydra' ? 0.62 : 0.74);
     const telefon = innerWidth < 700;
     if (t === 'wachlarz') return telefon ? jedz(innerWidth / 2, o.dol - 90, 0.82) : calosc();
     const miejsce = o.dol - o.gora;
     const wys = b.y1 - b.y0;
-    const k = startowe.current = telefon ? Math.min(1, 0.86 * skala()) : Math.min(1, Math.max(0.64, miejsce / wys));
+    // Osoba stoi na środku, więc liczy się dłuższy bok.
+    const miesci = Math.min(miejsce / wys, (o.szer / 2 - 24) / Math.max(-b.x0, b.x1));
+    const k = startowe.current = telefon ? Math.min(1, 0.86 * skala()) : Math.min(1.15, Math.max(0.64, miesci));
     const y = telefon
       ? Math.min(o.gora + (t === 'klepsydra' ? 242 : miejsce * 0.56), o.dol - 80)
       : Math.max(o.gora, o.gora + (miejsce - wys * k) / 2) - b.y0 * k;
-    jedz(innerWidth / 2, y, k);
+    jedz(o.szer / 2, y, k);
   };
   const przybliz = (f: number, cx: number, cy: number) => {
     cancelAnimationFrame(anim.current);
@@ -92,7 +109,7 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }
     calosc();
   };
 
-  useLayoutEffect(srodkuj, [klucz]);
+  useLayoutEffect(srodkuj, [klucz, obok]);
   // Po dołożeniu dalszej rodziny całość jest większa, więc dopasowujemy jeszcze raz.
   useLayoutEffect(() => {
     if (dopasuj.current) calosc();
@@ -148,8 +165,8 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }
       if (x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); stuk(x); }
     });
     // Klawiatura telefonu zmienia tylko wysokość, wtedy niczego nie przestawiamy.
-    let szer = innerWidth;
-    addEventListener('resize', () => { if (szer !== innerWidth) { szer = innerWidth; srodkuj(); } }, { signal: koniec.signal });
+    let bylo = innerWidth;
+    addEventListener('resize', () => { if (bylo !== innerWidth) { bylo = innerWidth; srodkuj(); } }, { signal: koniec.signal });
     return () => { koniec.abort(); cancelAnimationFrame(anim.current); };
   }, []);
 
@@ -157,8 +174,8 @@ export function Plotno({ pudlo, klucz, tryb, onStuk, onStos, onOddal, children }
     <section class="view plotno" ref={ekran} aria-label="Drzewo rodziny">
       <div class="scena" ref={scena}>{children}</div>
       <div class="zoom">
-        <button class="pm" aria-label="Powiększ" onClick={() => przybliz(1.3, innerWidth / 2, innerHeight / 2)}><Ikona co="plus" /></button>
-        <button class="pm" aria-label="Pomniejsz" onClick={() => przybliz(0.77, innerWidth / 2, innerHeight / 2)}><Ikona co="minus" /></button>
+        <button class="pm" aria-label="Powiększ" onClick={() => przybliz(1.3, szer() / 2, innerHeight / 2)}><Ikona co="plus" /></button>
+        <button class="pm" aria-label="Pomniejsz" onClick={() => przybliz(0.77, szer() / 2, innerHeight / 2)}><Ikona co="minus" /></button>
         <button aria-label="Pokaż całość" onClick={pokazCalosc}><Ikona co="calosc" /></button>
       </div>
     </section>

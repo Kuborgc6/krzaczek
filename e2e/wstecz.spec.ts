@@ -3,15 +3,17 @@ import { karta, wejdz } from './pomoc.ts';
 
 const krok = (p: import('@playwright/test').Page) => p.evaluate(() => (history.state as { krok?: number } | null)?.krok ?? 0);
 
-test('strzałka na karcie zamyka ją, choć obejrzano kilku krewnych', async ({ page }) => {
+test('jedno kliknięcie zamyka kartę, choć obejrzano kilku krewnych', async ({ page }, t) => {
+  const telefon = t.project.name === 'telefon';
   await wejdz(page, '/#/drzewo/and');
   await page.getByTestId('mini').getByRole('button', { name: 'Otwórz' }).click();
   await karta(page).getByRole('button', { name: /Zygmunt Maliszewski ?ojciec/ }).click();
   await karta(page).getByRole('button', { name: /Irena Kalinowska ?żona/ }).click();
   await expect(karta(page).getByRole('heading', { level: 1 })).toHaveText('Irena Kalinowska');
-  await karta(page).getByRole('button', { name: 'Wróć', exact: true }).click();
+  await karta(page).getByRole('button', { name: telefon ? 'Wróć' : 'Zamknij kartę', exact: true }).click();
   await expect(karta(page)).toBeHidden();
-  await expect(page.getByTestId('mini')).toContainText('Andrzej');
+  // Na komputerze drzewo cały czas stało obok karty, więc zostaje na osobie, którą pokazywało.
+  await expect(page.getByTestId('mini')).toContainText(telefon ? 'Andrzej' : 'Irena');
 });
 test('po zamknięciu karty znalezionej osoby drzewo stoi na niej', async ({ page }) => {
   await wejdz(page, '/#/drzewo/and');
@@ -22,7 +24,7 @@ test('po zamknięciu karty znalezionej osoby drzewo stoi na niej', async ({ page
   await expect(karta(page)).toBeHidden();
   await expect(page.getByTestId('mini')).toContainText('Helena');
 });
-test('domek wraca do drzewa z każdego ekranu i czyści drogę', async ({ page }) => {
+test('domek wraca do drzewa z każdego ekranu i czyści drogę', async ({ page }, t) => {
   const bledy = await wejdz(page, '/#/drzewo/and');
   const dom = () => page.getByRole('button', { name: 'Wróć do drzewa' });
   const wDrzewie = async () => {
@@ -35,8 +37,10 @@ test('domek wraca do drzewa z każdego ekranu i czyści drogę', async ({ page }
 
   await expect(dom()).toHaveCount(0);
   await page.getByTestId('mini').getByRole('button', { name: 'Otwórz' }).click();
-  await karta(page).getByRole('button', { name: /Zygmunt Maliszewski ?ojciec/ }).click();
-  await dom().click();
+  if (t.project.name === 'telefon') {
+    await karta(page).getByRole('button', { name: /Zygmunt Maliszewski ?ojciec/ }).click();
+    await dom().click();
+  } else await menu('Krzaczek');
   await wDrzewie();
   await menu('Ustawienia');
   await dom().click();

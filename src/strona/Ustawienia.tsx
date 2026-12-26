@@ -19,15 +19,18 @@ type Props = {
 export function Ustawienia({ r, nav, login, admin, wersja, pobrano, onOdswiez, onWyloguj, zmiany }: Props) {
   return (
     <section class="view">
-      <div class="wrap">
+      <div class="wrap szeroka">
         <div class="gl"><h1>Ustawienia</h1><Dom nav={nav} /></div>
+        <div class="kolumny"><div>
         {zmiany && <ListaZgloszen r={r} nav={nav} zmiany={zmiany} />}
         {zmiany?.admin && <OstatnieZmiany odswiez={onOdswiez} />}
         <Tekst />
         <Start r={r} nav={nav} />
+        </div><div>
         <Konto login={login} admin={admin} onWyloguj={onWyloguj} />
         {admin && <Domownicy />}
         <OAplikacji zapis={!!zmiany} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} />
+        </div></div>
       </div>
     </section>
   );

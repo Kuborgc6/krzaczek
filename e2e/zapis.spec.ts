@@ -18,7 +18,7 @@ const media = (s: Serwer, desc: string) => s.stan.listy.media.find((m) => m.desc
 
 test('kilka plików naraz, opis po kolei, osoba na twarzy, folder', async ({ page, serwer }) => {
   const bledy = await wejdz(page);
-  await expect(page.getByRole('navigation').getByRole('button')).toHaveText(['Drzewo', 'Dokumenty', 'Ustawienia']);
+  await expect(page.getByRole('navigation').locator('button:not(.logo)')).toHaveText(['Drzewo', 'Dokumenty', 'Ustawienia']);
   await page.getByRole('navigation').getByRole('button', { name: 'Dokumenty' }).click();
   await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Dokumenty' })).toHaveAttribute('aria-current', 'page');

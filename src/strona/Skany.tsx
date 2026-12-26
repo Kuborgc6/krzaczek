@@ -37,7 +37,7 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
 
   return (
     <section class="view">
-      <div class="wrap">
+      <div class="wrap szeroka">
         {folder
           ? <div class="gl"><button class="kolko bialy" aria-label="Wróć do wszystkich" onClick={() => nav.wstecz({ co: '' })}><Ikona co="wstecz" /></button><h1>{tytulFolderu(r, folder)}</h1>{dodaj}<Dom nav={nav} /></div>
           : <div class="gl"><h1>Dokumenty</h1>{dodaj}<Dom nav={nav} /></div>}

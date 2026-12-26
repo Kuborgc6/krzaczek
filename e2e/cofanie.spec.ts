@@ -22,7 +22,7 @@ test('pomyłka: pasek „Cofnij” zaraz po usunięciu', async ({ page }) => {
   await expect(okno(page)).toBeHidden();
   await expect(pasek(page)).toContainText('Zapisano');
   const [a, b] = [await pasek(page).boundingBox(), await page.getByRole('navigation').boundingBox()];
-  expect(a!.y + a!.height <= b!.y || a!.x + a!.width <= b!.x).toBe(true);
+  expect(a!.y + a!.height <= b!.y || a!.y >= b!.y + b!.height || a!.x + a!.width <= b!.x).toBe(true);
   await bezPrzewijania(page);
   await pasek(page).getByRole('button', { name: 'Cofnij' }).click();
   await expect(pasek(page)).toContainText('Cofnięte');

@@ -5,6 +5,7 @@ import { useAdres } from './adres.ts';
 import { Ikona, Komunikat } from './drobne.tsx';
 import { Dodaj } from './Dodaj.tsx';
 import { Drzewo, type Typ } from './Drzewo.tsx';
+import { useKomputer } from './ekran.ts';
 import { Forma } from './Forma.tsx';
 import { Karta } from './Karta.tsx';
 import { Logowanie } from './Logowanie.tsx';
@@ -92,7 +93,9 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
   const { co, osoba, skan, forma } = nav.adres;
   const ekran = nav.adres.ekran === 'dodaj' && !zapis ? 'drzewo' : nav.adres.ekran;
   const [typ, ustawTyp] = useState<Typ>('drzewo');
-  const srodek = [ekran === 'drzewo' ? co : '', ostatnia.wez(), drzewo.start].find((x) => r.jest(x)) ?? null;
+  // Na komputerze drzewo stoi obok karty, więc idzie za osobą, którą ona pokazuje.
+  const obok = useKomputer() && ekran === 'drzewo' && r.jest(osoba);
+  const srodek = [obok ? osoba : '', ekran === 'drzewo' ? co : '', ostatnia.wez(), drzewo.start].find((x) => r.jest(x)) ?? null;
   useLayoutEffect(() => {
     if (!srodek || ekran !== 'drzewo') return;
     ostatnia.daj(srodek);
@@ -113,10 +116,10 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
         : ekran === 'dodaj' ? <Dodaj r={r} nav={nav} osoba={co} wysylka={wysylka} />
         : ekran === 'ustawienia' ? <Ustawienia r={r} nav={nav} login={login} admin={admin} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} onWyloguj={onWyloguj} zmiany={zmiany} />
         : srodek
-          ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} />
+          ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} obok={obok} />
           : <Komunikat tytul="Puste drzewo"><p>W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.</p></Komunikat>}
-      <nav class="nav" aria-label="Główne menu">{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
-      {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} />}
+      <nav class="nav" aria-label="Główne menu"><button class="logo" onClick={() => nav.doDrzewa(srodek ?? '')}><img src="/ikona.svg" alt="" />Krzaczek</button>{menu('drzewo', 'Drzewo')}{menu('dokumenty', 'Dokumenty')}{menu('ustawienia', 'Ustawienia')}</nav>
+      {r.jest(osoba) && <Karta r={r} id={osoba} nav={nav} zmiany={zmiany} obok={obok} />}
       {forma && !material && zmiany && r.jest(osoba) && <Forma key={`${osoba}/${forma}`} r={r} id={osoba} forma={forma} nav={nav} odswiez={onOdswiez} zaproponuj={zmiany.admin ? null : (p) => zmiany.zaproponuj(osoba, p)} />}
       {material && <Podglad key={material.id} r={r} m={material} nav={nav} zmiany={zmiany} wyslane={wysylka.pliki.map((p) => p.id)} />}
       {zmiany?.admin && <Pasek odswiez={onOdswiez} />}

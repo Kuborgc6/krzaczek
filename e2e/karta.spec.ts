@@ -44,7 +44,7 @@ test('fakty, rodzeństwo przyrodnie, związek bez ślubu', async ({ page }) => {
   await expect(k.getByText('Związek bez ślubu')).toBeVisible();
   await expect(k.getByText(/partnerka/)).toBeVisible();
 });
-test('z karty do krewnego, do drzewa i z powrotem', async ({ page }) => {
+test('z karty do krewnego, do drzewa i z powrotem', async ({ page }, t) => {
   await wejdz(page, '/#/drzewo/and');
   await page.getByTestId('mini').getByRole('button', { name: 'Otwórz' }).click();
   await karta(page).getByRole('button', { name: /Zygmunt Maliszewski ?ojciec/ }).click();
@@ -54,7 +54,8 @@ test('z karty do krewnego, do drzewa i z powrotem', async ({ page }) => {
   await expect(page.getByTestId('mini')).toContainText('Andrzej');
   await page.goForward();
   await expect(karta(page).getByRole('heading', { level: 1 })).toHaveText('Zygmunt Maliszewski');
-  await karta(page).getByRole('button', { name: 'Pokaż w drzewie' }).click();
+  // Na komputerze drzewo stoi obok i samo idzie za kartą.
+  await karta(page).getByRole('button', { name: t.project.name === 'telefon' ? 'Pokaż w drzewie' : 'Zamknij kartę' }).click();
   await expect(karta(page)).toBeHidden();
   await expect(page.getByTestId('mini')).toContainText('Zygmunt');
 });

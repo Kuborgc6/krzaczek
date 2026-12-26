@@ -17,7 +17,9 @@ function Wiersz({ typ, f, id, nav, onPopraw }: { typ: string; f: Fakt | null; id
 
 const Popraw = ({ co, onClick }: { co: string; onClick: () => void }) => <button class="kolko maly" aria-label={`Popraw: ${co}`} onClick={onClick}><Ikona co="popraw" /></button>;
 
-export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Nawigacja; zmiany: Zmiany | null }) {
+/** `obok`: karta stoi obok drzewa, które pokazuje tę samą osobę, więc zamknięcie zostawia drzewo na niej. */
+export function Karta({ r, id, nav, zmiany, obok }: { r: Rodzina; id: string; nav: Nawigacja; zmiany: Zmiany | null; obok: boolean }) {
+  const zamknij = () => (obok ? nav.doDrzewa(id) : nav.wstecz({ osoba: '' }));
   const panel = useRef<HTMLElement>(null);
   useEffect(() => { panel.current?.scrollTo(0, 0); panel.current?.focus(); }, [id]);
   const o = r.osoba(id);
@@ -36,17 +38,18 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
   const bezOpisu = (f: Fakt | null) => f && { ...f, opis: '' };
 
   return (
-    <aside class="panel" aria-label="Karta osoby" ref={panel} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') nav.wstecz({ osoba: '' }); }}>
-      <div class="acts rozstrzel">
+    <aside class="panel" aria-label="Karta osoby" ref={panel} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') zamknij(); }}>
+      {!obok && <div class="acts rozstrzel">
         <div class="acts">
-          <button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ osoba: '' })}><Ikona co="wstecz" /></button>
+          <button class="kolko bialy" aria-label="Wróć" onClick={zamknij}><Ikona co="wstecz" /></button>
           <Dom nav={nav} />
         </div>
         <button class="g j bialy" onClick={() => nav.doDrzewa(id)}>Pokaż w drzewie</button>
-      </div>
-      <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div></div>
+      </div>}
+      <div class="kto"><Awatar o={o} /><div><h1>{nazwa(o)}</h1><p>{r.dopisek(id)}</p>{o.inne.length > 0 && <p class="sz">także: {o.inne.join(', ')}</p>}</div>{obok && <button class="kolko bialy" aria-label="Zamknij kartę" onClick={zamknij}><Ikona co="zamknij" /></button>}</div>
       {zmiany && <div class="acts"><button class="g" onClick={() => forma('bliski')}>Dodaj bliskiego</button><button class="g j bialy" onClick={() => forma('dane')}>Popraw imię i nazwisko</button></div>}
       {zmiany && propozycje.length > 0 && <div class="karta"><h2>{admin ? 'Propozycje domowników' : 'Twoje propozycje'}</h2>{propozycje.map((x) => <JednaPropozycja key={x.id} r={r} x={x} zmiany={zmiany} nav={nav} naKarcie />)}</div>}
+      <div class="kolumny"><div>
       <div class="karta">
         <h2>Fakty</h2>
         <Wiersz id={id} nav={nav} typ="Urodziny" f={bezOpisu(o.ur)} onPopraw={popraw(o.ur, 'Birth')} />
@@ -61,6 +64,7 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
           {rodzice.length === 1 && <p class="sz">Drugi rodzic nieznany</p>}
         </div>
       )}
+      </div><div>
       {zwiazki.length > 0 && (
         <div class="karta">
           <h2>{wiele ? 'Związki i dzieci' : 'Związek i dzieci'}</h2>
@@ -89,6 +93,7 @@ export function Karta({ r, id, nav, zmiany }: { r: Rodzina; id: string; nav: Naw
           {rodzenstwo.map((s) => wiersz(s.id, s.przyrodnie ? rola(s.id, 'brat przyrodni', 'siostra przyrodnia', 'rodzeństwo przyrodnie') : rola(s.id, 'brat', 'siostra', 'rodzeństwo')))}
         </div>
       )}
+      </div></div>
       <h2>Dokumenty</h2>
       {skany.length
         ? <div class="pics">{skany.slice(0, PROG).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ osoba: id, skan: m.id })} />)}</div>

@@ -160,3 +160,21 @@ test('oglądana osoba zapisuje się razem z ekranem, nie chwilę po nim', async 
   await page.keyboard.press('Enter');
   expect(await wynik).toContain('zyg');
 });
+
+for (const tekst of ['sredni', 'najwiekszy']) test(`dwuczłonowe nazwisko nie chowa roku pod znaczkiem, tekst: ${tekst}`, async ({ page }) => {
+  await page.addInitScript((t) => localStorage.setItem('krzaczek:tekst', t), tekst);
+  await page.route('**/api/drzewo', async (r) => {
+    const o = await r.fetch();
+    if (!o.ok()) return r.fulfill({ response: o });
+    const d = (await o.json()) as { osoby: { id: string; nazwisko: string }[] };
+    d.osoby.find((x) => x.id === 'zyg')!.nazwisko = 'Kwiatkowska-Maliszewska';
+    await r.fulfill({ json: d });
+  });
+  await wejdz(page, '/#/drzewo/and');
+  // Znaczek „+N” zakrywa 15 ze 132 px karty.
+  const gdzieRok = await osoba(page, 'zyg').evaluate((e) => {
+    const k = e.getBoundingClientRect();
+    return (e.querySelector('small')!.getBoundingClientRect().bottom - k.top) / k.height;
+  });
+  expect(gdzieRok).toBeLessThanOrEqual(117.5 / 132);
+});

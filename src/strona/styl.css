@@ -148,7 +148,7 @@ dialog.waski{width:min(34rem,calc(100% - 1.25rem))}.formularz>.f:first-child,.fo
 .konto{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}.konto>div{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}.konto .g{margin-top:0}
 .dane-wejscia{white-space:pre-line;overflow-wrap:anywhere;font-weight:600;user-select:all;margin:.6rem 0}
 .formularz .g.odstep{margin-top:.6rem}
-.logo{display:none}.kolumny,.kolumny>div{display:contents}.kto>.kolko{align-self:flex-start;margin-left:auto}
+.nav .logo{display:none}.kolumny,.kolumny>div{display:contents}.kto>.kolko{align-self:flex-start;margin-left:auto}
 /* Komputer: menu w górnej belce, karta osoby na prawej połowie, reszta na lewej. Ta sama granica jest w ekran.ts. */
 @media(min-width:1000px) and (min-height:501px){
 :root{--belka:4.5rem}

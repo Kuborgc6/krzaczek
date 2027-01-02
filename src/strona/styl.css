@@ -95,6 +95,9 @@ a.g{display:inline-flex;align-items:center;justify-content:center;text-decoratio
 .g:disabled{opacity:.6;cursor:default}.g.j{background:var(--jasny);color:var(--tekst)}.kolko.bialy,.g.bialy{background:var(--karta)}
 .rozstrzel{justify-content:space-between}.gl h2{flex:1}.obok{display:grid;gap:0.875rem}.chip.jasny{background:var(--jasny)}
 .panel:focus{outline:none}
+/* Karta rusza tylko przy otwarciu, przejście do krewnego zmienia samą treść. */
+.panel{animation:karta-dol .28s cubic-bezier(.2,.8,.2,1)}@keyframes karta-dol{from{transform:translateY(100%)}}@keyframes karta-bok{from{transform:translateX(100%)}}
+@media(min-width:861px),(max-height:500px){.panel{animation-name:karta-bok}}
 .os{animation:wejdz .25s}@keyframes wejdz{from{opacity:0}}
 .os span,.os b{max-width:100%;overflow:hidden;text-overflow:ellipsis}.os b{white-space:nowrap}
 .av{position:relative}.av img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover}

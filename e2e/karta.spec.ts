@@ -59,3 +59,14 @@ test('z karty do krewnego, do drzewa i z powrotem', async ({ page }, t) => {
   await expect(karta(page)).toBeHidden();
   await expect(page.getByTestId('mini')).toContainText('Zygmunt');
 });
+test('karta wjeżdża przy otwarciu, a przy przejściu do krewnego stoi', async ({ page }, t) => {
+  await wejdz(page, '/#/drzewo/and');
+  await page.evaluate(() => { const w = window as unknown as { ruch: string[] }; w.ruch = []; document.addEventListener('animationstart', (e) => { if (e.animationName.startsWith('karta-')) w.ruch.push(e.animationName); }); });
+  const ruch = () => page.evaluate(() => (window as unknown as { ruch: string[] }).ruch);
+  await page.getByTestId('mini').getByRole('button', { name: 'Otwórz' }).click();
+  await expect.poll(ruch).toEqual([t.project.name === 'telefon' ? 'karta-dol' : 'karta-bok']);
+  await karta(page).getByRole('button', { name: /Zygmunt Maliszewski ?ojciec/ }).click();
+  await expect(karta(page).getByRole('heading', { level: 1 })).toHaveText('Zygmunt Maliszewski');
+  expect(await ruch()).toHaveLength(1);
+  expect(await page.evaluate(() => [document.scrollingElement!.scrollLeft, document.scrollingElement!.scrollTop, document.body.scrollLeft, document.body.scrollTop])).toEqual([0, 0, 0, 0]);
+});

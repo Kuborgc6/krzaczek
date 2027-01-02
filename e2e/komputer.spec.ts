@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bezPrzewijania, karta, osoba, stuknij, wejdz } from './pomoc.ts';
+import { bezPrzewijania, karta, kartaStoi, osoba, stuknij, wejdz } from './pomoc.ts';
 
 test.beforeEach(({}, t) => test.skip(t.project.name !== 'komputer', 'układ na komputer'));
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -28,6 +28,7 @@ test('górna belka: logo i menu z lewej, szukanie z prawej', async ({ page }) =>
 test('karta zajmuje prawą połowę, a drzewo ustawia się w lewej', async ({ page }) => {
   const bledy = await wejdz(page, '/#/drzewo/and');
   await stuknij(page, 'and');
+  await kartaStoi(page);
   const k = await pole(karta(page));
   const belka = await pole(page.getByRole('navigation'));
   expect([k.x, k.width, k.y]).toEqual([720, 720, belka.height]);

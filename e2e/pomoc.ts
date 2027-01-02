@@ -13,6 +13,11 @@ export async function wejdz(page: Page, adres = '/', login = 'tata', haslo = 'og
 }
 export const osoba = (page: Page, id: string) => page.locator(`[data-p="${id}"]`);
 export const karta = (page: Page) => page.getByRole('complementary', { name: 'Karta osoby' });
+/** Karta wjeżdża przy otwarciu. Przed mierzeniem czekamy, aż stanie. */
+export const kartaStoi = async (page: Page) => {
+  await expect(karta(page)).toBeVisible();
+  await karta(page).evaluate((k) => Promise.all(k.getAnimations().map((a) => a.finished)));
+};
 /** Kliknięcie w środek karty w drzewie, tak jak palcem. */
 export async function stuknij(page: Page, id: string) {
   await page.waitForTimeout(500);

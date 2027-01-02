@@ -1,5 +1,5 @@
 import { expect, test as baza, type Page } from '@playwright/test';
-import { bezPrzewijania, karta, wejdz } from './pomoc.ts';
+import { bezPrzewijania, karta, kartaStoi, wejdz } from './pomoc.ts';
 import { postawRodzine } from './rodzina.ts';
 
 type Serwer = Awaited<ReturnType<typeof postawRodzine>>;
@@ -76,6 +76,7 @@ test('ptaszek i ołówek mieszczą się przy największym tekście', async ({ pa
   await bezPrzewijania(page);
   await okno(page).getByRole('button', { name: 'Zapisz', exact: true }).click();
   await page.goto('/#/drzewo/mic/osoba/mic');
+  await kartaStoi(page);
   const p = karta(page).getByRole('button', { name: 'Potwierdzone skanem: Urodziny' });
   const [a, b] = [(await p.boundingBox())!, (await karta(page).getByRole('button', { name: /^Popraw: Urodziny/ }).boundingBox())!];
   expect([a.width >= 40, a.height >= 40, a.x + a.width <= b.x + 0.5 || a.y + a.height <= b.y + 0.5]).toEqual([true, true, true]);

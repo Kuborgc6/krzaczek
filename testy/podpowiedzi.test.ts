@@ -16,3 +16,9 @@ test('ramka wokół twarzy: kwadrat w pikselach, liczby całkowite, nie wychodzi
     expect(r.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) && r[0] < r[2] && r[1] < r[3]).toBe(true);
   }
 });
+test('własne foldery są zawsze pod ręką, także puste', () => {
+  const uzywane = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  expect(podpowiedzi('Ślub', uzywane, ['Listy z wojska'], ['Listy z wojska', 'Album'])).toEqual(['Śluby', 'Album', 'A', 'B', 'C', 'D']);
+  const duzo = uzywane.map((x) => `Folder ${x}`);
+  expect(podpowiedzi('', [], [], duzo)).toEqual(duzo);
+});

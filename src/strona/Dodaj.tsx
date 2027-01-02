@@ -8,8 +8,9 @@ import type { Wysylka } from './wysylka.ts';
 const PLIKI = 'image/jpeg,image/png,image/webp,image/tiff,application/pdf';
 const STAN = { czeka: 'Czeka', idzie: 'Wysyłam…', gotowe: 'Zapisany', byl: 'Już jest w drzewie', blad: '' };
 
-export function Dodaj({ r, nav, osoba, wysylka: w }: { r: Rodzina; nav: Nawigacja; osoba: string; wysylka: Wysylka }) {
-  const kto = osoba.startsWith('p:') && r.jest(osoba.slice(2)) ? osoba.slice(2) : '';
+export function Dodaj({ r, nav, skad, wysylka: w }: { r: Rodzina; nav: Nawigacja; skad: string; wysylka: Wysylka }) {
+  const kto = skad.startsWith('p:') && r.jest(skad.slice(2)) ? skad.slice(2) : '';
+  const folder = skad.startsWith('l:') ? skad.slice(2) : '';
   const ile = (s: string) => w.pliki.filter((p) => p.stan === s).length;
   const zapisane = ile('gotowe');
   const zle = ile('blad');
@@ -17,13 +18,14 @@ export function Dodaj({ r, nav, osoba, wysylka: w }: { r: Rodzina; nav: Nawigacj
   return (
     <section class="view">
       <div class="wrap">
-        <div class="gl"><button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ ekran: 'dokumenty', co: osoba })}><Ikona co="wstecz" /></button><h1>Dodaj</h1><Dom nav={nav} /></div>
+        <div class="gl"><button class="kolko bialy" aria-label="Wróć" onClick={() => nav.wstecz({ ekran: 'dokumenty', co: skad })}><Ikona co="wstecz" /></button><h1>Dodaj</h1><Dom nav={nav} /></div>
         <div class="karta wybor">
           <h2>Zdjęcia i dokumenty</h2>
           {kto && <p>Od razu podpiszę: <b>{nazwa(r.osoba(kto))}</b></p>}
+          {folder && <p>Od razu trafią do folderu: <b>{folder}</b></p>}
           <p class="sz">Możesz wybrać kilka naraz. Najpierw się zapiszą, potem opiszesz je po kolei.</p>
           <label class="g"><Ikona co="plus" />Wybierz pliki
-            <input type="file" multiple accept={PLIKI} onChange={(e) => { w.dodaj([...(e.currentTarget.files ?? [])], kto); e.currentTarget.value = ''; }} />
+            <input type="file" multiple accept={PLIKI} onChange={(e) => { w.dodaj([...(e.currentTarget.files ?? [])], { osoba: kto, folder }); e.currentTarget.value = ''; }} />
           </label>
           <p class="sz">JPG, PNG, WEBP, TIFF lub PDF, każdy do {PLIK_MB} MB.</p>
         </div>

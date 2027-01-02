@@ -48,12 +48,12 @@ function kadruj(img: HTMLImageElement, r: Kadr['rect']): Record<string, string> 
   return { width: p(w), height: p(h), left: `-${p(od(r[0], r[2], w))}`, top: `-${p(od(r[1], r[3], h))}` };
 }
 
-export function WierszOsoby({ r, id, rola, onClick }: { r: Rodzina; id: string; rola?: string; onClick: () => void }) {
+export function WierszOsoby({ r, id, rola, widoczni, onClick }: { r: Rodzina; id: string; rola?: string; widoczni?: string[]; onClick: () => void }) {
   const o = r.osoba(id);
   return (
     <button type="button" class="rz" onClick={onClick}>
       <Awatar o={o} />
-      <span class="t"><b>{nazwa(o)}</b><small>{[rola, r.dopisek(id), lata(o)].filter(Boolean).join(', ')}</small></span>
+      <span class="t"><b>{nazwa(o)}</b><small>{[rola, r.dopisek(id, widoczni), lata(o)].filter(Boolean).join(', ')}</small></span>
     </button>
   );
 }

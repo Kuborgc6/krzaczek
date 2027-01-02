@@ -203,3 +203,75 @@ test('po zapisie drzewo jest świeże, nawet gdy pobieranie zaczęło się przed
   await stare;
   expect((await skan('m1')).opis).toBe('Po zmianie');
 });
+
+describe('własny folder', () => {
+  const zaloz = (c: string, nazwa: unknown) => zapytaj(c, 'POST', '/api/foldery', { nazwa });
+  const usun = (c: string, nazwa: string) => zapytaj(c, 'DELETE', `/api/foldery?${new URLSearchParams({ nazwa })}`);
+  const foldery = async () => (await drzewo()).foldery;
+  const wFolderze = async (e: string) => (await drzewo()).materialy.filter((m) => m.etykiety.includes(e)).map((m) => m.id);
+
+  test('zakłada go domownik, drugi raz nic się nie dubluje', async () => {
+    expect(await zaloz(tata, '  Listy   z wojska ')).toEqual({ kod: 201, d: { nazwa: 'Listy z wojska' } });
+    expect(await foldery()).toEqual(['Listy z wojska']);
+    const ile = zmiany().length;
+    expect(await zaloz(jj, 'listy z WOJSKA')).toEqual({ kod: 201, d: { nazwa: 'Listy z wojska' } });
+    expect(zmiany()).toHaveLength(ile);
+  });
+  test('nazwa istniejącej etykiety bierze jej pisownię i skany', async () => {
+    expect((await zaloz(tata, 'święta')).d).toEqual({ nazwa: 'Święta' });
+    expect(await foldery()).toEqual(['Święta']);
+    expect(await wFolderze('Święta')).toEqual(['m2']);
+  });
+  test('złe nazwy i konto tylko do oglądania niczego nie zapisują', async () => {
+    for (const n of ['', '   ', 'x'.repeat(41), 'krzaczek:do-opisania', 'dokument', 7, null]) expect([n, (await zaloz(tata, n)).kod]).toEqual([n, 400]);
+    expect((await zaloz(await ciastko('gosc', 'gosc-test'), 'Listy')).kod).toBe(403);
+    expect(zmiany()).toEqual([]);
+  });
+  test('przerwane zakładanie można powtórzyć', async () => {
+    p.gramps.stan.zepsuj = ['POST tags'];
+    expect((await zaloz(tata, 'Listy')).kod).toBe(503);
+    expect((await zaloz(tata, 'Listy')).kod).toBe(201);
+    expect(p.gramps.stan.listy.tags.filter((t) => /listy/i.test(t.name)).map((t) => t.name).sort()).toEqual(['Listy', 'krzaczek:folder:Listy']);
+  });
+  test('skan wysłany do folderu od razu w nim jest i nadal czeka na opis', async () => {
+    await zaloz(tata, 'Listy');
+    const { d } = await wyslij(tata, JPG, '?folder=Listy');
+    expect(await skan(d.id)).toMatchObject({ doOpisania: true, etykiety: ['Listy'] });
+  });
+  test('skan, który już był w drzewie, trafia do folderu, a opis i reszta zostają', async () => {
+    const { d } = await wyslij(tata, JPG);
+    const przed = await skan(d.id);
+    await zapytaj(tata, 'PUT', `/api/skany/${d.id}`, opis({ zmiana: przed.zmiana }));
+    expect((await wyslij(tata, JPG, '?folder=Listy')).d.byl).toBe(true);
+    expect(await skan(d.id)).toMatchObject({ opis: 'Ślub Zygmunta i Ireny', doOpisania: false, etykiety: ['Śluby', 'Listy'] });
+    const ile = zmiany().length;
+    await wyslij(tata, JPG, '?folder=listy');
+    expect(zmiany().slice(ile).filter((x) => x.startsWith('PUT'))).toEqual([]);
+  });
+  test('zła nazwa folderu przy wysyłaniu niczego nie zapisuje', async () => {
+    expect((await wyslij(tata, JPG, '?folder=krzaczek:x')).kod).toBe(400);
+    expect(zmiany()).toEqual([]);
+  });
+  test('usuwa tylko administrator, a skany i ich etykiety zostają', async () => {
+    await zaloz(tata, 'Święta');
+    const r = await usun(tata, 'Święta');
+    expect([r.kod, r.d]).toEqual([403, { blad: expect.stringContaining('administrator') }]);
+    expect((await usun(jj, 'Święta')).kod).toBe(200);
+    expect(await foldery()).toEqual([]);
+    expect(await wFolderze('Święta')).toEqual(['m2']);
+    expect((await usun(jj, 'Święta')).kod).toBe(404);
+  });
+  test('założenie i usunięcie da się cofnąć, a folder nie trafia do kosza skanów i osób', async () => {
+    const lista = async (q = '') => (await zapytaj(jj, 'GET', `/api/zmiany${q}`)).d as { id: string; co: string }[];
+    const cofnij = async () => zapytaj(jj, 'POST', `/api/zmiany/${(await lista())[0]!.id}/cofnij`, {});
+    await zaloz(tata, 'Listy');
+    expect((await lista())[0]!.co).toBe('Założono folder: Listy');
+    expect((await cofnij()).kod).toBe(200);
+    expect(await foldery()).toEqual([]);
+    await zaloz(jj, 'Listy');
+    await usun(jj, 'Listy');
+    expect(await lista('?kosz')).toEqual([]);
+    expect((await cofnij()).kod).toBe(200);
+    expect(await foldery()).toEqual(['Listy']);
+  });
+});

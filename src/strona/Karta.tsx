@@ -24,8 +24,8 @@ export function Karta({ r, id, nav, zmiany, obok }: { r: Rodzina; id: string; na
   useEffect(() => { panel.current?.scrollTo(0, 0); panel.current?.focus(); }, [id]);
   const o = r.osoba(id);
   const rola = (x: string, m: string, k: string, n: string) => ({ m, k, '?': n })[r.osoba(x).plec];
-  const wiersz = (x: string, rl: string) => <WierszOsoby key={x} r={r} id={x} rola={rl} onClick={() => nav.idz({ osoba: x })} />;
   const rodzice = r.rodzice(id);
+  const wiersz = (x: string, rl: string) => <WierszOsoby key={x} r={r} id={x} rola={rl} widoczni={[id, ...rodzice]} onClick={() => nav.idz({ osoba: x })} />;
   const zwiazki = r.partnerzy(id);
   const wiele = zwiazki.length > 1;
   const rodzenstwo = r.rodzenstwo(id);

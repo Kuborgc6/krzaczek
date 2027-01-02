@@ -27,3 +27,14 @@ test('szukanie po opisie, osobie, roku, rodzaju i etykiecie', () => {
   expect(id('swieta')).toEqual(['m2']);
   expect(id('')).toHaveLength(8);
 });
+test('własny folder widać od razu, pusty też, i nie dubluje się z tym, który powstał sam', () => {
+  const s = maliszewscy();
+  for (const n of ['krzaczek:folder:Listy z wojska', 'krzaczek:folder:Śluby']) s.tags.push({ handle: n.length.toString(), name: n });
+  const x = new Rodzina(zbudujDrzewo(s, 'and'));
+  expect(x.drzewo.foldery.toSorted()).toEqual(['Listy z wojska', 'Śluby']);
+  expect(foldery(x)).toEqual([
+    { klucz: 'l:Śluby', tytul: 'Śluby', ile: 4 },
+    { klucz: 'l:Listy z wojska', tytul: 'Listy z wojska', ile: 0 },
+    { klucz: 'p:zyg', tytul: 'Zygmunt Maliszewski', osoba: 'zyg', ile: 4 },
+  ]);
+});

@@ -74,6 +74,8 @@ svg.ik{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.9
 .mal{border-left:6px solid;border-radius:6px;padding-left:0.875rem;margin-top:0.875rem}
 .kafle{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:0.625rem}
 .kafel{min-height:7rem;border-radius:1.625rem;padding:0.875rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.625rem;text-align:left;font-weight:600;line-height:1.2}
+.waska{width:100%;max-width:35rem}
+.kafel.nowy{border:2px dashed #d9bfb1;background:none}
 .kafel>span:first-child{display:flex;justify-content:space-between;align-items:center;font-size:1.3125rem;font-weight:700}
 .kafel .w{width:2.625rem;height:2.625rem;border-radius:0.875rem;background:#fffaf7;display:grid;place-items:center;overflow:hidden}
 .kafel .w .av{width:2.625rem;height:2.625rem;border-radius:0.875rem}

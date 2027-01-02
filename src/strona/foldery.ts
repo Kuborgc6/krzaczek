@@ -20,10 +20,12 @@ export function tytulFolderu(r: Rodzina, klucz: string): string {
 }
 
 export function foldery(r: Rodzina, prog = PROG): Folder[] {
-  const ile = new Map<string, number>();
+  // Własny folder jest od razu, nawet pusty.
+  const wlasne = new Set(r.drzewo.foldery.map((e) => `l:${e}`));
+  const ile = new Map<string, number>([...wlasne].map((k) => [k, 0]));
   for (const m of r.drzewo.materialy)
     for (const k of [...m.etykiety.map((e) => `l:${e}`), ...m.osoby.map((o) => `p:${o.id}`)]) ile.set(k, (ile.get(k) ?? 0) + 1);
-  return [...ile].filter(([, n]) => n >= prog)
+  return [...ile].filter(([k, n]) => n >= prog || wlasne.has(k))
     .map(([klucz, n]) => ({ klucz, tytul: tytulFolderu(r, klucz), ...(klucz.startsWith('p:') && { osoba: klucz.slice(2) }), ile: n }))
     .sort((a, b) => Number(!!a.osoba) - Number(!!b.osoba) || b.ile - a.ile || a.tytul.localeCompare(b.tytul, 'pl'));
 }

@@ -7,7 +7,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { czytajDate, zapisDaty, type DataGrampsa } from '../wspolne/daty.ts';
 import { PLIK_MB } from '../wspolne/pliki.ts';
-import type { Propozycja, Ramka, Zgloszenie } from '../wspolne/typy.ts';
+import { FOLDER, type Propozycja, type Ramka, type Zgloszenie } from '../wspolne/typy.ts';
 import { sprawdzZmianyDowodow, ustawDowod, type ZmianaDowodu } from './dowody.ts';
 import type { Dziennik, Kto, Opisz } from './dziennik.ts';
 import { BladGrampsa, type Gramps } from './gramps.ts';
@@ -62,6 +62,13 @@ export function sprawdzOpis(x: unknown): Opis {
       return { id, rect: rect as Ramka | null };
     }),
   };
+}
+/** Nazwa folderu jest też etykietą, więc obowiązują ją te same zasady. */
+export function sprawdzFolder(x: unknown): string {
+  const n = typeof x === 'string' ? jednaLinia(x) : '';
+  if (!n || n.length > 40) throw zle('Nazwa folderu może mieć od 1 do 40 znaków.');
+  if (taSama(n, 'Dokument') || n.toLowerCase().startsWith(TECHNICZNE)) throw zle('Tej nazwy używa już sam Krzaczek. Wybierz inną.');
+  return n;
 }
 const jestRamka = (r: unknown): r is Ramka =>
   Array.isArray(r) && r.length === 4 && r.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) && r[0] < r[2] && r[1] < r[3];
@@ -129,7 +136,7 @@ export class Zapis {
     return this.poKolei(kto, (opisz) => this.#dziennik.cofnij(kto, id, opisz));
   }
 
-  async wyslij(kto: Kto, tresc: ReadableStream<Uint8Array> | null, o: { osoba: string; opis: string }): Promise<{ id: string; byl: boolean }> {
+  async wyslij(kto: Kto, tresc: ReadableStream<Uint8Array> | null, o: { osoba: string; opis: string; folder: string }): Promise<{ id: string; byl: boolean }> {
     const { dostep } = kto;
     const kat = await mkdtemp(join(tmpdir(), 'krzaczek-'));
     const plik = join(kat, randomBytes(8).toString('hex'));
@@ -156,10 +163,12 @@ export class Zapis {
         const id = stare?.handle ?? (await this.#g.wyslijPlik(dostep, await openAsBlob(plik, { type: mime }), mime));
         // Bez opisu i etykiet znaczy: nowy albo przerwany wcześniej w połowie.
         const nowy = !stare || (!stare.desc && !stare.tag_list.length);
-        if (nowy) {
-          const tag = await this.#tag(dostep, DO_OPISANIA);
+        const tagi: string[] = [];
+        if (nowy) tagi.push(await this.#tag(dostep, DO_OPISANIA));
+        if (o.folder) tagi.push(await this.#tag(dostep, o.folder));
+        if (tagi.some((t) => !stare?.tag_list.includes(t))) {
           const { obiekt: m, wersja } = await this.#g.wez<Rekord>(dostep, 'media', id);
-          await this.#g.zmien(dostep, 'media', id, { ...m, desc: m.desc || jednaLinia(o.opis).slice(0, 500), tag_list: [...m.tag_list, tag] }, wersja);
+          await this.#g.zmien(dostep, 'media', id, { ...m, ...(nowy && { desc: m.desc || jednaLinia(o.opis).slice(0, 500) }), tag_list: [...new Set([...m.tag_list, ...tagi])] }, wersja);
         }
         if (o.osoba) await this.#podpis(dostep, o.osoba, id, null);
         return { id, byl: !nowy };
@@ -201,6 +210,27 @@ export class Zapis {
       opisz(`Usunięto skan: ${m.desc || 'bez opisu'}`);
       await this.#g.usun(dostep, 'media', id);
       for (const z of await this.#zgloszenia(dostep)) if (z.rodzaj === 'skan' && z.cel === id) await this.#g.usun(dostep, 'notes', z.id);
+    });
+  }
+
+  /** Zwraca nazwę w pisowni, której rodzina już używa. Założenie tego samego folderu drugi raz niczego nie zmienia. */
+  zalozFolder(kto: Kto, nazwa: string): Promise<string> {
+    return this.poKolei(kto, async (opisz) => {
+      const { name } = await this.#etykieta(kto.dostep, nazwa);
+      opisz(`Założono folder: ${name}`);
+      await this.#tag(kto.dostep, FOLDER + name);
+      return name;
+    });
+  }
+
+  /** Znika tylko znacznik folderu. Skany i ich etykiety zostają. */
+  usunFolder(kto: Kto, nazwa: string): Promise<void> {
+    return this.poKolei(kto, async (opisz) => {
+      // Słowo „Usunięto” kieruje do kosza, a tam trafiają tylko skany, osoby i fakty.
+      opisz(`Zlikwidowano folder: ${nazwa}`);
+      const t = (await this.#g.lista<Tag>(kto.dostep, 'tags')).find((x) => taSama(x.name, FOLDER + nazwa));
+      if (!t) throw new BladGrampsa('brak');
+      await this.#g.usun(kto.dostep, 'tags', t.handle);
     });
   }
 
@@ -246,10 +276,11 @@ export class Zapis {
     return n.flatMap((x) => zTekstu(x.handle, x.text.string) ?? []);
   }
 
-  async #tag(dostep: string, nazwa: string): Promise<string> {
-    const jest = (await this.#g.lista<Tag>(dostep, 'tags')).find((t) => taSama(t.name, nazwa));
-    return jest?.handle ?? this.#g.dodaj(dostep, 'tags', { _class: 'Tag', name: nazwa, color: '#A33E26', priority: 0 });
+  async #etykieta(dostep: string, name: string): Promise<Tag> {
+    const jest = (await this.#g.lista<Tag>(dostep, 'tags')).find((t) => taSama(t.name, name));
+    return jest ?? { name, handle: await this.#g.dodaj(dostep, 'tags', { _class: 'Tag', name, color: '#A33E26', priority: 0 }) };
   }
+  #tag = async (dostep: string, nazwa: string) => (await this.#etykieta(dostep, nazwa)).handle;
 
   /** Podpis osoby na skanie mieszka w Grampsie przy osobie. Gdy ktoś ją właśnie zmienił, bierzemy świeży wpis. */
   async #podpis(dostep: string, osoba: string, skan: string, rect: Ramka | null | 'usun'): Promise<void> {

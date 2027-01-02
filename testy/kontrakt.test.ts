@@ -130,6 +130,39 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     expect({ ...(await gramps.wez<object>(konto.dostep, 'people', b)).obiekt, change: 0 }).toEqual({ ...wpis, change: 0 });
   });
 
+  test('własny folder: założenie przez domownika, skan w środku, usunięcie i cofnięcie', async () => {
+    const editor = await wejdz('editor');
+    const owner = await wejdz('owner');
+    const drzewo = async () => (await (await editor('/api/drzewo?swieze')).json()) as Drzewo;
+    const cofnij = async () => {
+      const [z] = (await (await owner('/api/zmiany')).json()) as { id: string }[];
+      const w = await owner(`/api/zmiany/${z!.id}/cofnij`, { method: 'POST', body: '{}' });
+      expect(w.status, await w.text()).toBe(200);
+    };
+    const przed = await drzewo();
+    const w = await editor('/api/foldery', { method: 'POST', body: JSON.stringify({ nazwa: 'Próba folderu Ąę' }) });
+    expect([w.status, await w.json()]).toEqual([201, { nazwa: 'Próba folderu Ąę' }]);
+    expect((await drzewo()).foldery).toEqual(['Próba folderu Ąę']);
+
+    const wzor = przed.materialy.find((x) => x.mime === 'image/jpeg')!;
+    const body = new Uint8Array(Buffer.concat([Buffer.from(await (await editor(`/api/plik/${wzor.id}/oryginal`)).arrayBuffer()), Buffer.from(`folder ${Date.now()}`)]));
+    const { id } = (await (await editor(`/api/skany?folder=${encodeURIComponent('Próba folderu Ąę')}`, { method: 'POST', body })).json()) as { id: string };
+    try {
+      expect((await drzewo()).materialy.find((x) => x.id === id)).toMatchObject({ doOpisania: true, etykiety: ['Próba folderu Ąę'] });
+      const adres = `/api/foldery?${new URLSearchParams({ nazwa: 'Próba folderu Ąę' })}`;
+      expect((await editor(adres, { method: 'DELETE' })).status).toBe(403);
+      expect((await owner(adres, { method: 'DELETE' })).status).toBe(200);
+      expect((await drzewo()).foldery).toEqual([]);
+      expect((await drzewo()).materialy.find((x) => x.id === id)!.etykiety).toEqual(['Próba folderu Ąę']);
+      await cofnij();
+      expect((await drzewo()).foldery).toEqual(['Próba folderu Ąę']);
+      expect((await owner(adres, { method: 'DELETE' })).status).toBe(200);
+    } finally {
+      await owner(`/api/skany/${id}`, { method: 'DELETE' });
+    }
+    expect(bezCzasu(await drzewo())).toEqual(bezCzasu(przed));
+  });
+
   test('osoby i fakty: rodzina powstaje, poprawia się i znika bez śladu', async () => {
     const owner = await wejdz('owner');
     const { konto } = await gramps.zaloguj('owner', 'owner-test');

@@ -62,7 +62,7 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ
 - Podział: wszystko, zdjęcia, dokumenty. Osobno na górze: skany do opisania.
 - Folder osoby powstaje sam, gdy dotyczą jej co najmniej 4 materiały.
 - Folder tematu powstaje sam, gdy 4 materiały mają tę samą etykietę. Etykietę podpowiada opis: „wesele” daje Śluby, „Wigilia” daje Święta. Można ją zdjąć albo dopisać własną.
-- Własny folder można założyć ręcznie i jest widoczny od razu.
+- Własny folder można założyć ręcznie i jest widoczny od razu, także pusty. Zakłada go każdy, kto może dodawać skany. Usuwa administrator, a skany i ich etykiety zostają. W Grampsie to zwykła etykieta i obok niej pusty znacznik `krzaczek:folder:<nazwa>`.
 - Folder to widok, nie miejsce: ten sam skan może być w kilku, a pliki nigdzie się nie przenoszą.
 - Etykiety są zapisane w Grampsie jako tagi. Foldery osób wynikają z podpisów, więc nie wymagają zapisu.
 
@@ -172,7 +172,7 @@ Przy przerwanym wgrywaniu lub zapisie opisu aplikacja mówi, które pliki się z
 2. Wersja do oglądania: logowanie, drzewo, wyszukiwarka, karta, zdjęcia. Na testowym Grampsie.
    - 2a. Ustawienia: zmiana hasła, osoba na start, odświeżanie danych. Nie zapisuje niczego w drzewie. Zrobione w 0.3.0.
 3. Dodawanie, opisywanie, podpisywanie osób, zgłoszenia, konta domowników. Na testowym Grampsie.
-   - Zrobione w 0.4.0: skany i zgłoszenia. Zapis włącza `ZAPIS=tak`, domyślnie jest wyłączony. W 0.10.0 doszły konta domowników (3b): karta „Domownicy” w Ustawieniach zakłada konto, zmienia rolę, ustawia nowe hasło i wyłącza (`src/serwer/domownicy.ts`). Kont nie usuwa, a administratora nie da się tu ani nadać, ani odebrać. Zostaje: folder zakładany ręcznie przed dodaniem pierwszego skanu.
+   - Zrobione w 0.4.0: skany i zgłoszenia. Zapis włącza `ZAPIS=tak`, domyślnie jest wyłączony. W 0.10.0 doszły konta domowników (3b): karta „Domownicy” w Ustawieniach zakłada konto, zmienia rolę, ustawia nowe hasło i wyłącza (`src/serwer/domownicy.ts`). Kont nie usuwa, a administratora nie da się tu ani nadać, ani odebrać. W 0.12.0 doszedł folder zakładany ręcznie.
 4. Lista „Przed wersją live”, a po niej włączenie zapisu we właściwym drzewie. Oglądanie działa na nim już od etapu 2.
 5. Dodawanie i poprawianie osób oraz faktów, propozycje, ostatnie zmiany. Najpierw na testowym Grampsie. Do tego czasu osoby dodaje się w Grampsie.
    - Zrobione w 0.5.0, tylko dla administratora i za `ZAPIS=tak`: dodawanie bliskich, poprawianie danych, fakty, ślub i rozwód, odłączanie, usuwanie, duble i ostrzeżenia o datach. W 0.6.0 doszły „Ostatnie zmiany” z „Cofnij”: dane bierzemy z historii Grampsa, a w `/data/zmiany.json` są numery wpisów składających się na jedną czynność. W 0.7.0 doszedł pasek „Cofnij” po każdej zmianie i kosz bez limitu czasu: usunięte wraca na dzisiejsze drzewo (`src/serwer/kosz.ts`), późniejsze zmiany zostają, a zajętych miejsc nie ruszamy. W 0.8.0 doszły propozycje domowników: te same formularze, dane w notatce Grampsa, porównanie „było, ma być” na dzisiejszym drzewie (`src/strona/propozycje.ts`), przyjęcie jako zwykły zapis administratora z dopiskiem, czyja to propozycja. Na razie domownik proponuje także dodanie faktu i uzupełnienie pustej daty, choć tabela wyżej przewiduje zapis od razu; o tym zdecyduje JJ. W 0.9.0 doszedł skan jako dowód faktu: zaznacza się go przy opisywaniu skanu, na karcie jest zielony ptaszek, a po zmianie faktu prośba o sprawdzenie (`src/serwer/dowody.ts`). Domownik potwierdza przez propozycję. Historia na karcie osoby odłożona na po 1.0.0.

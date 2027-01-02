@@ -109,7 +109,7 @@ export function Opis({ r, m, nastepny, zmiany: { admin, odswiez, zaproponuj }, o
         <span class="f">Etykiety</span>
         <div class="chipy">
           {s.etykiety.map((e) => <button key={e} type="button" class="chip on" aria-label={`Zdejmij etykietę ${e}`} onClick={() => zmien({ etykiety: s.etykiety.filter((x) => x !== e) })}>{e}<Ikona co="zamknij" /></button>)}
-          {podpowiedzi(s.opis, uzywane, s.etykiety).map((e) => <button key={e} type="button" class="chip jasny" onClick={() => dodajEtykiete(e)}><Ikona co="plus" />{e}</button>)}
+          {podpowiedzi(s.opis, uzywane, s.etykiety, r.drzewo.foldery).map((e) => <button key={e} type="button" class="chip jasny" onClick={() => dodajEtykiete(e)}><Ikona co="plus" />{e}</button>)}
         </div>
         <div class="wlasna">
           <input class="in" aria-label="Własna etykieta" placeholder="Własna etykieta" maxLength={40} value={wlasna} onInput={(e) => ustawWlasna(e.currentTarget.value)}

@@ -65,12 +65,12 @@ export class Rodzina {
     if (this.osoba(id).plec !== 'k') return [];
     return this.partnerzy(id).flatMap((p) => (!p.zwiazek.bezSlubu && p.osoba ? this.osoba(p.osoba).nazwisko : []));
   }
-  /** „z domu …”, a gdy Gramps nie zna nazwiska po mężu, „żona: …”. */
-  dopisek(id: string): string {
+  /** „z domu …”, a gdy Gramps nie zna nazwiska po mężu, „żona: …”. Męża z `widoczni` już widać obok, więc go nie powtarza. */
+  dopisek(id: string, widoczni: string[] = []): string {
     const o = this.osoba(id);
     if (o.panienskie || o.plec !== 'k') return dopisek(o);
     const maz = this.partnerzy(id).filter((p) => p.zwiazek.malzenstwo && !p.zwiazek.koniec && p.osoba).at(-1)?.osoba;
-    return maz ? `żona: ${nazwa(this.osoba(maz))}` : '';
+    return maz && !widoczni.includes(maz) ? `żona: ${nazwa(this.osoba(maz))}` : '';
   }
 
   rodzenstwo(id: string): Bliski[] {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Material } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { plik, usunSkan } from './api.ts';
+import { plik, usunFolder, usunSkan, zalozFolder } from './api.ts';
 import { Awatar, Dom, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
 import { DO_OPISANIA, foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
 import { Potwierdza } from './Dowody.tsx';
@@ -25,6 +25,7 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
   const [q, ustawQ] = useState('');
   const [filtr, ustawFiltr] = useState<Filtr>('wszystko');
   const [ile, ustawIle] = useState(PORCJA);
+  const [zaklada, ustawZaklada] = useState(false);
   const wszystkie = r.drzewo.materialy;
   const znalezione = szukajSkanow(r, folder ? wFolderze(wszystkie, folder) : wszystkie, q)
     .filter((m) => filtr === 'wszystko' || m.rodzaj === filtr);
@@ -33,7 +34,13 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
   const szuka = t.length > 0;
   const czeka = zmiany && !folder && !szuka ? wFolderze(wszystkie, DO_OPISANIA).length : 0;
 
-  const dodaj = zmiany && <button class="g dodaj" onClick={() => nav.idz({ ekran: 'dodaj', co: folder.startsWith('p:') ? folder : '' })}><Ikona co="plus" />Dodaj</button>;
+  const temat = folder.startsWith('l:') ? folder.slice(2) : '';
+  const wTemacie = temat ? wFolderze(wszystkie, folder).length : 0;
+  // Od czterech rzeczy folder i tak powstaje sam, więc usunięcie niczego by nie zmieniło.
+  const doUsuniecia = !!zmiany?.admin && r.drzewo.foldery.includes(temat) && wTemacie < PROG;
+  const nowy = !!zmiany && !folder && !szuka;
+
+  const dodaj = zmiany && <button class="g dodaj" onClick={() => nav.idz({ ekran: 'dodaj', co: /^[pl]:/.test(folder) ? folder : '' })}><Ikona co="plus" />Dodaj</button>;
 
   return (
     <section class="view">
@@ -44,10 +51,12 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
         <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
           onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
         {czeka > 0 && <button class="czeka" onClick={() => nav.idz({ co: DO_OPISANIA })}><b>Do opisania: {czeka}</b><span>Kto i kiedy? Dopisz, póki ktoś pamięta.</span></button>}
-        {katalogi.length > 0 && (
+        {(katalogi.length > 0 || nowy) && (
           <>
             <h2>Foldery</h2>
-            <div class="kafle">{katalogi.map((f, i) => <KafelFolderu key={f.klucz} f={f} i={i} r={r} onClick={() => nav.idz({ co: f.klucz })} />)}</div>
+            <div class="kafle">{katalogi.map((f, i) => <KafelFolderu key={f.klucz} f={f} i={i} r={r} onClick={() => nav.idz({ co: f.klucz })} />)}
+              {nowy && !zaklada && <button class="kafel nowy" onClick={() => ustawZaklada(true)}><span><span class="w"><Ikona co="plus" /></span></span><span>Nowy folder</span></button>}</div>
+            {nowy && zaklada && <NowyFolder zmiany={zmiany} onKoniec={() => ustawZaklada(false)} onGotowy={(n) => nav.idz({ co: `l:${n}` })} />}
             {!szuka && <p class="sz">Folder osoby lub tematu tworzy się sam, gdy zbiorą się {PROG} rzeczy. Jeden skan może być w kilku folderach.</p>}
           </>
         )}
@@ -55,10 +64,50 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
           opcje={[['wszystko', 'Wszystko'], ['zdjecie', 'Zdjęcia'], ['dokument', 'Dokumenty']]} />
         {znalezione.length
           ? <div class="pics">{znalezione.slice(0, ile).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ skan: m.id })} />)}</div>
-          : <p>{szuka ? 'Nic nie pasuje. Spróbuj imienia, roku albo jednego słowa z opisu.' : 'Nic tu jeszcze nie ma.'}</p>}
+          : <p>{szuka ? 'Nic nie pasuje. Spróbuj imienia, roku albo jednego słowa z opisu.'
+              : temat && !wTemacie && zmiany ? <><b>Ten folder jest pusty.</b> Nowe skany wrzucisz przyciskiem „Dodaj”. Skan, który już jest w drzewie, otwórz, wybierz „Popraw opis” i stuknij etykietę „{temat}”.</>
+              : 'Nic tu jeszcze nie ma.'}</p>}
         {znalezione.length > ile && <button class="g j bialy" onClick={() => ustawIle(ile + PORCJA)}>Pokaż kolejne ({znalezione.length - ile})</button>}
+        {doUsuniecia && <UsunFolder nazwa={temat} zmiany={zmiany!} onUsuniety={() => nav.podmien({ co: '' })} />}
       </div>
     </section>
+  );
+}
+
+function NowyFolder({ zmiany, onGotowy, onKoniec }: { zmiany: Zmiany; onGotowy: (nazwa: string) => void; onKoniec: () => void }) {
+  const [nazwa, ustaw] = useState('');
+  const { czeka, blad, zrob } = useCzynnosc();
+  const pole = useRef<HTMLInputElement>(null);
+  useEffect(() => pole.current?.focus(), []);
+  return (
+    <form class="karta waska" onSubmit={(e) => { e.preventDefault(); void zrob(async () => { const n = await zalozFolder(nazwa); await zmiany.odswiez(); onGotowy(n); }); }}>
+      <label class="f" for="nowy-folder">Nazwa folderu</label>
+      <input ref={pole} class="in" id="nowy-folder" maxLength={40} required placeholder="np. Listy z wojska" value={nazwa} onInput={(e) => ustaw(e.currentTarget.value)} />
+      <Blad tekst={blad} />
+      <div class="acts odstep">
+        <button class="g" disabled={czeka}>{czeka ? 'Zakładam…' : 'Załóż folder'}</button>
+        <button class="g j" type="button" onClick={onKoniec}>Anuluj</button>
+      </div>
+    </form>
+  );
+}
+
+function UsunFolder({ nazwa, zmiany, onUsuniety }: { nazwa: string; zmiany: Zmiany; onUsuniety: () => void }) {
+  const [pyta, ustawPyta] = useState(false);
+  const { czeka, blad, zrob } = useCzynnosc();
+  return (
+    <>
+      {pyta
+        ? <div class="zolta waska">
+            <p>Zniknie tylko folder. Skany zostaną w Dokumentach.</p>
+            <div class="acts">
+              <button class="g zle" disabled={czeka} onClick={() => void zrob(async () => { await usunFolder(nazwa); await zmiany.odswiez().catch(() => {}); onUsuniety(); })}>{czeka ? 'Usuwam…' : 'Tak, usuń'}</button>
+              <button class="g bialy ciemny" onClick={() => ustawPyta(false)}>Zostaw</button>
+            </div>
+          </div>
+        : <button class="g j bialy waska" onClick={() => ustawPyta(true)}>Usuń folder</button>}
+      <Blad tekst={blad} />
+    </>
   );
 }
 

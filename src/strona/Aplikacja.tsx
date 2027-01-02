@@ -113,7 +113,7 @@ function Srodek({ drzewo, login, admin, zapis, wersja, pobrano, onOdswiez, onWyl
     <>
       {ekran === 'dokumenty'
         ? <Dokumenty key={co} r={r} folder={co} nav={nav} zmiany={zmiany} />
-        : ekran === 'dodaj' ? <Dodaj r={r} nav={nav} osoba={co} wysylka={wysylka} />
+        : ekran === 'dodaj' ? <Dodaj r={r} nav={nav} skad={co} wysylka={wysylka} />
         : ekran === 'ustawienia' ? <Ustawienia r={r} nav={nav} login={login} admin={admin} wersja={wersja} pobrano={pobrano} onOdswiez={onOdswiez} onWyloguj={onWyloguj} zmiany={zmiany} />
         : srodek
           ? <Drzewo r={r} srodek={srodek} nav={nav} typ={typ} ustawTyp={ustawTyp} obok={obok} />

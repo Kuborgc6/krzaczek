@@ -55,7 +55,10 @@ export type Material = {
   zmiana: number;
 };
 
-export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[]; materialy: Material[] };
+/** `foldery`: nazwy etykiet, z których ktoś zrobił własny folder. */
+export type Drzewo = { start: string | null; osoby: Osoba[]; zwiazki: Zwiazek[]; materialy: Material[]; foldery: string[] };
+/** Własny folder to etykieta i obok niej drugi, pusty znacznik z tym przedrostkiem. */
+export const FOLDER = 'krzaczek:folder:';
 
 /** Jedna czynność w Krzaczku, którą można cofnąć. */
 export type Zmiana = { id: string; kto: string; kiedy: string; co: string; cofnieta: boolean };

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Zmiana } from '../wspolne/typy.ts';
+import { FOLDER, type Zmiana } from '../wspolne/typy.ts';
 import { BladGrampsa, ZBIORY, type Gramps, type Transakcja, type Wpis, type Zbior } from './gramps.ts';
 import { przywrocenie } from './kosz.ts';
 import { BladZapisu } from './zapis.ts';
@@ -90,9 +90,9 @@ export class Dziennik {
     const zmiany = (transakcje as Transakcja[]).flatMap((t) => t.changes).filter((z) => z.obj_class in ZBIORY)
       .map((z): Wpis => ({ type: TYPY[z.trans_type], _class: z.obj_class, handle: z.obj_handle, old: z.old_data ?? null, new: z.new_data ?? null }));
     const kosz = bezPrzedrostka((pierwotna || p).co).startsWith(USUNIETO) && !p.co.startsWith('Cofnięto: ');
-    // Nowe miejsce albo etykieta zostaje, bo mogły już posłużyć innym wpisom.
+    // Nowe miejsce albo etykieta zostaje, bo mogły już posłużyć innym wpisom. Znacznik folderu nie służy niczemu więcej.
     const { wpisy, uwagi } = kosz ? await przywrocenie(this.#g, kto.dostep, zmiany)
-      : { wpisy: zmiany.filter((w) => !(w.type === 'add' && (w._class === 'Place' || w._class === 'Tag'))), uwagi: [] };
+      : { wpisy: zmiany.filter((w) => !(w.type === 'add' && (w._class === 'Place' || (w._class === 'Tag' && !String(w.new?.name).startsWith(FOLDER))))), uwagi: [] };
     if (!kosz) await this.#pilnujPowiazan(kto.dostep, wpisy);
     try {
       await this.#g.odwroc(kto.dostep, wpisy, 'Krzaczek: cofnięcie zmiany');

@@ -14,7 +14,7 @@ import { HASLO_MIN } from '../wspolne/haslo.ts';
 import { DNI_SESJI, type Sesje } from './sesje.ts';
 import { komuZAdresu, Osoby, sprawdzDane, sprawdzDodanie, sprawdzFakt, sprawdzNowyFakt } from './osoby.ts';
 import { Zapas } from './zapas.ts';
-import { BladZapisu, jestId, sprawdzOpis, sprawdzZgloszenie, Zapis, obiekt, zle } from './zapis.ts';
+import { BladZapisu, jestId, sprawdzFolder, sprawdzOpis, sprawdzZgloszenie, Zapis, obiekt, zle } from './zapis.ts';
 
 export type Zaleznosci = { wersja: string; strona: string; access: Konfiguracja['access']; gramps: Gramps; sesje: Sesje; zapis: boolean; katalog: string };
 type Srodowisko = { Variables: { login: string; konto: Konto ; kto?: Kto } };
@@ -227,13 +227,22 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
   app.post('/api/skany', pisze, async (c) => {
     const osoba = c.req.query('osoba') ?? '';
     if (osoba && !jestId(osoba)) throw new BladGrampsa('brak');
-    const w = await zapis.wyslij(kto(c), c.req.raw.body, { osoba, opis: c.req.query('opis') ?? '' });
+    const f = c.req.query('folder');
+    const w = await zapis.wyslij(kto(c), c.req.raw.body, { osoba, opis: c.req.query('opis') ?? '', folder: f ? sprawdzFolder(f) : '' });
     return c.json(w, w.byl ? 200 : 201);
   });
   app.put('/api/skany/:id', pisze, async (c) => {
     const o = sprawdzOpis(await cialo(c));
     if (o.dowody.length && !c.var.konto.admin) return c.json({ blad: 'Fakty potwierdza administrator. Możesz wysłać propozycję.' }, 403);
     await zapis.opisz(kto(c), c.req.param('id'), o);
+    return c.json({ ok: true });
+  });
+  app.post('/api/foldery', pisze, async (c) => {
+    const nazwa = sprawdzFolder(obiekt(await cialo(c)).nazwa);
+    return c.json({ nazwa: await zapis.zalozFolder(kto(c), nazwa) }, 201);
+  });
+  app.delete('/api/foldery', pisze, tylkoAdmin, async (c) => {
+    await zapis.usunFolder(kto(c), sprawdzFolder(c.req.query('nazwa')));
     return c.json({ ok: true });
   });
   app.put('/api/dowody', pisze, tylkoAdmin, async (c) => {

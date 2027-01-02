@@ -18,6 +18,8 @@ test('podpisy', () => {
   expect(nazwa(r.osoba('ste'))).toBe('Stefania Maliszewska');
   expect(r.dopisek('ste')).toBe('z domu Rutkowska');
   expect(r.dopisek('ire')).toBe('żona: Zygmunt Maliszewski');
+  expect(r.dopisek('ire', ['zyg'])).toBe('');
+  expect(r.dopisek('ste', ['ant'])).toBe('z domu Rutkowska');
   expect(r.dopisek('and')).toBe('');
   expect(dopisek(r.osoba('ste'))).toBe('z domu Rutkowska');
   expect([lata(r.osoba('zyg')), lata(r.osoba('and')), lata(r.osoba('luc'))]).toEqual(['1927–1999', 'ur. 1954', 'data nieznana']);

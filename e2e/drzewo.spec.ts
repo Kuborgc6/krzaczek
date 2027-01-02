@@ -85,7 +85,7 @@ test('Gramps nie działa: komunikat i ponowienie bez logowania', async ({ page }
   await expect(mini(page)).toContainText('Andrzej');
 });
 test('puste drzewo', async ({ page }) => {
-  await page.route('**/api/drzewo', (r) => r.fulfill({ json: { start: null, osoby: [], zwiazki: [], materialy: [] } }));
+  await page.route('**/api/drzewo', (r) => r.fulfill({ json: { start: null, osoby: [], zwiazki: [], materialy: [], foldery: [] } }));
   await wejdz(page);
   await expect(page.getByText('W drzewie nie ma jeszcze nikogo. Dodaj pierwszą osobę w Grampsie.')).toBeVisible();
 });

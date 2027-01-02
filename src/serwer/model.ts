@@ -1,3 +1,4 @@
+import { FOLDER } from '../wspolne/typy.ts';
 import type { DataPL, Drzewo, Fakt, Kadr, Material, Osoba, Ramka, Zwiazek } from '../wspolne/typy.ts';
 import { naPolski, type GrampsData } from '../wspolne/daty.ts';
 import { dowodyZdarzenia } from './dowody.ts';
@@ -166,5 +167,6 @@ export function zbudujDrzewo(s: SuroweListy, startowa: string | null): Drzewo {
       if (bliscy > naj) { naj = bliscy; start = o.id; }
     }
   }
-  return { start, osoby, zwiazki, materialy };
+  const wlasne = s.tags.filter((t) => t.name.startsWith(FOLDER)).map((t) => t.name.slice(FOLDER.length));
+  return { start, osoby, zwiazki, materialy, foldery: [...new Set(wlasne)] };
 }

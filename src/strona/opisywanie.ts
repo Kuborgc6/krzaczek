@@ -17,16 +17,19 @@ const Z_OPISU: [RegExp, string][] = [
 const NAJWIECEJ = 6;
 const rowne = (a: string, b: string) => a.toLocaleLowerCase('pl') === b.toLocaleLowerCase('pl');
 
-/** Etykiety do stuknięcia: najpierw wynikające z opisu, potem najczęściej używane w rodzinie. */
-export function podpowiedzi(opis: string, uzywane: string[], wybrane: string[]): string[] {
+/** Etykiety do stuknięcia: wynikające z opisu, własne foldery (zawsze wszystkie), potem najczęściej używane w rodzinie. */
+export function podpowiedzi(opis: string, uzywane: string[], wybrane: string[], foldery: string[] = []): string[] {
   const ile = new Map<string, number>();
   for (const e of uzywane) ile.set(e, (ile.get(e) ?? 0) + 1);
   const tekst = `${rdzen(opis)} `;
-  const zOpisu = Z_OPISU.filter(([w]) => w.test(tekst)).map(([, e]) => uzywane.find((u) => rowne(u, e)) ?? e);
+  const zOpisu = Z_OPISU.filter(([w]) => w.test(tekst)).map(([, e]) => [...foldery, ...uzywane].find((u) => rowne(u, e)) ?? e);
   const czeste = [...ile].sort((a, b) => b[1] - a[1]).map(([e]) => e);
   const wynik: string[] = [];
-  for (const e of [...zOpisu, ...czeste]) if (![...wybrane, ...wynik].some((x) => rowne(x, e))) wynik.push(e);
-  return wynik.slice(0, NAJWIECEJ);
+  const dodaj = (l: string[], limit = Infinity) => { for (const e of l) if (wynik.length < limit && ![...wybrane, ...wynik].some((x) => rowne(x, e))) wynik.push(e); };
+  dodaj(zOpisu, NAJWIECEJ);
+  dodaj(foldery);
+  dodaj(czeste, NAJWIECEJ);
+  return wynik;
 }
 
 /** Kwadrat wokół miejsca dotknięcia, w procentach zdjęcia, tak jak zapisuje to Gramps. `rozmiar` to procent krótszego boku. */

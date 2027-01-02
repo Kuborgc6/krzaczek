@@ -45,13 +45,17 @@ const wyslijJson = async (metoda: string, sciezka: string, x?: unknown, cofnieci
   return r;
 };
 
-export const wyslijSkan = async (p: File, osoba: string) =>
-  (await zapytaj(`/api/skany?${new URLSearchParams({ osoba })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: p })).json() as Promise<{ id: string; byl: boolean }>;
+/** Dokąd od razu trafia wysyłany skan. Puste znaczy: nigdzie. */
+export type Gdzie = { osoba: string; folder: string };
+export const wyslijSkan = async (p: File, gdzie: Gdzie) =>
+  (await zapytaj(`/api/skany?${new URLSearchParams(gdzie)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: p })).json() as Promise<{ id: string; byl: boolean }>;
 export type OpisSkanu = {
   zmiana: number; opis: string; data: string | null; rodzaj: 'zdjecie' | 'dokument'; etykiety: string[];
   dodane: { id: string; rect: Ramka | null }[]; usuniete: string[]; dowody: { fakt: string; zmiana: number; ma: boolean }[];
 };
 export const opiszSkan = (id: string, x: OpisSkanu) => wyslijJson('PUT', `/api/skany/${id}`, x);
+export const zalozFolder = async (nazwa: string) => ((await (await wyslijJson('POST', '/api/foldery', { nazwa })).json()) as { nazwa: string }).nazwa;
+export const usunFolder = (nazwa: string) => wyslijJson('DELETE', `/api/foldery?${new URLSearchParams({ nazwa })}`);
 export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`);
 export const pobierzZgloszenia = async () => (await zapytaj('/api/zgloszenia')).json() as Promise<Zgloszenie[]>;
 export const wyslijZgloszenie = (x: Pick<Zgloszenie, 'rodzaj' | 'cel' | 'tresc'>) => wyslijJson('POST', '/api/zgloszenia', x);

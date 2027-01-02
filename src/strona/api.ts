@@ -55,6 +55,7 @@ export type OpisSkanu = {
 };
 export const opiszSkan = (id: string, x: OpisSkanu) => wyslijJson('PUT', `/api/skany/${id}`, x);
 export const zalozFolder = async (nazwa: string) => ((await (await wyslijJson('POST', '/api/foldery', { nazwa })).json()) as { nazwa: string }).nazwa;
+export const nazwijFolder = async (nazwa: string, nowa: string) => ((await (await wyslijJson('PUT', `/api/foldery?${new URLSearchParams({ nazwa })}`, { nowa })).json()) as { nazwa: string }).nazwa;
 export const usunFolder = (nazwa: string) => wyslijJson('DELETE', `/api/foldery?${new URLSearchParams({ nazwa })}`);
 export const usunSkan = (id: string) => wyslijJson('DELETE', `/api/skany/${id}`);
 export const pobierzZgloszenia = async () => (await zapytaj('/api/zgloszenia')).json() as Promise<Zgloszenie[]>;

@@ -241,6 +241,11 @@ export function zbuduj(z: Zaleznosci): Hono<Srodowisko> {
     const nazwa = sprawdzFolder(obiekt(await cialo(c)).nazwa);
     return c.json({ nazwa: await zapis.zalozFolder(kto(c), nazwa) }, 201);
   });
+  app.put('/api/foldery', pisze, tylkoAdmin, async (c) => {
+    const nowa = sprawdzFolder(obiekt(await cialo(c)).nowa);
+    await zapis.nazwijFolder(kto(c), sprawdzFolder(c.req.query('nazwa')), nowa);
+    return c.json({ nazwa: nowa });
+  });
   app.delete('/api/foldery', pisze, tylkoAdmin, async (c) => {
     await zapis.usunFolder(kto(c), sprawdzFolder(c.req.query('nazwa')));
     return c.json({ ok: true });

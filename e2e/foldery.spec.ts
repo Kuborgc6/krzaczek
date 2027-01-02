@@ -48,6 +48,7 @@ test('domownik folderu nie usunie', async ({ page }) => {
   await wejdz(page, '/#/dokumenty');
   await zaloz(page, 'Listy');
   await expect(page.getByRole('button', { name: 'Usuń folder' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Zmień nazwę' })).toHaveCount(0);
 });
 test('administrator usuwa folder i może to cofnąć', async ({ page }) => {
   await wejdz(page, '/#/dokumenty', 'jj', 'krzaczek-test');
@@ -71,4 +72,34 @@ test('na karcie nie powtarzamy, czyja to żona, gdy mąż jest obok', async ({ p
   await expect(karta(page).getByText('żona: Zygmunt')).toHaveCount(0);
   await page.goto('/#/drzewo/zyg/osoba/zyg');
   await expect(karta(page).getByRole('button', { name: /Irena/ }).first()).toContainText('żona, 1');
+});
+test('zmiana nazwy folderu: skany i niezapisany opis idą za nią, cofnięcie mówi, że folderu nie ma', async ({ page }) => {
+  const bledy = await wejdz(page, '/#/dokumenty/l:Śluby', 'jj', 'krzaczek-test');
+  await page.getByRole('button', { name: /Ślub Zygmunta i Ireny/ }).click();
+  await okno(page).getByRole('button', { name: 'Popraw opis' }).click();
+  await okno(page).getByLabel('Opis').fill('Niedokończone');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zmień nazwę' }).click();
+  const pole = page.getByLabel('Nazwa folderu');
+  await expect(pole).toHaveValue('Śluby');
+  await pole.fill('Święta');
+  await page.getByRole('button', { name: 'Zapisz nazwę' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /./ })).toContainText('już jest');
+  await bezPrzewijania(page);
+  await pole.fill('Śluby i wesela');
+  await page.getByRole('button', { name: 'Zapisz nazwę' }).click();
+  await expect(tytul(page)).toHaveText('Śluby i wesela');
+  await expect(page.getByTestId('skan')).toHaveCount(4);
+  await page.getByRole('button', { name: /Ślub Zygmunta i Ireny/ }).click();
+  await expect(okno(page).getByLabel('Opis')).toHaveValue('Niedokończone');
+  await expect(okno(page).getByRole('button', { name: 'Zdejmij etykietę' })).toHaveText(['Śluby i wesela']);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('pasek').getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByText('Tego folderu już nie ma.')).toBeVisible();
+  expect(bledy).toEqual([]);
+});
+test('folderu osoby nie da się przemianować', async ({ page }) => {
+  await wejdz(page, '/#/dokumenty/p:zyg', 'jj', 'krzaczek-test');
+  await expect(tytul(page)).toHaveText('Zygmunt Maliszewski');
+  await expect(page.getByRole('button', { name: 'Zmień nazwę' })).toHaveCount(0);
 });

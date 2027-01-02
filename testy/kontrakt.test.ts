@@ -149,6 +149,15 @@ describe.skipIf(!url)('prawdziwy Gramps', { timeout: 60_000 }, () => {
     const { id } = (await (await editor(`/api/skany?folder=${encodeURIComponent('Próba folderu Ąę')}`, { method: 'POST', body })).json()) as { id: string };
     try {
       expect((await drzewo()).materialy.find((x) => x.id === id)).toMatchObject({ doOpisania: true, etykiety: ['Próba folderu Ąę'] });
+      const nazwij = async (nazwa: string, nowa: string) => {
+        const o = await owner(`/api/foldery?${new URLSearchParams({ nazwa })}`, { method: 'PUT', body: JSON.stringify({ nowa }) });
+        expect(o.status, await o.text()).toBe(200);
+      };
+      const stan = async () => { const d = await drzewo(); return [d.foldery, d.materialy.find((x) => x.id === id)!.etykiety]; };
+      await nazwij('Próba folderu Ąę', 'Nowa nazwa Żó');
+      expect(await stan()).toEqual([['Nowa nazwa Żó'], ['Nowa nazwa Żó']]);
+      await cofnij();
+      expect(await stan()).toEqual([['Próba folderu Ąę'], ['Próba folderu Ąę']]);
       const adres = `/api/foldery?${new URLSearchParams({ nazwa: 'Próba folderu Ąę' })}`;
       expect((await editor(adres, { method: 'DELETE' })).status).toBe(403);
       expect((await owner(adres, { method: 'DELETE' })).status).toBe(200);

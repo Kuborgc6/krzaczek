@@ -223,6 +223,23 @@ export class Zapis {
     });
   }
 
+  /** Zmienia nazwę samej etykiety, więc skany idą za nią bez ruszania ich wpisów. */
+  nazwijFolder(kto: Kto, nazwa: string, nowa: string): Promise<void> {
+    return this.poKolei(kto, async (opisz) => {
+      opisz(`Zmieniono nazwę folderu: ${nazwa} na ${nowa}`);
+      const tagi = await this.#g.lista<Tag>(kto.dostep, 'tags');
+      // Etykieta na końcu: dopóki ma starą nazwę, przerwaną zmianę można powtórzyć.
+      const pary = [FOLDER, ''].map((p) => ({ cel: p + nowa, tag: tagi.find((t) => taSama(t.name, p + nazwa)), zajety: tagi.find((t) => taSama(t.name, p + nowa)) }));
+      if (pary.every((x) => !x.tag)) throw new BladGrampsa('brak');
+      if (pary.some((x) => x.tag && x.zajety && x.zajety !== x.tag)) throw new BladZapisu(409, 'Folder albo etykieta o tej nazwie już jest. Wybierz inną nazwę.');
+      for (const { cel, tag } of pary) {
+        if (!tag || tag.name === cel) continue;
+        const { obiekt, wersja } = await this.#g.wez<Tag>(kto.dostep, 'tags', tag.handle);
+        await this.#g.zmien(kto.dostep, 'tags', tag.handle, { ...obiekt, name: cel }, wersja);
+      }
+    });
+  }
+
   /** Znika tylko znacznik folderu. Skany i ich etykiety zostają. */
   usunFolder(kto: Kto, nazwa: string): Promise<void> {
     return this.poKolei(kto, async (opisz) => {

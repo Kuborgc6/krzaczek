@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Material } from '../wspolne/typy.ts';
 import type { Nawigacja } from './adres.ts';
-import { plik, usunFolder, usunSkan, zalozFolder } from './api.ts';
+import { nazwijFolder, plik, usunFolder, usunSkan, zalozFolder } from './api.ts';
 import { Awatar, Dom, Ikona, Obraz, PoleSzukania, WierszOsoby, Zakladki } from './drobne.tsx';
 import { DO_OPISANIA, foldery, PROG, RODZAJ, szukajSkanow, tytulFolderu, wFolderze, type Folder } from './foldery.ts';
 import { Potwierdza } from './Dowody.tsx';
@@ -36,8 +36,7 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
 
   const temat = folder.startsWith('l:') ? folder.slice(2) : '';
   const wTemacie = temat ? wFolderze(wszystkie, folder).length : 0;
-  // Od czterech rzeczy folder i tak powstaje sam, więc usunięcie niczego by nie zmieniło.
-  const doUsuniecia = !!zmiany?.admin && r.drzewo.foldery.includes(temat) && wTemacie < PROG;
+  const wlasny = r.drzewo.foldery.includes(temat);
   const nowy = !!zmiany && !folder && !szuka;
 
   const dodaj = zmiany && <button class="g dodaj" onClick={() => nav.idz({ ekran: 'dodaj', co: /^[pl]:/.test(folder) ? folder : '' })}><Ikona co="plus" />Dodaj</button>;
@@ -50,13 +49,14 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
           : <div class="gl"><h1>Dokumenty</h1>{dodaj}<Dom nav={nav} /></div>}
         <PoleSzukania q={q} podpowiedz={folder ? 'Szukaj w tym folderze' : 'Szukaj w dokumentach'} opis="Szukaj po opisie, osobie, roku lub rodzaju"
           onZmiana={(x) => { ustawQ(x); ustawIle(PORCJA); }} />
+        {zmiany?.admin && temat && (wlasny || wTemacie > 0) && <CzynnosciFolderu nazwa={temat} usuwalny={wlasny && wTemacie < PROG} zmiany={zmiany} nav={nav} />}
         {czeka > 0 && <button class="czeka" onClick={() => nav.idz({ co: DO_OPISANIA })}><b>Do opisania: {czeka}</b><span>Kto i kiedy? Dopisz, póki ktoś pamięta.</span></button>}
         {(katalogi.length > 0 || nowy) && (
           <>
             <h2>Foldery</h2>
             <div class="kafle">{katalogi.map((f, i) => <KafelFolderu key={f.klucz} f={f} i={i} r={r} onClick={() => nav.idz({ co: f.klucz })} />)}
               {nowy && !zaklada && <button class="kafel nowy" onClick={() => ustawZaklada(true)}><span><span class="w"><Ikona co="plus" /></span></span><span>Nowy folder</span></button>}</div>
-            {nowy && zaklada && <NowyFolder zmiany={zmiany} onKoniec={() => ustawZaklada(false)} onGotowy={(n) => nav.idz({ co: `l:${n}` })} />}
+            {nowy && zaklada && <NazwaFolderu onKoniec={() => ustawZaklada(false)} onZapisz={async (x) => { const n = await zalozFolder(x); await zmiany.odswiez(); nav.idz({ co: `l:${n}` }); }} />}
             {!szuka && <p class="sz">Folder osoby lub tematu tworzy się sam, gdy zbiorą się {PROG} rzeczy. Jeden skan może być w kilku folderach.</p>}
           </>
         )}
@@ -65,47 +65,60 @@ export function Dokumenty({ r, folder, nav, zmiany }: { r: Rodzina; folder: stri
         {znalezione.length
           ? <div class="pics">{znalezione.slice(0, ile).map((m) => <Kafel key={m.id} m={m} onClick={() => nav.idz({ skan: m.id })} />)}</div>
           : <p>{szuka ? 'Nic nie pasuje. Spróbuj imienia, roku albo jednego słowa z opisu.'
+              : temat && !wTemacie && !wlasny ? <><b>Tego folderu już nie ma.</b> Ktoś mógł zmienić jego nazwę. Zajrzyj na listę folderów.</>
               : temat && !wTemacie && zmiany ? <><b>Ten folder jest pusty.</b> Nowe skany wrzucisz przyciskiem „Dodaj”. Skan, który już jest w drzewie, otwórz, wybierz „Popraw opis” i stuknij etykietę „{temat}”.</>
               : 'Nic tu jeszcze nie ma.'}</p>}
         {znalezione.length > ile && <button class="g j bialy" onClick={() => ustawIle(ile + PORCJA)}>Pokaż kolejne ({znalezione.length - ile})</button>}
-        {doUsuniecia && <UsunFolder nazwa={temat} zmiany={zmiany!} onUsuniety={() => nav.podmien({ co: '' })} />}
       </div>
     </section>
   );
 }
 
-function NowyFolder({ zmiany, onGotowy, onKoniec }: { zmiany: Zmiany; onGotowy: (nazwa: string) => void; onKoniec: () => void }) {
-  const [nazwa, ustaw] = useState('');
+function NazwaFolderu({ stara, onZapisz, onKoniec }: { stara?: string; onZapisz: (nazwa: string) => Promise<void>; onKoniec: () => void }) {
+  const [nazwa, ustaw] = useState(stara ?? '');
   const { czeka, blad, zrob } = useCzynnosc();
   const pole = useRef<HTMLInputElement>(null);
   useEffect(() => pole.current?.focus(), []);
   return (
-    <form class="karta waska" onSubmit={(e) => { e.preventDefault(); void zrob(async () => { const n = await zalozFolder(nazwa); await zmiany.odswiez(); onGotowy(n); }); }}>
-      <label class="f" for="nowy-folder">Nazwa folderu</label>
-      <input ref={pole} class="in" id="nowy-folder" maxLength={40} required placeholder="np. Listy z wojska" value={nazwa} onInput={(e) => ustaw(e.currentTarget.value)} />
+    <form class="karta waska" onSubmit={(e) => { e.preventDefault(); void zrob(() => onZapisz(nazwa)); }}>
+      <label class="f" for="nazwa-folderu">Nazwa folderu</label>
+      <input ref={pole} class="in" id="nazwa-folderu" maxLength={40} required placeholder="np. Listy z wojska" value={nazwa} onInput={(e) => ustaw(e.currentTarget.value)} />
       <Blad tekst={blad} />
       <div class="acts odstep">
-        <button class="g" disabled={czeka}>{czeka ? 'Zakładam…' : 'Załóż folder'}</button>
+        <button class="g" disabled={czeka}>{stara ? (czeka ? 'Zapisuję…' : 'Zapisz nazwę') : czeka ? 'Zakładam…' : 'Załóż folder'}</button>
         <button class="g j" type="button" onClick={onKoniec}>Anuluj</button>
       </div>
     </form>
   );
 }
 
-function UsunFolder({ nazwa, zmiany, onUsuniety }: { nazwa: string; zmiany: Zmiany; onUsuniety: () => void }) {
-  const [pyta, ustawPyta] = useState(false);
+/** Dla administratora. `usuwalny`: od czterech rzeczy folder i tak powstaje sam, więc usunięcie niczego by nie zmieniło. */
+function CzynnosciFolderu({ nazwa, usuwalny, zmiany, nav }: { nazwa: string; usuwalny: boolean; zmiany: Zmiany; nav: Nawigacja }) {
+  const [stan, ustaw] = useState<'' | 'nazwa' | 'usun'>('');
   const { czeka, blad, zrob } = useCzynnosc();
+  const zmienNazwe = async (wpisana: string) => {
+    const nowa = await nazwijFolder(nazwa, wpisana);
+    // Zaczęte opisy też muszą znać nową nazwę, bo inaczej zapis przywróciłby starą.
+    for (const [id, s] of szkice) szkice.set(id, { ...s, etykiety: s.etykiety.map((e) => (e === nazwa ? nowa : e)) });
+    await zmiany.odswiez().catch(() => {});
+    if (nowa === nazwa) ustaw('');
+    else nav.podmien({ co: `l:${nowa}` });
+  };
+  if (stan === 'nazwa') return <NazwaFolderu stara={nazwa} onZapisz={zmienNazwe} onKoniec={() => ustaw('')} />;
   return (
     <>
-      {pyta
+      {stan === 'usun'
         ? <div class="zolta waska">
             <p>Zniknie tylko folder. Skany zostaną w Dokumentach.</p>
             <div class="acts">
-              <button class="g zle" disabled={czeka} onClick={() => void zrob(async () => { await usunFolder(nazwa); await zmiany.odswiez().catch(() => {}); onUsuniety(); })}>{czeka ? 'Usuwam…' : 'Tak, usuń'}</button>
-              <button class="g bialy ciemny" onClick={() => ustawPyta(false)}>Zostaw</button>
+              <button class="g zle" disabled={czeka} onClick={() => void zrob(async () => { await usunFolder(nazwa); await zmiany.odswiez().catch(() => {}); nav.podmien({ co: '' }); })}>{czeka ? 'Usuwam…' : 'Tak, usuń'}</button>
+              <button class="g bialy ciemny" onClick={() => ustaw('')}>Zostaw</button>
             </div>
           </div>
-        : <button class="g j bialy waska" onClick={() => ustawPyta(true)}>Usuń folder</button>}
+        : <div class="acts">
+            <button class="g j bialy" onClick={() => ustaw('nazwa')}>Zmień nazwę</button>
+            {usuwalny && <button class="g j bialy" onClick={() => ustaw('usun')}>Usuń folder</button>}
+          </div>}
       <Blad tekst={blad} />
     </>
   );

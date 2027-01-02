@@ -261,6 +261,46 @@ describe('własny folder', () => {
     expect(await wFolderze('Święta')).toEqual(['m2']);
     expect((await usun(jj, 'Święta')).kod).toBe(404);
   });
+  const nazwij = (c: string, nazwa: string, nowa: unknown) => zapytaj(c, 'PUT', `/api/foldery?${new URLSearchParams({ nazwa })}`, { nowa });
+  test('zmiana nazwy: skany zostają w środku, a cofnięcie przywraca starą', async () => {
+    await zaloz(tata, 'Święta');
+    const przed = (await skan('m2')).zmiana;
+    expect((await nazwij(tata, 'Święta', 'Wigilie')).kod).toBe(403);
+    expect(await nazwij(jj, 'Święta', ' Wigilie  i Wielkanoc ')).toEqual({ kod: 200, d: { nazwa: 'Wigilie i Wielkanoc' } });
+    expect(await foldery()).toEqual(['Wigilie i Wielkanoc']);
+    expect(await wFolderze('Wigilie i Wielkanoc')).toEqual(['m2']);
+    expect(await wFolderze('Święta')).toEqual([]);
+    expect((await skan('m2')).zmiana).toBe(przed);
+    const [z] = (await zapytaj(jj, 'GET', '/api/zmiany')).d as { id: string; co: string }[];
+    expect(z!.co).toBe('Zmieniono nazwę folderu: Święta na Wigilie i Wielkanoc');
+    expect((await zapytaj(jj, 'POST', `/api/zmiany/${z!.id}/cofnij`, {})).kod).toBe(200);
+    expect([await foldery(), await wFolderze('Święta')]).toEqual([['Święta'], ['m2']]);
+  });
+  test('zmienia nazwę także folderu, który powstał sam, i samą wielkość liter', async () => {
+    const ile = (await wFolderze('Śluby')).length;
+    expect((await nazwij(jj, 'Śluby', 'Wesela')).kod).toBe(200);
+    expect(await wFolderze('Wesela')).toHaveLength(ile);
+    expect(await foldery()).toEqual([]);
+    expect((await nazwij(jj, 'Wesela', 'WESELA')).kod).toBe(200);
+    expect(await wFolderze('WESELA')).toHaveLength(ile);
+  });
+  test('zajęta, zła i nieznana nazwa niczego nie zmieniają', async () => {
+    const r = await nazwij(jj, 'Śluby', 'święta');
+    expect([r.kod, r.d.blad]).toEqual([409, expect.stringContaining('już jest')]);
+    for (const n of ['', 'krzaczek:x', 'Dokument', 5]) expect((await nazwij(jj, 'Śluby', n)).kod).toBe(400);
+    expect((await nazwij(jj, 'Nie ma takiego', 'Inny')).kod).toBe(404);
+    expect((await nazwij(jj, 'krzaczek:do-opisania', 'Inny')).kod).toBe(400);
+    expect(zmiany()).toEqual([]);
+  });
+  test('przerwaną zmianę nazwy można dokończyć tą samą prośbą', async () => {
+    await zaloz(jj, 'Święta');
+    let pierwszy = true;
+    p.gramps.stan.przedZapisem = (x) => { if (x !== 'PUT tags') return; if (!pierwszy) p.gramps.stan.zepsuj = ['PUT tags']; pierwszy = false; };
+    expect((await nazwij(jj, 'Święta', 'Wigilie')).kod).toBe(503);
+    p.gramps.stan.przedZapisem = null;
+    expect((await nazwij(jj, 'Święta', 'Wigilie')).kod).toBe(200);
+    expect([await foldery(), await wFolderze('Wigilie')]).toEqual([['Wigilie'], ['m2']]);
+  });
   test('założenie i usunięcie da się cofnąć, a folder nie trafia do kosza skanów i osób', async () => {
     const lista = async (q = '') => (await zapytaj(jj, 'GET', `/api/zmiany${q}`)).d as { id: string; co: string }[];
     const cofnij = async () => zapytaj(jj, 'POST', `/api/zmiany/${(await lista())[0]!.id}/cofnij`, {});

@@ -62,7 +62,7 @@ W makiecie z 400 osobami naraz rysuje się najwyżej 31 osób. Sprawdzono układ
 - Podział: wszystko, zdjęcia, dokumenty. Osobno na górze: skany do opisania.
 - Folder osoby powstaje sam, gdy dotyczą jej co najmniej 4 materiały.
 - Folder tematu powstaje sam, gdy 4 materiały mają tę samą etykietę. Etykietę podpowiada opis: „wesele” daje Śluby, „Wigilia” daje Święta. Można ją zdjąć albo dopisać własną.
-- Własny folder można założyć ręcznie i jest widoczny od razu, także pusty. Zakłada go każdy, kto może dodawać skany. Usuwa administrator, a skany i ich etykiety zostają. W Grampsie to zwykła etykieta i obok niej pusty znacznik `krzaczek:folder:<nazwa>`.
+- Własny folder można założyć ręcznie i jest widoczny od razu, także pusty. Zakłada go każdy, kto może dodawać skany. Usuwa administrator, a skany i ich etykiety zostają. Administrator zmienia też nazwę folderu tematu, także takiego, który powstał sam; razem z nią zmienia się etykieta na skanach. W Grampsie to zwykła etykieta i obok niej pusty znacznik `krzaczek:folder:<nazwa>`.
 - Folder to widok, nie miejsce: ten sam skan może być w kilku, a pliki nigdzie się nie przenoszą.
 - Etykiety są zapisane w Grampsie jako tagi. Foldery osób wynikają z podpisów, więc nie wymagają zapisu.
 
